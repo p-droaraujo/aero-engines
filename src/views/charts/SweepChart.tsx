@@ -5,9 +5,9 @@ import { compute, engineOf, inputsOf, itemOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../shell/i18n';
 import { useTip } from '../common/tip';
-import { Axes, niceStep, PADL, PADR, ticks, W } from './axes';
+import { Axes, niceStep, PADL, PADR, scaleH, ticks, useChartWidth } from './axes';
 
-const N = 80, H = 88;
+const N = 80;
 const VALUE: Record<ChartKey, { d: number; v: (r: CycleResult) => number }> = {
   F: { d: 0, v: (r) => r.F },
   S: { d: 1, v: (r) => r.S },
@@ -34,6 +34,7 @@ function runs(e: Engine, c: Control, i: Inputs) {
 }
 
 function Chart({ chart, c, rows, min, cur, current }: { chart: ChartKey; c: Control; rows: { v: number; r: CycleResult }[]; min: number; cur: number; current: CycleResult }) {
+  const W = useChartWidth(), H = scaleH(88, W);
   const V = VALUE[chart], label = t.axisLabel[c.k] ?? c.k, name = t.charts[chart];
   const pts = rows.map(({ v, r }) => ({ v, y: r.ok ? V.v(r) : null }));
   const vals = pts.flatMap((p) => (p.y === null ? [] : [p.y]));
@@ -65,7 +66,7 @@ function Chart({ chart, c, rows, min, cur, current }: { chart: ChartKey; c: Cont
       <div className="t" style={{ marginTop: 6 }}>{name.t}</div>
       <div className="u">{name.u} · {t.vs} {label}</div>
       <svg ref={svg} viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label={`${name.t} ${t.against} ${label}`}>
-        <Axes h={H} xt={ticks(min, c.max, 5)} yt={yt} sx={sx} sy={sy} xd={c.k === 'pic' || c.k === 'Tt4' ? 0 : c.max - min < 3 ? 1 : 0} />
+        <Axes w={W} h={H} xt={ticks(min, c.max, Math.max(4, Math.round(W / 70)))} yt={yt} sx={sx} sy={sy} xd={c.k === 'pic' || c.k === 'Tt4' ? 0 : c.max - min < 3 ? 1 : 0} />
         <path className="curve" d={d} />
         {peak && peak.y !== null && <circle className="pk" cx={sx(peak.v)} cy={sy(peak.y)} r={2.5} />}
         {current.ok && <circle className="pt cur" cx={sx(Math.max(min, cur))} cy={sy(V.v(current))} r={5} />}

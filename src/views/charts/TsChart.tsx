@@ -3,17 +3,17 @@ import { itemOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../shell/i18n';
 import { useTip } from '../common/tip';
-import { Axes, PADL, PADR, W } from './axes';
+import { Axes, PADL, PADR, scaleH, useChartWidth } from './axes';
 
-const H = 170;
-const sx = (s: number) => PADL + (s / 2000) * (W - PADL - PADR);
-const sy = (T: number) => H - (T / 2200) * (H - 6);
 
 /**
  * The cycle on a temperature–entropy diagram. Isentropic steps are vertical; heat addition and
  * rejection at constant pressure follow T = T_start · e^(s/cp).
  */
 export function TsChart() {
+  const W = useChartWidth(), H = scaleH(170, W);
+  const sx = (s: number) => PADL + (s / 2000) * (W - PADL - PADR);
+  const sy = (T: number) => H - (T / 2200) * (H - 6);
   const r = useApp((s) => s.results);
   const lit: Station[] = useApp((s) => itemOf(s).scene.lit) ?? [];
   const pickStation = useApp((s) => s.pickStation);
@@ -34,7 +34,7 @@ export function TsChart() {
       <div className="t">{t.ts.title}</div>
       <div className="u">{t.ts.units}</div>
       <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={t.ts.aria}>
-        <Axes h={H} xt={[0, 500, 1000, 1500, 2000]} yt={[1000, 2000]} sx={sx} sy={sy} />
+        <Axes w={W} h={H} xt={[0, 500, 1000, 1500, 2000]} yt={[1000, 2000]} sx={sx} sy={sy} />
         {drawn && <path className="curve" d={d} />}
         {drawn && r.ts.map(([st, s, T]) => {
           const on = lit.includes(st), below = st === 0; // 0 and 2 sit close together at low Mach

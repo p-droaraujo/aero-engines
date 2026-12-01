@@ -213,6 +213,22 @@ footer .actions .btn { min-height: 32px; }
 .math-src { font-family: "IBM Plex Mono", monospace; color: var(--ink-3); }
 .err { padding: 40px; }
 
+/* chart panel grip: on the free corner, a CSS-only name like the toolbar */
+.inset .grip { position: absolute; top: -1px; right: -1px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-3); cursor: nesw-resize; touch-action: none; }
+.inset .grip:hover, .inset .grip:focus-visible { color: var(--signal); border-color: var(--signal); }
+.inset .grip svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.inset .grip::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); right: 0; background: var(--ink); color: var(--on-ink);
+  font: 500 11px "IBM Plex Mono"; padding: 3px 8px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms var(--ease-out); }
+.inset .grip:hover::after, .inset .grip:focus-visible::after { opacity: 1; }
+.inset .t { padding-right: 24px; }
+.stage { --inset-lift: 84px; } /* toolbar (44 px) + its 28 px margin + 12 px gap */
+.inset { transition: bottom 160ms var(--ease-out); }
+
+/* made-by link: X mark + wordmark */
+.madeby { align-items: center; }
+.madeby .x { width: 12px; height: 12px; fill: currentColor; }
+
 /* ---------- narrow screens: columns stack (§2.4 "phones open it and it works"). Last, so it wins. ---------- */
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; grid-template-rows: auto 62vh auto auto; height: auto; min-height: 0; }
