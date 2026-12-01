@@ -1,0 +1,48 @@
+/**
+ * UI strings (ARCHITECTURE §5.6). Long text (items, Theory, glossary) lives in Content.
+ * A Portuguese file will export the same shape: `typeof en` makes a missing key a build error.
+ */
+export const en = {
+  locale: 'en-US',
+  brand: 'Propulsion Lab',
+  brandHome: 'Propulsion Lab, home',
+  tabs: { theory: 'Theory', engines: 'Engines' },
+  madeBy: 'made by',
+  darkTheme: 'Dark theme',
+  lens: 'Lens',
+  items: 'Items',
+  previous: 'Previous',
+  next: 'Next',
+  parameters: 'Parameters',
+  view: 'View',
+  tools: { explode: 'Explode', casing: 'Casing', flow: 'Flow', grid: 'Grid', rotation: 'Rotation', recenter: 'Recenter' },
+  noWebgl: 'WebGL is not available in this browser.',
+  hud: (km: string) => `IDEAL CYCLE · ISA ${km} KM`,
+  readouts: {
+    F: '[[F:F/ṁ0, specific thrust]]',
+    S: '[[S:S, fuel consumption]]',
+    etaT: '[[etaT:ηT, thermal]]',
+    etaP: '[[etaP:ηP, propulsive]]',
+    V9: '[[V9:V9, jet]]',
+  },
+  copyLink: 'Copy link',
+  copied: 'Copied',
+  csv: 'CSV',
+  ts: { title: 'T–s diagram', units: 'T [K] · s − s0 [J/(kg·K)]', aria: 'Temperature–entropy diagram of the current cycle' },
+  station: 'Station',
+  stationNames: { 0: 'free stream', 2: 'inlet exit', 3: 'compressor exit', 4: 'combustor exit', 5: 'turbine exit', 9: 'nozzle exit' } as Record<number, string>,
+  charts: {
+    F: { t: 'Specific thrust F/ṁ0', u: 'N·s/kg' },
+    S: { t: 'Fuel consumption S', u: 'mg/(N·s)' },
+    etaT: { t: 'Thermal efficiency ηT', u: '%' },
+    etaP: { t: 'Propulsive efficiency ηP', u: '%' },
+  },
+  vs: 'vs',
+  against: 'against',
+  noCycle: 'no cycle',
+  axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', h: 'h' } as Record<string, string>,
+  theory: { title: 'Theory', lede: 'Ideal cycle analysis of jet engines.', sections: 'Sections', symbols: 'Symbols', sources: 'Sources' },
+  error: { title: 'Something went wrong.', reload: 'Reload' },
+};
+
+export type Strings = typeof en;

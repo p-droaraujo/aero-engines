@@ -1,0 +1,214 @@
+:root, [data-theme="light"] {
+  --paper:#f4efe6; --card:#fbf8f2; --line:#d9d0c1; --line-2:#c9bfae;
+  --ink:#13161a; --ink-2:#4f483d; --ink-3:#6b6355; --on-ink:#f4efe6;
+  --signal:#2f5bd3; --cold:#3a63d8; --mid:#efe6d4; --hot:#d9481c;
+  --m-static:#f7f2e9; --m-stator:#e9e1d3; --m-rotor:#d8cebd; --m-dark:#4f483d;
+  color-scheme: light;
+}
+/* Engine palettes. Only the hidden token probe carries data-engine, so these never touch the UI.
+   light = the paper model (light theme); gray = mid-gray parts with dark outlines (dark theme). */
+.probe[data-engine="gray"] {
+  --paper:#171614; --line:#322f2a; --line-2:#45413a; --ink:#1c1b19; --ink-3:#45423d;
+  --signal:#7b97f2; --mid:#b9b3a8;
+  --m-static:#a29e97; --m-stator:#928e87; --m-rotor:#827e77; --m-dark:#3a3834;
+}
+[data-theme="dark"] {
+  --paper:#171614; --card:#1f1d1a; --line:#322f2a; --line-2:#45413a;
+  --ink:#ece6da; --ink-2:#c4bba9; --ink-3:#9d9482; --on-ink:#171614;
+  --signal:#7b97f2; --cold:#3a63d8; --mid:#efe6d4; --hot:#d9481c;
+  color-scheme: dark;
+}
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.55 "IBM Plex Mono", ui-monospace, monospace; }
+h1, h2, h3, .display { font-family: "Space Grotesk", system-ui, sans-serif; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.app { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr auto; height: 100vh; min-height: 640px; }
+header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 700 18px "Space Grotesk", system-ui, sans-serif; letter-spacing: -0.3px; color: var(--ink); text-decoration: none; align-self: center; }
+.brand svg { width: 28px; height: 14px; }
+.madeby { align-self: center; display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--ink-3); text-decoration: none; padding: 4px 8px; border: 1px solid var(--line); }
+.madeby:hover { color: var(--ink); border-color: var(--line-2); }
+.wordmark { font: 700 14px "Space Grotesk"; letter-spacing: -0.3px; color: var(--ink); display: inline-flex; align-items: baseline; }
+.wordmark i { display: inline-block; width: 7px; height: 2px; background: var(--signal); margin: 0 1px; transform: translateY(-4.5px); }
+
+.stage { position: relative; overflow: hidden; border-right: 1px solid var(--line); }
+.stage { background: var(--paper); }
+.stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; }
+/* fixed isometric grid behind the scene: never moves with the camera */
+.bg-grid { position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(30deg, transparent 0 111px, var(--line-2) 111px 112px),
+    repeating-linear-gradient(150deg, transparent 0 111px, var(--line-2) 111px 112px),
+    repeating-linear-gradient(30deg, transparent 0 27px, var(--line) 27px 28px),
+    repeating-linear-gradient(150deg, transparent 0 27px, var(--line) 27px 28px);
+  -webkit-mask-image: radial-gradient(ellipse 65% 60% at 50% 50%, #000 25%, transparent 100%);
+  mask-image: radial-gradient(ellipse 65% 60% at 50% 50%, #000 25%, transparent 100%); }
+.bg-grid.off { display: none; }
+/* theme switch: sun | moon */
+.switch { position: relative; width: 60px; height: 30px; border: 1px solid var(--line-2); background: var(--card); padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: space-between; color: var(--ink-3); }
+.switch svg { width: 14px; height: 14px; margin: 0 7px; position: relative; z-index: 1; transition: color 160ms var(--ease-out); }
+.switch .knob { position: absolute; top: 2px; left: 2px; width: 26px; height: 24px; background: var(--ink); transition: transform 200ms var(--ease-out); }
+.switch[aria-checked="true"] .knob { transform: translateX(28px); }
+.switch[aria-checked="false"] .sun, .switch[aria-checked="true"] .moon { color: var(--on-ink); }
+/* terms: dotted underline, hover or focus shows the definition and lights the part in 3D */
+.term { border-bottom: 1px dotted var(--signal); color: inherit; cursor: help; }
+.term:hover, .term:focus-visible { color: var(--signal); outline: none; }
+.tip { position: fixed; z-index: 10; width: 300px; background: var(--card); border: 1px solid var(--signal); padding: 8px 10px; font-size: 12px; line-height: 1.5;
+  color: var(--ink-2); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out); }
+.tip.on { opacity: 1; transform: none; }
+.tip b { display: block; font: 700 13px "Space Grotesk"; color: var(--ink); margin-bottom: 2px; }
+.sel { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
+.sel b { color: var(--signal); font-weight: 500; }
+.status { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--hot);
+  padding: 6px 12px; font-size: 12px; color: var(--ink); max-width: 80%; text-align: center; }
+.stage canvas:active { cursor: grabbing; }
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+.overlay svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.leader { stroke: var(--signal); stroke-width: 1; fill: none; }
+.leader.dim { stroke: var(--line-2); }
+.dot { fill: var(--signal); }
+.dot.dim { fill: var(--line-2); }
+.label { position: absolute; transform: translate(-50%, -100%); background: var(--paper); border: 1px solid var(--signal);
+  padding: 3px 8px 4px; font-size: 11px; white-space: nowrap; transition: opacity 160ms var(--ease-out), border-color 160ms var(--ease-out); }
+.label .k { color: var(--signal); font-size: 9px; letter-spacing: 1px; display: block; }
+.label .v { color: var(--ink); font-variant-numeric: tabular-nums; }
+.label.dim { border-color: var(--line-2); opacity: .55; }
+.label.dim .k { color: var(--ink-3); }
+.hud-meta { position: absolute; font-size: 9px; letter-spacing: 1px; color: var(--ink-3); }
+.bracket { position: absolute; width: 16px; height: 16px; border: 0 solid var(--signal); }
+
+aside { padding: 18px 18px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); padding: 12px 14px; }
+.card .tag { font-size: 11px; color: var(--ink-3); }
+.card h3 { font-size: 20px; letter-spacing: -0.5px; line-height: 1.1; margin: 2px 0 6px; }
+.card p { color: var(--ink-2); font-size: 13px; }
+.card p:empty { display: none; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin-top: 8px; font-size: 12px; }
+.kv dt { color: var(--ink-3); } .kv dd { font-variant-numeric: tabular-nums; text-align: right; }
+.btn { font: 500 12px "IBM Plex Mono"; min-height: 36px; padding: 0 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); cursor: pointer; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn:active:not(:disabled) { transform: scale(0.97); transition: transform 120ms var(--ease-out); }
+.ctl label { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+.ctl output { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; height: 32px; accent-color: var(--signal); touch-action: manipulation; }
+footer { grid-column: 1 / -1; display: flex; gap: 0; border-top: 1px solid var(--line); }
+footer div { flex: 1; padding: 8px 16px; border-right: 1px solid var(--line); }
+footer div:last-child { border-right: 0; }
+footer .l { font-size: 11px; color: var(--ink-3); }
+footer .v { font: 700 20px "Space Grotesk"; font-variant-numeric: tabular-nums; }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-3); }
+.legend .ramp { flex: 1; height: 8px; background: linear-gradient(90deg, var(--cold), var(--mid) 30%, var(--hot)); }
+@media (max-width: 900px) { .app { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto auto; height: auto; } .stage { border-right: 0; } }
+/* ---------- app layout ---------- */
+.app { grid-template-columns: 1fr 360px; }
+header { align-items: center; }
+nav.engines { display: flex; gap: 0; margin-left: 12px; flex: 1; }
+nav.engines a { font: 500 13px "IBM Plex Mono"; color: var(--ink-3); text-decoration: none; padding: 6px 12px; border-bottom: 2px solid transparent; }
+nav.engines a:hover { color: var(--ink); }
+nav.engines a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--signal); }
+.lenses { display: flex; border: 1px solid var(--line-2); }
+.lenses button { flex: 1; font: 500 12px "IBM Plex Mono"; min-height: 34px; border: 0; border-right: 1px solid var(--line-2); background: transparent; color: var(--ink-3); cursor: pointer; }
+.lenses button:last-child { border-right: 0; }
+.lenses button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
+.card h3 { font-size: 22px; }
+.card p { font-size: 13px; line-height: 1.6; }
+.card .katex-display { margin: 10px 0; font-size: 1.05em; color: var(--ink); }
+.card .katex { color: var(--ink); }
+.group { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.group > .h { font-size: 11px; color: var(--ink-3); letter-spacing: 1px; text-transform: uppercase; }
+.inset { position: absolute; left: 28px; bottom: 28px; width: 360px; background: var(--card); border: 1px solid var(--line); padding: 10px 12px 8px; }
+.inset[hidden] { display: none; }
+.inset .t { font: 700 13px "Space Grotesk"; color: var(--ink); }
+.inset .u { font-size: 10px; color: var(--ink-3); }
+.inset svg { display: block; width: 100%; height: auto; overflow: visible; }
+.inset .ax { stroke: var(--line-2); stroke-width: 1; fill: none; }
+.inset .gr { stroke: var(--line); stroke-width: 1; }
+.inset .tick { fill: var(--ink-3); font: 9px "IBM Plex Mono"; }
+.inset .curve { stroke: var(--signal); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.inset .curve.ink { stroke: var(--ink-3); }
+.inset .pt { fill: var(--card); stroke: var(--ink-3); stroke-width: 2; }
+.inset .pt.lit { stroke: var(--signal); fill: var(--signal); }
+.inset .pt.cur { fill: var(--card); stroke: var(--signal); stroke-width: 2; }
+.inset .pk { fill: var(--ink-3); }
+.inset .pl { fill: var(--ink-2); font: 500 10px "IBM Plex Mono"; }
+.inset .pl.lit { fill: var(--signal); }
+.inset .xh { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+.inset .hit { fill: transparent; cursor: crosshair; }
+.ctl .hint2 { font-size: 11px; color: var(--ink-3); }
+/* items of the current lens: a table of contents in physical order, not a progress bar */
+.items { display: flex; flex-wrap: wrap; gap: 6px; }
+.items button { font: 500 12px "IBM Plex Mono"; min-height: 28px; padding: 2px 10px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-3); cursor: pointer; }
+.items button:hover { color: var(--ink); }
+.items button[aria-current="true"] { color: var(--ink); background: var(--card); border-color: var(--signal); box-shadow: inset 0 -2px 0 var(--signal); }
+.card { position: relative; }
+.card h3 { padding-right: 68px; }
+.cardnav { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; }
+.ib { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line-2); background: transparent; color: var(--ink); cursor: pointer; font: 500 12px "IBM Plex Mono"; }
+.ib:disabled { opacity: .3; cursor: default; }
+.inset .pt[data-st] { cursor: pointer; }
+/* view toolbar, on the stage */
+.tools { position: absolute; right: 28px; bottom: 28px; display: flex; align-items: center; gap: 2px; background: var(--card); border: 1px solid var(--line); padding: 4px; }
+.tools .legend { width: 190px; padding: 0 10px 0 6px; margin-right: 4px; border-right: 1px solid var(--line); height: 28px; }
+.tool { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--ink-3); cursor: pointer; }
+.tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tool:hover { color: var(--ink); }
+.tool[aria-pressed="true"] { color: var(--signal); }
+.tool:disabled { opacity: .3; cursor: default; }
+/* toolbar names: CSS only, instant and the same for every control (native title tooltips are slow and unreliable) */
+.tools [data-tip] { position: relative; }
+.tools [data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translate(-50%, 4px);
+  background: var(--ink); color: var(--on-ink); font: 500 11px "IBM Plex Mono"; padding: 3px 8px; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out); }
+.tools [data-tip]:hover::after, .tools [data-tip]:focus-visible::after, .tools [data-tip]:focus-within::after { opacity: 1; transform: translate(-50%, 0); }
+.tool.slider { width: auto; display: flex; gap: 6px; padding: 0 6px; }
+.tool.slider input { width: 84px; height: 24px; }
+/* footer actions */
+footer .actions { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+footer .actions .btn { min-height: 32px; }
+/* theory */
+.app.mode-theory { grid-template-rows: auto minmax(0, 1fr); }
+.app.mode-theory .stage, .app.mode-theory aside, .app.mode-theory footer { display: none; }
+.theory { grid-column: 1 / -1; grid-row: 2; overflow: auto; display: grid; grid-template-columns: 200px minmax(0, 700px); justify-content: center; gap: 56px; padding: 40px 48px 96px; }
+.theory[hidden] { display: none; }
+.toc { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; border-left: 1px solid var(--line); counter-reset: toc; }
+.toc a { font-size: 12px; color: var(--ink-3); text-decoration: none; padding: 5px 12px; margin-left: -1px; border-left: 2px solid transparent; }
+.toc a:hover { color: var(--ink); }
+.toc a[aria-current="true"] { color: var(--ink); border-left-color: var(--signal); }
+.theory h1 { font-size: 40px; letter-spacing: -1px; line-height: 1.05; }
+.theory .lede { color: var(--ink-3); margin: 8px 0 28px; }
+.theory section { padding: 28px 0 8px; border-top: 1px solid var(--line); scroll-margin-top: 8px; }
+.theory h2 { font-size: 24px; letter-spacing: -0.5px; margin-bottom: 6px; }
+.theory h2 .n { font: 500 12px "IBM Plex Mono"; color: var(--signal); margin-right: 10px; vertical-align: 4px; }
+.theory p, .theory li { color: var(--ink-2); line-height: 1.7; }
+.theory p { margin: 10px 0; }
+.theory ul { margin: 10px 0; padding-left: 18px; }
+.theory .katex-display { margin: 14px 0; }
+.theory .katex { color: var(--ink); }
+.theory table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+.theory th, .theory td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+.theory th { color: var(--ink-3); font-weight: 500; }
+.theory td:first-child { color: var(--ink); white-space: nowrap; padding-right: 20px; }
+.theory .see { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+.theory .see a { font: 500 12px "IBM Plex Mono"; color: var(--ink); text-decoration: none; padding: 7px 12px; border: 1px solid var(--line-2); }
+.theory .see a:hover { border-color: var(--signal); color: var(--signal); }
+.theory .refs { margin: 12px 0; padding-left: 22px; }
+.theory .refs li { margin-bottom: 12px; color: var(--ink); }
+.theory .refs table { margin: 6px 0 0; font-size: 12px; }
+.theory .refs td { color: var(--ink-3); white-space: normal; }
+.theory .refs td:last-child { white-space: nowrap; text-align: right; }
+.theory .refs a { color: var(--signal); }
+
+/* ---------- app additions (not in the playground prototype) ---------- */
+#root { height: 100%; }
+.fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 40px; text-align: center; color: var(--ink-2); }
+.scene-host { position: absolute; inset: 0; }
+.scene-host canvas { cursor: grab; }
+.scene-host canvas:active { cursor: grabbing; }
+.ctl .num { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.math-src { font-family: "IBM Plex Mono", monospace; color: var(--ink-3); }
+.err { padding: 40px; }

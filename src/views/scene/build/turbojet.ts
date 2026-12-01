@@ -1,0 +1,191 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { speedOfSound, turbineStages, type CycleResult, type Station } from '../../../physics';
+import { Kit, annulusOf, inCut, polar, radialAt, tube } from './kit';
+import { DNS, UPS, type BuiltEngine } from './types';
+
+/**
+ * Turbojet model. Layout follows a J85-class single-spool turbojet: inlet + IGV · n-stage axial
+ * compressor · diffuser · annular combustor · nt-stage turbine · rear frame + tail cone + nozzle.
+ */
+export function buildTurbojet(n: number): BuiltEngine {
+  const K = new Kit();
+  const nt = turbineStages(n), pitch = 0.3;
+  const x = {} as Record<'in0' | 'c0' | 'c1' | 'd1' | 'b1' | 't1' | 'e1', number>;
+  x.in0 = 0; x.c0 = 0.95; x.c1 = x.c0 + n * pitch + 0.12; x.d1 = x.c1 + 0.35;
+  x.b1 = x.d1 + 1.35; x.t1 = x.b1 + nt * 0.36 + 0.05; x.e1 = x.t1 + 1.5;
+  const L = x.e1;
+  // gas path (annulus) through the engine: [x, hub, tip]
+  const GP: [number, number, number][] = [[0.05, 0.0, 0.93], [0.6, 0.3, 0.95], [x.c0, 0.38, 0.95], [x.c1, 0.62, 0.78], [x.d1, 0.6, 0.86],
+    [x.d1 + 0.15, 0.64, 0.86], [x.b1 - 0.2, 0.64, 0.86], [x.b1, 0.6, 0.84], [x.t1, 0.58, 0.9],
+    [x.t1 + 0.25, 0.56, 0.9], [x.e1 - 0.45, 0.2, 0.74], [x.e1, 0.0, 0.62]];
+  const annulus = annulusOf(GP);
+
+  const P = {
+    inlet: K.part('inlet', [x.c0 * 0.5, 1.0, 0]),
+    comp: K.part('comp', [(x.c0 + x.c1) / 2, 1.0, 0]),
+    burner: K.part('burner', [(x.d1 + x.b1) / 2, 0.95, 0]),
+    turb: K.part('turb', [(x.b1 + x.t1) / 2, 0.95, 0]),
+    exhaust: K.part('exhaust', [x.t1 + 0.8, 0.9, 0]),
+    shaft: K.part('shaft', [(x.c0 + x.t1) / 2, 0.16, 0]),
+    casing: K.part('casing', [x.c0 + 0.6, 1.2, 0]),
+  };
+  const engine = new THREE.Group();
+  for (const p of Object.values(P)) engine.add(p.group);
+
+  /* ----- inlet: lip, fixed nose bullet, struts, inlet guide vanes ----- */
+  K.solid(P.inlet, [[0.95, 0.0], [1.02, -0.04], [1.1, 0.06], [1.08, x.c0], [0.97, x.c0], [0.95, 0.3]], K.mat(P.inlet, 'static'));
+  K.solid(P.inlet, [[0.0, 0.05], [0.12, 0.12], [0.26, 0.35], [0.36, 0.7], [0.38, x.c0], [0.34, x.c0], [0.001, x.c0]], K.mat(P.inlet, 'static'));
+  K.bladeRow(P.inlet, P.inlet.group, 0.5, 6, { hub: 0.3, tip: 0.96, cH: 0.22, cT: 0.22, bH: 0, bT: 0, camber: 0, t: 0.16 }, K.mat(P.inlet, 'stator'), true);
+  K.tag = 'igv';
+  K.bladeRow(P.inlet, P.inlet.group, 0.82, 22, { hub: 0.36, tip: 0.95, cH: 0.1, cT: 0.12, bH: -0.15, bT: -0.25, camber: -0.04, t: 0.08 }, K.mat(P.inlet, 'stator'), true);
+
+  K.tag = null;
+  /* ----- compressor: rotor drum + discs + blades, alternating with stators ----- */
+  const compRotor = new THREE.Group(); P.comp.group.add(compRotor); P.comp.rotor = compRotor;
+  const rotorMat = K.mat(P.comp, 'rotor', 0.25), statorMat = K.mat(P.comp, 'stator', 0.25);
+  K.tag = 'rotor';
+  const drum: [number, number][] = [];
+  for (let i = 0; i <= 12; i++) { const xx = x.c0 + (x.c1 - x.c0) * i / 12; drum.push([annulus(xx)[0], xx]); }
+  K.solid(P.comp, [...drum, [drum.at(-1)![0] - 0.05, x.c1], [drum[0]![0] - 0.05, x.c0]], rotorMat, { cut: false, seg: 56, parent: compRotor });
+  for (let i = 0; i < n; i++) {
+    const xr = x.c0 + 0.1 + i * pitch, xs = xr + 0.15, k = i / Math.max(1, n - 1);
+    const [hr, tr] = annulus(xr), [hs, ts] = annulus(xs);
+    K.tag = 'rotor'; K.bladeRow(P.comp, compRotor, xr, Math.round(18 + 14 * k), { hub: hr, tip: tr - 0.01, cH: 0.13 - 0.04 * k, cT: 0.12 - 0.04 * k, bH: 0.55, bT: 1.0, camber: 0.05, t: 0.09 }, rotorMat, false);
+    K.tag = 'stator'; K.bladeRow(P.comp, P.comp.group, xs, Math.round(26 + 16 * k), { hub: hs + 0.01, tip: ts + 0.005, cH: 0.1 - 0.03 * k, cT: 0.1 - 0.03 * k, bH: -0.45, bT: -0.6, camber: -0.05, t: 0.08 }, statorMat, true);
+    // stator inner shroud (fixed ring under the vanes)
+    K.solid(P.comp, [[hs - 0.005, xs - 0.05], [hs + 0.015, xs - 0.05], [hs + 0.015, xs + 0.05], [hs - 0.005, xs + 0.05]], statorMat, { seg: 48 });
+  }
+
+  /* ----- combustor: diffuser, dome, liners, swirlers, fuel nozzles, dilution holes, igniter ----- */
+  const a = x.d1 + 0.12, e = x.b1 - 0.05;
+  const linerMat = K.mat(P.burner, 'static', 0.55), darkB = K.mat(P.burner, 'dark');
+  K.tag = 'diffuser';
+  K.solid(P.burner, [[0.62, x.c1], [0.6, x.d1], [0.56, x.d1], [0.58, x.c1]], K.mat(P.burner, 'static', 0.25));              // diffuser inner wall
+  K.tag = 'liner';
+  K.solid(P.burner, [[0.66, a], [0.84, a], [0.84, a + 0.03], [0.66, a + 0.03]], linerMat);                                // dome
+  K.solid(P.burner, [[0.84, a], [0.9, a + 0.15], [0.9, e - 0.3], [0.84, e], [0.82, e], [0.88, e - 0.3], [0.88, a + 0.15], [0.82, a + 0.03]], linerMat);   // outer liner
+  K.solid(P.burner, [[0.66, a], [0.6, a + 0.15], [0.6, e - 0.3], [0.64, e], [0.66, e], [0.62, e - 0.3], [0.62, a + 0.15], [0.68, a + 0.03]], linerMat);   // inner liner
+  K.tag = null;
+  K.solid(P.burner, [[0.45, x.d1], [0.48, x.d1], [0.48, x.b1], [0.45, x.b1]], K.mat(P.burner, 'static'));                    // inner casing around the shaft
+  const swirl = new THREE.CylinderGeometry(0.055, 0.055, 0.05, 12).rotateZ(Math.PI / 2);
+  K.tag = 'swirler';
+  K.ringOf(P.burner, P.burner.group, swirl, 12, th => radialAt(a - 0.02, 0.75, th), darkB);
+  K.tag = 'dilution';
+  for (const [xh, rr] of [[a + 0.35, 0.905], [a + 0.75, 0.905], [a + 0.35, 0.595], [a + 0.75, 0.595]] as [number, number][]) {
+    const hole = new THREE.CylinderGeometry(0.028, 0.028, 0.012, 10);
+    K.ringOf(P.burner, P.burner.group, hole, 24, th => radialAt(xh, rr, th), darkB, { edges: 0, phase: 0.13 });
+  }
+  const nozzleGs = [];
+  for (let i = 0; i < 12; i++) {
+    const th = (i / 12) * Math.PI * 2;
+    if (inCut(th)) continue;
+    const g = tube([new THREE.Vector3(a - 0.32, 1.18, 0), new THREE.Vector3(a - 0.32, 1.0, 0), new THREE.Vector3(a - 0.22, 0.82, 0), new THREE.Vector3(a - 0.06, 0.76, 0)], 0.022);
+    nozzleGs.push(g.applyMatrix4(new THREE.Matrix4().makeRotationX(th)));
+  }
+  K.tag = 'fuelnozzle';
+  K.mesh(P.burner, mergeGeometries(nozzleGs), darkB, P.burner.group, 0);
+
+  /* ----- turbine: nozzle guide vanes (fixed) + rotor disc and blades ----- */
+  const turbRotor = new THREE.Group(); P.turb.group.add(turbRotor); P.turb.rotor = turbRotor;
+  const tRot = K.mat(P.turb, 'rotor', 0.6), tSta = K.mat(P.turb, 'stator', 0.6);
+  for (let i = 0; i < nt; i++) {
+    const xv = x.b1 + 0.1 + i * 0.36, xr = xv + 0.17;
+    const [hv, tv] = annulus(xv), [hr2, tr2] = annulus(xr);
+    K.tag = 'ngv'; K.bladeRow(P.turb, P.turb.group, xv, 26, { hub: hv, tip: tv, cH: 0.15, cT: 0.15, bH: 1.0, bT: 1.05, camber: 0.12, t: 0.16 }, tSta, true);
+    K.solid(P.turb, [[hv - 0.03, xv - 0.08], [hv, xv - 0.08], [hv, xv + 0.08], [hv - 0.03, xv + 0.08]], tSta, { seg: 48 });
+    K.solid(P.turb, [[tv, xv - 0.08], [tv + 0.03, xv - 0.08], [tv + 0.03, xv + 0.08], [tv, xv + 0.08]], tSta, { seg: 48 });
+    K.tag = 'turbrotor'; K.bladeRow(P.turb, turbRotor, xr, 34, { hub: hr2, tip: tr2 - 0.01, cH: 0.14, cT: 0.12, bH: -0.6, bT: -1.0, camber: -0.12, t: 0.14 }, tRot, false);
+    K.solid(P.turb, [[0.14, xr - 0.07], [hr2, xr - 0.07], [hr2, xr + 0.07], [0.14, xr + 0.07]], tRot, { cut: false, seg: 56, parent: turbRotor });
+  }
+
+  /* ----- exhaust: rear frame struts, tail cone, convergent nozzle, EGT probes ----- */
+  K.tag = null;
+  K.bladeRow(P.exhaust, P.exhaust.group, x.t1 + 0.12, 6, { hub: 0.56, tip: 0.92, cH: 0.24, cT: 0.24, bH: 0, bT: 0, camber: 0, t: 0.18 }, K.mat(P.exhaust, 'stator', 0.4), true);
+  const coneProfile: [number, number][] = [[0.58, x.t1], [0.56, x.t1 + 0.25], [0.2, x.e1 - 0.45], [0.02, x.e1 - 0.3], [0.001, x.e1 - 0.32], [0.18, x.e1 - 0.47], [0.54, x.t1 + 0.25], [0.56, x.t1]];
+  K.tag = 'cone';
+  K.solid(P.exhaust, coneProfile, K.mat(P.exhaust, 'static', 0.4));
+  K.tag = 'nozzle';
+  K.solid(P.exhaust, [[0.9, x.t1], [0.98, x.t1], [1.0, x.t1 + 0.05], [0.98, x.t1 + 0.45], [0.66, x.e1], [0.62, x.e1], [0.92, x.t1 + 0.45]], K.mat(P.exhaust, 'static', 0.4));
+  K.tag = 'egt';
+  const egtProbe = new THREE.CylinderGeometry(0.014, 0.014, 0.36, 8);
+  K.ringOf(P.exhaust, P.exhaust.group, egtProbe, 8, th => radialAt(x.t1 + 0.32, 0.95, th), K.mat(P.exhaust, 'dark'), { phase: 0.3 });
+
+  /* ----- shaft and bearings ----- */
+  const shaftMat = K.mat(P.shaft, 'rotor'), brg = K.mat(P.shaft, 'dark');
+  P.shaft.rotor = new THREE.Group(); P.shaft.group.add(P.shaft.rotor);
+  K.tag = null;
+  K.solid(P.shaft, [[0.001, x.c0 - 0.3], [0.1, x.c0 - 0.3], [0.1, x.t1 - 0.05], [0.001, x.t1 - 0.05]], shaftMat, { cut: false, seg: 32, parent: P.shaft.rotor });
+  K.tag = 'bearing';
+  for (const xb of [x.c0 - 0.2, x.c1 + 0.05, x.t1 - 0.12]) {
+    K.solid(P.shaft, [[0.1, xb - 0.05], [0.2, xb - 0.05], [0.2, xb + 0.05], [0.1, xb + 0.05]], brg, { seg: 40 });
+  }
+
+  /* ----- casing: compressor case, combustor case, turbine case, flanges, bolts ----- */
+  const caseMat = K.mat(P.casing, 'static'), hw = K.mat(P.casing, 'dark');
+  K.tag = null;
+  K.solid(P.casing, [[0.95, x.c0], [1.0, x.c0], [1.0, x.c1], [0.78, x.c1], [0.78, x.c1 - 0.04], [0.95, x.c0 + 0.1]], caseMat);   // compressor case (tapers with the annulus)
+  K.solid(P.casing, [[0.86, x.c1], [1.06, x.c1 + 0.2], [1.06, x.b1], [0.92, x.b1], [0.92, x.b1 - 0.04], [1.02, x.b1 - 0.1], [1.02, x.c1 + 0.25], [0.86, x.c1 + 0.04]], caseMat);   // combustor case
+  K.solid(P.casing, [[0.92, x.b1], [0.98, x.b1], [0.98, x.t1], [0.92, x.t1]], caseMat);   // turbine case
+  for (const xf of [x.c0, x.c1, x.b1, x.t1]) {
+    const rf = xf === x.c1 ? 1.04 : xf === x.c0 ? 1.1 : 1.08;
+    K.solid(P.casing, [[rf - 0.1, xf - 0.025], [rf + 0.06, xf - 0.025], [rf + 0.06, xf + 0.025], [rf - 0.1, xf + 0.025]], caseMat, { seg: 72 });
+    const bolt = new THREE.CylinderGeometry(0.018, 0.018, 0.09, 6).rotateZ(Math.PI / 2);
+    K.ringOf(P.casing, P.casing.group, bolt, 30, th => radialAt(xf, rf + 0.02, th), hw, { phase: 0.05 });
+  }
+
+  /* ----- decorative externals (on the casing): accessory gearbox, fuel manifold, harness, mounts ----- */
+  const ext = new THREE.Group(); P.casing.group.add(ext);
+  const DOWN = Math.PI / 2, UP = Math.PI * 1.5;       // polar angle: φ = π/2 points to −y (below)
+  K.tag = 'gearbox';
+  const gb = new THREE.Group(); ext.add(gb);             // accessory gearbox under the compressor, driven by a tower shaft
+  const gbL = Math.min(2.2, x.c1 - x.c0);
+  K.mesh(P.casing, new THREE.BoxGeometry(gbL, 0.26, 0.5).translate(x.c0 + gbL / 2 + 0.1, -1.28, 0), caseMat, gb);
+  K.mesh(P.casing, new THREE.CylinderGeometry(0.08, 0.08, 0.2, 16).translate(x.c0 + 0.5, -1.08, 0), caseMat, gb);   // tower shaft housing
+  for (const [px, pr, pl] of [[0.35, 0.14, 0.18], [0.85, 0.11, 0.3], [1.35, 0.13, 0.22], [1.8, 0.09, 0.16]] as [number, number, number][]) {
+    if (px > gbL) continue;
+    K.mesh(P.casing, new THREE.CylinderGeometry(pr, pr, pl, 20).rotateX(Math.PI / 2).translate(x.c0 + 0.1 + px, -1.28, 0.25 + pl / 2), hw, gb);   // pads: starter, fuel pump, oil pump, generator
+  }
+  K.tag = 'manifold';
+  K.mesh(P.casing, new THREE.TorusGeometry(1.2, 0.03, 8, 96).rotateY(Math.PI / 2).translate(a - 0.32, 0, 0), hw, ext, 0);     // fuel manifold
+  K.tag = 'egt';
+  K.mesh(P.casing, new THREE.TorusGeometry(1.08, 0.018, 6, 96).rotateY(Math.PI / 2).translate(x.t1 + 0.32, 0, 0), hw, ext, 0); // EGT harness ring
+  const IGN = [DOWN - 0.65, DOWN + 0.65];                // two igniters on the lower sides
+  const harness = [
+    ...IGN.map(ph => [polar(x.c0 + 0.4, 1.42, DOWN), polar(x.c1 - 0.2, 1.14, DOWN + Math.sign(ph - DOWN) * 0.2), polar(a + 0.1, 1.16, ph), polar(a + 0.3, 1.27, ph)]),   // ignition unit → igniters
+    [polar(x.c0 + 1.2, 1.42, DOWN), polar(x.d1, 1.16, DOWN + 0.1), polar(x.b1, 1.06, DOWN + 0.15), polar(x.t1 + 0.32, 1.1, DOWN + 0.2)],   // EGT harness
+    [polar(x.c0 + 0.8, 1.42, DOWN - 0.05), polar(x.c1, 1.12, DOWN - 0.1), polar(a - 0.32, 1.22, DOWN - 0.15)],                            // fuel line → manifold
+  ];
+  K.tag = null;
+  for (const pts of harness) K.mesh(P.casing, tube(pts, 0.022), hw, ext, 0);
+  K.tag = 'igniter';
+  for (const ph of IGN) {
+    K.mesh(P.casing, new THREE.CylinderGeometry(0.035, 0.035, 0.42, 10).applyMatrix4(radialAt(a + 0.3, 1.05, ph + Math.PI / 2)), hw, ext);   // igniter plug
+    K.mesh(P.casing, new THREE.BoxGeometry(0.1, 0.1, 0.16).translate(...polar(a + 0.3, 1.3, ph).toArray()), hw, ext);                   // connector
+  }
+  const mount = (xm: number, ph: number) => {                            // trunnion: pad + pin
+    const g = new THREE.Group(); g.rotation.x = ph - Math.PI / 2; ext.add(g);
+    K.mesh(P.casing, new THREE.BoxGeometry(0.22, 0.2, 0.14).translate(xm, -1.15, 0), caseMat, g);
+    K.mesh(P.casing, new THREE.CylinderGeometry(0.06, 0.06, 0.16, 14).translate(xm, -1.32, 0), hw, g);
+  };
+  K.tag = 'mount';
+  mount(x.c1 - 0.1, 0); mount(x.c1 - 0.1, Math.PI);       // main mounts: trunnions on both sides
+  mount(x.t1 - 0.05, UP);                                 // rear mount on top
+  K.tag = null;
+
+  // bounding boxes in engine space (before centering): used to explode without collisions
+  engine.updateMatrixWorld(true);
+  for (const p of Object.values(P)) p.box.setFromObject(p.group);
+  engine.position.x = -L / 2;
+  // flow: Tt and gas speed along x (design Mach inside; V0 upstream, V9 in the jet)
+  const tables = (r: CycleResult): { temps: [number, number][]; speed: [number, number][] } => {
+    const T = Object.fromEntries(([0, 2, 3, 4, 5, 9] as const).map((k) => [k, r.T[k] ?? r.T0])) as Record<Station, number>, V2 = 0.5 * speedOfSound(T[2]), V9 = r.ok ? r.V9 : Math.max(r.V0, V2);
+    return {
+      temps: [[-UPS, T[0]], [0, T[2]], [x.c0, T[2]], [x.c1, T[3]], [x.d1 + 0.2, T[3]], [x.b1 - 0.3, T[4]], [x.b1, T[4]], [x.t1, T[5]], [L, T[9]], [L + DNS, T[9]]],
+      speed: [[-UPS, Math.max(r.V0, 0.3 * V2)], [0, Math.max(r.V0, 0.5 * V2) * 0.5 + V2 * 0.5], [x.c0, V2], [x.c1, 0.3 * speedOfSound(T[3])],
+        [x.d1 + 0.2, 0.1 * speedOfSound(T[3])], [x.b1 - 0.3, 0.12 * speedOfSound(T[4])], [x.b1, 0.5 * speedOfSound(T[4])], [x.t1, 0.45 * speedOfSound(T[5])], [L, V9], [L + DNS, V9]],
+    };
+  };
+  return { id: 'turbojet', engine, parts: P, L, annulus, tables, rotors: [P.comp.rotor!, P.turb.rotor!, P.shaft.rotor!], tags: K.tags };
+}
+
