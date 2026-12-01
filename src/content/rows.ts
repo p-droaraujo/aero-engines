@@ -1,0 +1,30 @@
+import { CP, optimumPic, optimumRamjetMach, type CycleResult, type Station } from '../physics';
+import { fmt, NB } from '../lib/format';
+import type { Control, Row, Scene } from './types';
+
+/** Shared key–value rows. Values read '—' when there is no valid cycle. */
+const dash = (r: CycleResult, v: () => string) => (r.ok ? v() : '—');
+const Tlabel = (s: Station) => (s === 0 ? 'T0' : `Tt${s}`);
+
+export const kT = (r: CycleResult, a: Station, b: Station): Row => [
+  `[[stations:${Tlabel(a)} → Tt${b}]]`,
+  `${fmt(r.T[a] ?? 0)} → ${fmt(r.T[b] ?? 0)}${NB}K`,
+];
+export const kV = (r: CycleResult): Row => ['[[V0]] → [[V9]]', dash(r, () => `${fmt(r.V0)} → ${fmt(r.V9)}${NB}m/s`)];
+export const kF = (r: CycleResult): Row => ['[[F:F/ṁ0]]', dash(r, () => `${fmt(r.F)}${NB}N·s/kg`)];
+export const kS = (r: CycleResult): Row => ['[[S]]', dash(r, () => `${fmt(r.S, 1)}${NB}mg/(N·s)`)];
+export const kf = (r: CycleResult): Row => ['[[f]]', dash(r, () => fmt(r.f, 4))];
+export const kEtaT = (r: CycleResult): Row => ['[[etaT:ηT]]', dash(r, () => `${fmt(r.etaT * 100, 1)}${NB}%`)];
+export const kEtaP = (r: CycleResult): Row => ['[[etaP:ηP]]', dash(r, () => `${fmt(r.etaP * 100, 1)}${NB}%`)];
+export const kOptM0 = (r: CycleResult): Row => ['Peak at M0', fmt(optimumRamjetMach(r.tl), 2)];
+export const kOptPic = (r: CycleResult): Row => ['Peak at πc', fmt(optimumPic(r.tr, r.tl), 1)];
+/** Total temperature at a station; station 0 shows Tt0 = τr·T0. */
+export const kTt = (r: CycleResult, s: Station): Row => [`Tt${s}`, `${fmt(s === 0 ? r.T0 * r.tr : (r.T[s] ?? 0))}${NB}K`];
+export const kHeat = (r: CycleResult, from: Station): Row => ['q', dash(r, () => `${fmt((CP * ((r.T[4] ?? 0) - (r.T[from] ?? 0))) / 1000)}${NB}kJ/kg`)];
+
+/** A part view: center the part, explode the core a little, hide the casing. */
+export const core = (focus: string): Scene => ({ focus, explode: 0.55, hide: ['casing'] });
+export const sweep = (k: Scene['sweep'], charts: Scene['charts'] = ['F', 'S']): Scene => ({ inset: 'sweep', sweep: k, charts });
+
+export const M0_LABEL = 'Flight Mach [[M0]]';
+export const altitude: Control = { k: 'h', label: '[[h:Altitude]]', min: 0, max: 20, step: 0.5, digits: 1, unit: 'km' };

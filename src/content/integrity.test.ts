@@ -1,0 +1,77 @@
+/** Content integrity: the compiler checks shapes, these tests check meaning (ARCHITECTURE §5.2). */
+import { describe, expect, it } from 'vitest';
+import { isa, type Reason } from '../physics';
+import { ENGINES, ENGINE_ORDER, GLOSSARY, MESSAGES, THEORY, type Block, type Engine } from './index';
+
+const TERM = /\[\[(\w+)(?::[^\]]+)?\]\]/g;
+const blockText = (b: Block): string[] => (typeof b === 'string' ? [b] : 'table' in b ? [...(b.head ?? []), ...b.table.flat()] : b.list);
+
+function engineTexts(e: Engine): string[] {
+  const out: string[] = [];
+  const r = e.cycle({ ...e.defaults, T0: isa(e.defaults.h * 1000).T });
+  for (const c of e.controls) out.push(c.label);
+  for (const p of Object.values(e.parts)) out.push(p.text);
+  for (const l of e.lenses) for (const it of l.items) {
+    if (it.body) out.push(it.body);
+    for (const [k, v] of it.kv?.(r, e.defaults) ?? []) out.push(k, v);
+  }
+  return out;
+}
+
+describe('content integrity', () => {
+  const all = [...ENGINE_ORDER.flatMap((id) => engineTexts(ENGINES[id])), ...THEORY.flatMap((s) => s.body.flatMap(blockText))];
+
+  it('every [[term]] exists in the glossary', () => {
+    const missing = all.flatMap((t) => [...t.matchAll(TERM)].map((m) => m[1]!)).filter((k) => !GLOSSARY[k]);
+    expect(missing).toEqual([]);
+  });
+
+  it('every $…$ is balanced', () => {
+    for (const t of all) expect(t.replace(/\$\$/g, '').split('$').length % 2, t).toBe(1);
+  });
+
+  it.each(ENGINE_ORDER)('%s: defaults sit inside their slider ranges and on a step', (id) => {
+    const e = ENGINES[id];
+    for (const c of e.controls) {
+      const v = e.defaults[c.k];
+      expect(v, c.k).toBeDefined();
+      expect(v! >= c.min && v! <= c.max, c.k).toBe(true);
+      expect(Math.abs(Math.round((v! - c.min) / c.step) * c.step + c.min - v!) < 1e-9, c.k).toBe(true);
+    }
+    expect(e.cycle({ ...e.defaults, T0: isa(e.defaults.h * 1000).T }).ok).toBe(true);
+  });
+
+  it.each(ENGINE_ORDER)('%s: items point at real parts, stations and controls', (id) => {
+    const e = ENGINES[id];
+    const r = e.cycle({ ...e.defaults, T0: 216.65 });
+    for (const l of e.lenses) {
+      expect(new Set(l.items.map((i) => i.id)).size).toBe(l.items.length);
+      for (const it of l.items) {
+        if (it.part) expect(e.parts[it.part], it.id).toBeDefined();
+        else expect(it.title, it.id).toBeTruthy();
+        if (it.scene.focus) expect(e.parts[it.scene.focus], it.id).toBeDefined();
+        for (const h of it.scene.hide ?? []) expect(e.parts[h]).toBeDefined();
+        for (const s of it.scene.lit ?? []) expect(r.stations).toContain(s);
+        if (it.scene.inset === 'sweep') expect(e.controls.map((c) => c.k)).toContain(it.scene.sweep);
+      }
+    }
+    for (const a of e.axis) expect(e.parts[a]).toBeDefined();
+    for (const p of Object.values(e.parts)) for (const s of p.stations ?? []) expect(r.stations).toContain(s);
+  });
+
+  it('every physics reason has a message', () => {
+    const reasons: Reason[] = ['ram-too-hot', 'compressor-too-hot', 'turbine-work', 'at-rest', 'no-thrust'];
+    for (const k of reasons) expect(MESSAGES[k]).toBeTruthy();
+  });
+
+  it('every Theory "see" link opens a real item', () => {
+    for (const s of THEORY) for (const [route] of s.see ?? []) {
+      const [eng, lens, item] = route.split('/');
+      const e = ENGINES[eng as keyof typeof ENGINES];
+      expect(e, route).toBeDefined();
+      expect(e.lenses.find((l) => l.id === lens)?.items.find((i) => i.id === item), route).toBeDefined();
+    }
+  });
+
+  it('Theory section ids are unique', () => expect(new Set(THEORY.map((s) => s.id)).size).toBe(THEORY.length));
+});

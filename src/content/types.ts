@@ -1,0 +1,112 @@
+import type { Cycle, CycleResult, Reason, Station } from '../physics';
+
+/**
+ * Rich text: plain text with two marks only.
+ * [[term]] or [[term:shown text]] links a glossary term; $…$ and $$…$$ are LaTeX math.
+ */
+export type Rich = string;
+
+export type EngineId = 'ramjet' | 'turbojet';
+export type InputKey = 'M0' | 'pic' | 'Tt4' | 'h';
+/** Slider values. h is the altitude in km. */
+export type Inputs = Partial<Record<InputKey, number>> & { M0: number; Tt4: number; h: number };
+
+export type LensId = 'anatomy' | 'cycle' | 'perf';
+export type ChartKey = 'F' | 'S' | 'etaT' | 'etaP';
+export type ViewId = 'iso' | 'below';
+
+export interface Control {
+  k: InputKey;
+  label: Rich;
+  min: number;
+  max: number;
+  step: number;
+  /** decimals shown */
+  digits: number;
+  unit?: string;
+  /** a short line under the slider, from the current inputs */
+  note?: (i: Inputs) => string;
+}
+
+export interface Scene {
+  /** part the view centers on; the others fade */
+  focus?: string;
+  /** 0 assembled … 1 fully exploded */
+  explode?: number;
+  hide?: string[];
+  view?: ViewId;
+  inset?: 'ts' | 'sweep';
+  /** T–s stations to light: [from, to] */
+  lit?: [Station, Station];
+  sweep?: InputKey;
+  charts?: ChartKey[];
+}
+
+/** A key–value row: [label (rich), value]. */
+export type Row = [Rich, string];
+
+export interface Item {
+  id: string;
+  /** chip text when it differs from the title */
+  chip?: string;
+  /** an item names a part (title and text come from the part) or carries its own */
+  part?: string;
+  title?: string;
+  body?: Rich;
+  kv?: (r: CycleResult, i: Inputs) => Row[];
+  scene: Scene;
+}
+
+export interface Lens {
+  id: LensId;
+  name: string;
+  items: Item[];
+}
+
+export interface PartInfo {
+  name: string;
+  /** label in the 3D callouts */
+  short: string;
+  text: Rich;
+  /** stations the part spans, for its temperature */
+  stations?: [Station, Station];
+}
+
+export interface Engine {
+  id: EngineId;
+  name: string;
+  cycle: Cycle;
+  controls: Control[];
+  defaults: Inputs;
+  /** parts in physical order along the axis */
+  parts: Record<string, PartInfo>;
+  /** modules that line up along the axis when exploded */
+  axis: string[];
+  lenses: Lens[];
+}
+
+export interface Term {
+  name: string;
+  def: string;
+  /** a sub-part tag in the 3D model; parts are not listed among the symbols */
+  tag?: true;
+}
+
+export type Block = Rich | { head?: string[]; table: Rich[][] } | { list: Rich[] };
+
+export interface TheorySection {
+  id: string;
+  title: string;
+  body: Block[];
+  /** links into the engines: [route without '#/', label] */
+  see?: [string, string][];
+}
+
+export interface Source {
+  /** citation; italics with _…_ */
+  ref: string;
+  url?: string;
+  what: [string, string][];
+}
+
+export type Messages = Record<Reason, string>;
