@@ -6,7 +6,7 @@ import { t } from '../shell/i18n';
 import { SweepCharts } from './charts/SweepChart';
 import { TsChart } from './charts/TsChart';
 import { Toolbar } from './toolbar/Toolbar';
-import { ChartWidth } from './charts/axes';
+import { ChartBox } from './charts/axes';
 
 /** The 3D scene is its own chunk (Three.js + R3F), loaded after the page (§2.4 first load). */
 const EngineScene = lazy(() => import('./scene/EngineScene'));
@@ -21,75 +21,85 @@ class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-const INSET_W = 360, INSET_MIN = 300, INSET_KEY = 'ps.inset';
-const readWidth = () => {
-  try { const v = Number(localStorage.getItem(INSET_KEY)); return v >= INSET_MIN ? v : INSET_W; } catch { return INSET_W; }
-};
+const INSET_W = 360, INSET_MIN_W = 300, INSET_MIN_H = 200, INSET_KEY = 'ps.inset2';
+type Size = { w: number; h: number | null };
+const NATURAL: Size = { w: INSET_W, h: null };
+function readSize(): Size {
+  try {
+    const v = JSON.parse(localStorage.getItem(INSET_KEY) ?? 'null');
+    return v && v.w >= INSET_MIN_W ? { w: v.w, h: v.h ?? null } : NATURAL;
+  } catch {
+    return NATURAL;
+  }
+}
+const save = (s: Size) => { try { localStorage.setItem(INSET_KEY, JSON.stringify(s)); } catch { /* not saved: acceptable */ } };
 
 /**
- * The chart panel. A grip on its free corner (top right; the panel sits bottom left) resizes it:
- * drag, arrow keys, double-click for the normal size. The SVG scales through its viewBox, and the
- * size is remembered.
+ * The chart panel. A grip on its free corner (top right; the panel sits bottom left) resizes it in
+ * both directions: drag, arrow keys (← → width, ↑ ↓ height), double-click or Home for the natural
+ * size. Charts draw at the real pixel size (text keeps its size) and share the height. Remembered.
  */
 function Inset() {
   const kind = useApp((s) => itemOf(s).scene.inset);
   const picked = useApp((s) => s.picked);
-  const [w, setW] = useState(readWidth);
+  const [size, setSize] = useState(readSize);
+  const [lifted, setLifted] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
-  /** widest the panel may be: inside the stage; past the toolbar's left edge it rises above the toolbar */
-  const clamp = (want: number) => {
-    const el = box.current, stage = el?.parentElement;
-    if (!el || !stage) return Math.max(INSET_MIN, want);
-    const ratio = el.offsetHeight / el.offsetWidth;
-    const tools = stage.querySelector<HTMLElement>('.tools');
-    const lift = tools ? tools.offsetHeight + 12 : 0;
-    const max = Math.min(stage.clientWidth - 56, (stage.clientHeight - 100 - lift) / ratio);
-    return Math.round(Math.max(INSET_MIN, Math.min(max, want)));
-  };
-  /** does a panel this wide reach under the toolbar? */
-  const [lifted, setLifted] = useState(false);
-  useLayoutEffect(() => {
+  /** limits: inside the stage, below the HUD line; past the toolbar's left edge the panel rises above it */
+  const limits = () => {
     const el = box.current, stage = el?.parentElement, tools = stage?.querySelector<HTMLElement>('.tools');
-    if (!el || !stage || !tools) return;
-    setLifted(el.offsetLeft + w + 12 > tools.offsetLeft);
-  });
-  const commit = (v: number) => {
-    const c = clamp(v);
-    setW(c);
-    try { localStorage.setItem(INSET_KEY, String(c)); } catch { /* not saved: acceptable */ }
+    if (!el || !stage) return { maxW: 1e4, maxH: 1e4, liftAt: 1e4 };
+    const lift = tools ? tools.offsetHeight + 12 : 0;
+    return { maxW: stage.clientWidth - 56, maxH: stage.clientHeight - 28 - lift - 64, liftAt: tools ? tools.offsetLeft - el.offsetLeft - 12 : 1e4 };
   };
-  useEffect(() => { if (kind) setW((v) => clamp(v)); }, [kind]); // re-fit when the content changes height
+  const clamp = (s: Size): Size => {
+    const L = limits();
+    return {
+      w: Math.round(Math.max(INSET_MIN_W, Math.min(L.maxW, s.w))),
+      h: s.h === null ? null : Math.round(Math.max(INSET_MIN_H, Math.min(L.maxH, s.h))),
+    };
+  };
+  const commit = (s: Size) => { const c = clamp(s); setSize(c); save(c); };
+  useLayoutEffect(() => { setLifted(size.w > limits().liftAt); });
+  useEffect(() => { if (kind) setSize((s) => clamp(s)); }, [kind]);
 
   const drag = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    const x0 = e.clientX, y0 = e.clientY, w0 = w, ratio = box.current ? box.current.offsetHeight / box.current.offsetWidth : 1;
+    const x0 = e.clientX, y0 = e.clientY, w0 = size.w, h0 = size.h ?? box.current?.offsetHeight ?? 300;
+    let last = size;
     const move = (m: PointerEvent) => {
-      // the corner moves right and up: use whichever pull is larger, in width units
-      const dx = m.clientX - x0, dy = (y0 - m.clientY) / ratio;
-      setW(clamp(w0 + (Math.abs(dx) > Math.abs(dy) ? dx : dy)));
+      // the corner moves right (wider) and up (taller)
+      last = clamp({ w: w0 + m.clientX - x0, h: h0 + y0 - m.clientY });
+      setSize(last);
     };
     const up = () => {
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', up);
-      setW((v) => { try { localStorage.setItem(INSET_KEY, String(v)); } catch { /* ignore */ } return v; });
+      save(last);
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
   };
   const key = (e: React.KeyboardEvent) => {
-    const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 40 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -40 : 0;
-    if (d) { e.preventDefault(); e.stopPropagation(); commit(w + d); }
-    if (e.key === 'Home') { e.preventDefault(); commit(INSET_W); }
+    const h = size.h ?? box.current?.offsetHeight ?? 300;
+    const next: Record<string, Size> = {
+      ArrowRight: { w: size.w + 40, h: size.h }, ArrowLeft: { w: size.w - 40, h: size.h },
+      ArrowUp: { w: size.w, h: h + 40 }, ArrowDown: { w: size.w, h: h - 40 }, Home: NATURAL,
+    };
+    const n = next[e.key];
+    if (n) { e.preventDefault(); e.stopPropagation(); commit(n); }
   };
 
   if (!kind || picked) return null;
+  // inner box: panel minus padding (10 + 8 vertical, 12 + 12 horizontal) and borders
+  const inner = { w: size.w - 26, h: size.h === null ? null : size.h - 20 };
   return (
-    <div className="inset" ref={box} style={{ width: w, bottom: lifted ? 'var(--inset-lift)' : undefined }}>
-      <button className="grip" aria-label={t.resizeChart} data-tip={t.resizeChart} onPointerDown={drag} onDoubleClick={() => commit(INSET_W)} onKeyDown={key}>
+    <div className="inset" ref={box} style={{ width: size.w, height: size.h ?? undefined, bottom: lifted ? 'var(--inset-lift)' : undefined }}>
+      <button className="grip" aria-label={t.resizeChart} data-tip={t.resizeChart} onPointerDown={drag} onDoubleClick={() => commit(NATURAL)} onKeyDown={key}>
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h8v8M7 1h4v4" /></svg>
       </button>
-      <ChartWidth.Provider value={w - 26}>{kind === 'ts' ? <TsChart /> : <SweepCharts />}</ChartWidth.Provider>
+      <ChartBox.Provider value={inner}>{kind === 'ts' ? <TsChart /> : <SweepCharts />}</ChartBox.Provider>
     </div>
   );
 }

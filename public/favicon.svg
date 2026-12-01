@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- P-dro "orbit" mark: a geometric P inside a tilted orbit with its satellite -->
+  <style>
+    .p { fill: #13161a; } .o { stroke: #2f5bd3; } .s { fill: #2f5bd3; }
+    @media (prefers-color-scheme: dark) { .p { fill: #ece6da; } .o { stroke: #7b97f2; } .s { fill: #7b97f2; } }
+  </style>
+  <ellipse class="o" cx="16" cy="17" rx="14.2" ry="5.8" fill="none" stroke-width="2.5" transform="rotate(-18 16 17)"/>
+  <path class="p" fill-rule="evenodd" d="M9 4h8.5a7 7 0 0 1 0 14H14.2v10H9zM14.2 8.6h3.1a2.4 2.4 0 0 1 0 4.8h-3.1z"/>
+  <circle class="s" cx="28.6" cy="11.4" r="2.8"/>
+</svg>

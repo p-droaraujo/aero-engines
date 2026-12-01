@@ -5,7 +5,7 @@ import { compute, engineOf, inputsOf, itemOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../shell/i18n';
 import { useTip } from '../common/tip';
-import { Axes, niceStep, PADL, PADR, scaleH, ticks, useChartWidth } from './axes';
+import { Axes, niceStep, PADL, PADR, plotH, ticks, useChartBox } from './axes';
 
 const N = 80;
 const VALUE: Record<ChartKey, { d: number; v: (r: CycleResult) => number }> = {
@@ -33,15 +33,15 @@ function runs(e: Engine, c: Control, i: Inputs) {
   return { min, out };
 }
 
-function Chart({ chart, c, rows, min, cur, current }: { chart: ChartKey; c: Control; rows: { v: number; r: CycleResult }[]; min: number; cur: number; current: CycleResult }) {
-  const W = useChartWidth(), H = scaleH(88, W);
+function Chart({ chart, c, rows, min, cur, current, n }: { n: number; chart: ChartKey; c: Control; rows: { v: number; r: CycleResult }[]; min: number; cur: number; current: CycleResult }) {
+  const box = useChartBox(), W = box.w, H = plotH(88, box, n);
   const V = VALUE[chart], label = t.axisLabel[c.k] ?? c.k, name = t.charts[chart];
   const pts = rows.map(({ v, r }) => ({ v, y: r.ok ? V.v(r) : null }));
   const vals = pts.flatMap((p) => (p.y === null ? [] : [p.y]));
   const top = vals.length ? Math.max(...vals) * 1.1 : 1;
   const sx = (v: number) => PADL + ((v - min) / (c.max - min)) * (W - PADL - PADR);
   const sy = (v: number) => H - (v / top) * (H - 6);
-  const ys = niceStep(top, 3), yt: number[] = [];
+  const ys = niceStep(top, Math.max(3, Math.round(H / 40))), yt: number[] = [];
   for (let v = ys; v < top; v += ys) yt.push(v);
   let d = '', pen = false;
   for (const p of pts) {
@@ -87,7 +87,7 @@ export function SweepCharts() {
   return (
     <>
       {(scene.charts ?? ['F']).map((k) => (
-        <Chart key={k} chart={k} c={c} rows={out} min={min} cur={inputs[c.k as InputKey] ?? 0} current={current} />
+        <Chart key={k} n={(scene.charts ?? ['F']).length} chart={k} c={c} rows={out} min={min} cur={inputs[c.k as InputKey] ?? 0} current={current} />
       ))}
     </>
   );

@@ -7,10 +7,17 @@ import { fmt } from '../../lib/format';
  * while text keeps its size.
  */
 export const W0 = 336;
-export const ChartWidth = createContext(W0);
-export const useChartWidth = () => useContext(ChartWidth);
-/** chart height grows with the width, from its base height at W0 */
-export const scaleH = (base: number, w: number) => Math.round(base * Math.sqrt(w / W0));
+/** the chart panel's inner size: width, and the height to share between its charts (null: natural) */
+export const ChartBox = createContext<{ w: number; h: number | null }>({ w: W0, h: null });
+export const useChartBox = () => useContext(ChartBox);
+/** text above a chart (title + units) and below it (x tick labels), in px */
+export const HEAD = 34;
+export const FOOT = 18;
+/** Plot height: natural (base, growing gently with width), or its share of the panel's height. */
+export function plotH(base: number, box: { w: number; h: number | null }, n = 1): number {
+  if (box.h === null) return Math.round(base * Math.sqrt(box.w / W0));
+  return Math.max(60, Math.floor(box.h / n - HEAD - FOOT));
+}
 export const PADL = 40;
 export const PADR = 10;
 

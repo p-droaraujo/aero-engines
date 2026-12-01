@@ -3,7 +3,7 @@ import { itemOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../shell/i18n';
 import { useTip } from '../common/tip';
-import { Axes, PADL, PADR, scaleH, useChartWidth } from './axes';
+import { Axes, PADL, PADR, plotH, useChartBox } from './axes';
 
 
 /**
@@ -11,7 +11,7 @@ import { Axes, PADL, PADR, scaleH, useChartWidth } from './axes';
  * rejection at constant pressure follow T = T_start · e^(s/cp).
  */
 export function TsChart() {
-  const W = useChartWidth(), H = scaleH(170, W);
+  const box = useChartBox(), W = box.w, H = plotH(170, box);
   const sx = (s: number) => PADL + (s / 2000) * (W - PADL - PADR);
   const sy = (T: number) => H - (T / 2200) * (H - 6);
   const r = useApp((s) => s.results);

@@ -79,6 +79,20 @@ await page.locator('.inset circle[data-st="4"]').click();
 await page.waitForTimeout(300);
 check((await title()) === 'Combustion', 'clicking station 4 on the T–s opens Combustion');
 
+// chart panel: the corner grip resizes in both directions; double-click restores
+{
+  const size = () => page.locator('.inset').evaluate((e) => [e.offsetWidth, e.offsetHeight, e.scrollHeight - e.clientHeight]);
+  const [w0, h0] = await size();
+  const g = await page.locator('.inset .grip').boundingBox();
+  await page.mouse.move(g.x + 10, g.y + 10); await page.mouse.down(); await page.mouse.move(g.x + 110, g.y - 90, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(200);
+  const [w1, h1, over] = await size();
+  check(w1 > w0 + 50 && h1 > h0 + 50 && over === 0, `chart panel grows in width and height without overflow (${w0}×${h0} → ${w1}×${h1})`);
+  await page.locator('.inset .grip').dblclick(); await page.waitForTimeout(200);
+  const [w2, h2] = await size();
+  check(w2 === w0 && h2 === h0, 'double-click restores the natural size');
+}
+
 // invalid state message
 await set('in-M0', 0); await set('in-pic', 1);
 await page.waitForTimeout(200);
