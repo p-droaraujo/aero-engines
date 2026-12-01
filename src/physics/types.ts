@@ -1,0 +1,67 @@
+/** Station numbers, the same in every textbook (Mattingly Sec. 5-2). */
+export type Station = 0 | 2 | 3 | 4 | 5 | 9;
+
+/**
+ * Why a design has no cycle or no thrust. A code, never a sentence: the text lives in Content.
+ * - ram-too-hot: ram compression alone heats the air past Tt4 (ramjet).
+ * - compressor-too-hot: the air leaves the compressor hotter than Tt4.
+ * - turbine-work: the turbine cannot drive the compressor.
+ * - at-rest: no flight speed and no compressor, so nothing compresses the air.
+ * - no-thrust: the jet is not faster than the flight.
+ */
+export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust';
+
+export type Status = 'ok' | 'no-cycle' | 'no-thrust';
+
+/** Flight condition and design choices. `pic` only matters to engines with a compressor. */
+export interface CycleInputs {
+  /** flight Mach number */
+  M0: number;
+  /** combustor exit total temperature, K */
+  Tt4: number;
+  /** free-stream static temperature, K (from the atmosphere) */
+  T0: number;
+  /** compressor pressure ratio */
+  pic?: number;
+}
+
+/** One result shape for every engine, so views draw any engine without knowing which one it is. */
+export interface CycleResult {
+  ok: boolean;
+  status: Status;
+  why: Reason | null;
+  /** stations this engine uses, in flow order */
+  stations: Station[];
+  /** temperature per station, K: static at 0, total elsewhere */
+  T: Partial<Record<Station, number>>;
+  /** T–s points: [station, s − s0 in J/(kg·K), T in K]; static temperature at 0 and 9 */
+  ts: [Station, number, number][];
+  /** station where heat addition starts (2 for the ramjet, 3 for the turbojet) */
+  heatFrom: Station;
+  T0: number;
+  a0: number;
+  /** ram temperature ratio τr = Tt0/T0 */
+  tr: number;
+  /** τλ = Tt4/T0 */
+  tl: number;
+  /** compressor temperature ratio τc (1 without a compressor) */
+  tc: number;
+  /** turbine temperature ratio τt (1 without a turbine) */
+  tt: number;
+  /** specific thrust F/ṁ0, N·s/kg */
+  F: number;
+  /** fuel–air ratio */
+  f: number;
+  /** thrust-specific fuel consumption, mg/(N·s) */
+  S: number;
+  etaT: number;
+  etaP: number;
+  /** overall efficiency η0 = ηT·ηP */
+  eta0: number;
+  /** flight speed, m/s */
+  V0: number;
+  /** jet speed, m/s */
+  V9: number;
+}
+
+export type Cycle = (inputs: CycleInputs) => CycleResult;
