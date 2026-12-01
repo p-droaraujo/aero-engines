@@ -3,9 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="An interactive lab for jet engine cycles: ramjet and turbojet, from parts to performance.">
+  <meta name="description" content="An open-source interactive lab for jet engine cycles: ramjet and turbojet, from parts to performance.">
   <title>Propulsion Lab</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://aero-engines.vercel.app/">
+  <meta name="theme-color" content="#f4efe6">
+  <!-- link previews (X, LinkedIn, WhatsApp, Slack) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Propulsion Lab">
+  <meta property="og:title" content="Propulsion Lab: see how a jet engine works">
+  <meta property="og:description" content="An open-source interactive lab for jet engine cycles. Move Mach, pressure ratio and turbine temperature; the 3D engine, the T–s cycle and the thrust curves follow.">
+  <meta property="og:url" content="https://aero-engines.vercel.app/">
+  <meta property="og:image" content="https://aero-engines.vercel.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Propulsion Lab: a cutaway turbojet with station temperatures, next to the title “See how a jet engine works, from parts to performance.”">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@p_droaraujo">
   <script>
     // theme before first paint, so the page never flashes the wrong palette
     try { const t = localStorage.getItem('ps.theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; } catch {}

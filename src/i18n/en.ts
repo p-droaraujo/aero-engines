@@ -18,6 +18,7 @@ export const en = {
   view: 'View',
   resizeChart: 'Resize',
   xProfile: 'P-dro on X',
+  source: 'Source code on GitHub',
   tools: { explode: 'Explode', casing: 'Casing', flow: 'Flow', grid: 'Grid', rotation: 'Rotation', recenter: 'Recenter' },
   noWebgl: 'WebGL is not available in this browser.',
   hud: (km: string) => `IDEAL CYCLE · ISA ${km} KM`,

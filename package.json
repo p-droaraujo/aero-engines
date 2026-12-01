@@ -2,6 +2,14 @@
   "name": "propulsion-lab",
   "private": true,
   "version": "0.1.0",
+  "description": "An interactive lab for jet engine cycles: ramjet and turbojet, from parts to performance.",
+  "license": "MIT",
+  "author": "P-dro (https://x.com/p_droaraujo)",
+  "homepage": "https://aero-engines.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/p-droaraujo/aero-engines.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

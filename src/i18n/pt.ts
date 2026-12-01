@@ -17,6 +17,7 @@ export const pt: Strings = {
   view: 'Vista',
   resizeChart: 'Redimensionar',
   xProfile: 'P-dro no X',
+  source: 'Código-fonte no GitHub',
   tools: { explode: 'Explodir', casing: 'Carcaça', flow: 'Escoamento', grid: 'Grade', rotation: 'Rotação', recenter: 'Recentralizar' },
   noWebgl: 'Este navegador não tem WebGL.',
   hud: (km: string) => `CICLO IDEAL · ISA ${km} KM`,

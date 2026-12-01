@@ -244,6 +244,11 @@ footer .actions .btn { min-height: 32px; }
 .lang-menu .names b { font: 700 13px "Space Grotesk"; }
 .lang-menu .names span { font-size: 11px; color: var(--ink-3); }
 
+/* GitHub link: open source */
+.gh { width: 30px; height: 30px; display: grid; place-items: center; align-self: center; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-3); }
+.gh:hover { color: var(--ink); border-color: var(--ink-3); }
+.gh svg { width: 15px; height: 15px; fill: currentColor; }
+
 /* made-by link: X mark + wordmark */
 .madeby { align-items: center; }
 .madeby .x { width: 12px; height: 12px; fill: currentColor; }

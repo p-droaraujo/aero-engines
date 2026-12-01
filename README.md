@@ -1,38 +1,77 @@
 # Propulsion Lab
 
-An interactive lab for jet engine cycles. Pick an engine, read it through three lenses — **Anatomy**, **Cycle**, **Performance** — and move the parameters: the 3D engine, the T–s diagram and the performance curves follow every move. A **Theory** page covers the ideal cycle analysis behind every number.
+**See how a jet engine works, from parts to performance.**
+An open-source, interactive lab for jet engine cycles. Pick an engine, read it through three lenses (**Anatomy**, **Cycle**, **Performance**) and move the parameters: the 3D engine, the T–s diagram and the performance curves follow every move.
 
-- Engines: ramjet and turbojet (ideal cycle, ISA atmosphere 0–20 km).
-- Every screen is a link: the URL carries the engine, the item and the parameters.
-- CSV export of inputs, station temperatures and results.
+**[Open the lab → aero-engines.vercel.app](https://aero-engines.vercel.app)**
 
-## Run
+![A cutaway turbojet with its parts labeled by station temperatures, next to the lab's side panel](docs/images/overview.jpg)
+
+## Why
+
+Propulsion is usually taught with equations on a page and a few static figures. This lab shows the same ideal-cycle analysis on an engine you can take apart, so the numbers have a place: the compressor stages follow the pressure ratio, the parts take the color of the gas temperature, and a click on a part or on a point of the T–s diagram opens its explanation.
+
+It is made for:
+
+- **students** learning gas turbine propulsion, who want to see what each equation does to the engine;
+- **professors**, who can share any screen as a link (the URL carries the engine, the item and every parameter) and export the numbers as CSV;
+- **university teams** (rocketry, aero design, ramjet projects), for quick design trade-offs before a detailed model.
+
+## What it does
+
+- **Engines:** ramjet and turbojet, ideal cycle (Mattingly, ch. 5), ISA atmosphere from 0 to 20 km.
+- **Anatomy:** a procedural 3D model of each engine (cutaway, exploded view, real part names), every term defined where it appears.
+- **Cycle:** stations, ram compression, heat addition, turbine work and the Brayton cycle on a live T–s diagram.
+- **Performance:** sweeps of specific thrust, fuel consumption and efficiencies against any parameter, with the optimum marked.
+- **Theory:** one page with the equations, the assumptions of the ideal model, symbols and sources.
+- **Shareable state, CSV export, English and Portuguese, light and dark themes.**
+
+| Performance | Cycle |
+|---|---|
+| ![Specific thrust and fuel consumption against the compressor pressure ratio](docs/images/perf.jpg) | ![The ramjet cycle on a T–s diagram, heat addition highlighted](docs/images/ts.jpg) |
+
+## Roadmap
+
+Afterburning turbojet, turbofan and turboprop; real cycles with component efficiencies and pressure losses; comparing two design points; absolute thrust; rocket engines.
+
+## Run it locally
 
 ```sh
 npm install
 npm run dev        # http://127.0.0.1:5173
 npm run check      # types + unit and property tests
-npm run build && npm run preview   # production build on http://127.0.0.1:4173
+npm run build && npm run preview
 ```
 
-Browser checks (need a Chromium; pass its path in `CHROME`):
+Browser checks (need a Chromium binary in `CHROME`):
 
 ```sh
-BASE=http://127.0.0.1:4173 CHROME=/path/to/chrome npm run smoke     # every item and Theory section, zero console errors
-BASE=http://127.0.0.1:4173 CHROME=/path/to/chrome npm run interact  # picking, keyboard, URL, back, CSV, theme
-BASE=http://127.0.0.1:4173 CHROME=/path/to/chrome npm run measure   # lazy loading and slider cost per frame
+BASE=http://127.0.0.1:4173 CHROME=/path/to/chrome npm run smoke     # every screen, zero console errors
+BASE=http://127.0.0.1:4173 CHROME=/path/to/chrome npm run interact  # picking, keyboard, URL, CSV, theme, language
+BASE=http://127.0.0.1:4173 CHROME=/path/to/chrome npm run measure   # lazy loading, bundle size, slider cost per frame
 ```
 
 ## How it is built
 
+Vite, React, TypeScript, Three.js and Zustand. No backend: a static site.
+
 | Module | Folder | Does |
 |---|---|---|
 | Physics | `src/physics` | Pure functions: inputs → station temperatures, thrust, fuel consumption, efficiencies, validity. |
-| Content | `src/content` | Engines, lenses, items, glossary, Theory and sources, as typed data. |
-| Navigator | `src/navigator` | One Zustand store; the URL mirrors it. |
+| Content | `src/content` | Engines, lenses, items, glossary, Theory and sources, as typed data (English and Portuguese). |
+| Navigator | `src/navigator` | One store for the app state; the URL mirrors it. |
 | Views | `src/views` | React panel and SVG charts; the 3D engine is plain Three.js, loaded on demand. |
-| Shell | `src/shell` | Header, theme, UI strings. |
+| Shell | `src/shell` | Header, theme, language. |
 
-Physics references: J. D. Mattingly, *Elements of Gas Turbine Propulsion*, McGraw-Hill, 1996 (ch. 5 for the ideal cycles). The tests check closed forms, consistency properties over thousands of random designs, and points read from the textbook's graphs.
+The physics is checked against J. D. Mattingly, *Elements of Gas Turbine Propulsion* (McGraw-Hill, 1996): closed forms, consistency properties over thousands of random designs (fast-check), and points read from the textbook's graphs.
 
-Made by [P-dro](https://x.com/p_droaraujo).
+## Contributing
+
+Issues and pull requests are welcome: a physics error, a confusing explanation, a translation, a new engine. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE): use it, change it, teach with it; keep the copyright notice.
+The name "Propulsion Lab" and the P-dro orbit mark identify the original project and are not covered by the license.
+
+Format inspired by Dilum Sanjaya's interactive primers ([dilum.dev](https://dilum.dev)). Made by [P-dro](https://x.com/p_droaraujo).
