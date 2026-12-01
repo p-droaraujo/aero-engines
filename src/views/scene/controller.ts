@@ -155,6 +155,13 @@ export class SceneController {
     this.E.engine.add(pts);
   }
 
+  /** language change: callout names and values */
+  relabel(): void {
+    if (!this.E) return;
+    for (const [id, l] of this.labels) l.el.querySelector('.k')!.textContent = (this.C.parts[id]?.short ?? id).toUpperCase();
+    if (this.results) this.applyResults(this.results);
+  }
+
   private buildLabels() {
     this.overlay.querySelectorAll('.label').forEach((l) => l.remove());
     this.leaders.innerHTML = '';

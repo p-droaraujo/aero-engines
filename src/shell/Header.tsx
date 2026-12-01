@@ -1,6 +1,8 @@
+import { useEffect, useRef, useState } from 'react';
 import { ENGINES, ENGINE_ORDER } from '../content';
 import { format, useApp } from '../navigator';
-import { t } from './i18n';
+import { LANGS, t } from '../i18n';
+import { useLang } from './lang';
 import { useTheme } from './theme';
 
 function Tabs() {
@@ -35,14 +37,60 @@ function ThemeSwitch() {
   );
 }
 
+/** P-dro's orbit mark: the P inside a tilted orbit with its satellite (also the favicon). */
+export function OrbitP() {
+  return (
+    <svg className="orbit-p" viewBox="0 0 32 32" aria-hidden="true">
+      <ellipse cx="16" cy="17" rx="14.2" ry="5.8" fill="none" stroke="var(--signal)" strokeWidth="2.2" transform="rotate(-18 16 17)" />
+      <path fill="currentColor" fillRule="evenodd" d="M9 4h8.5a7 7 0 0 1 0 14H14.2v10H9zM14.2 8.6h3.1a2.4 2.4 0 0 1 0 4.8h-3.1z" />
+      <circle cx="28.6" cy="11.4" r="2.6" fill="var(--signal)" />
+    </svg>
+  );
+}
+
+/** Globe with the current language's code; opens a short list (English is the default). */
+function LanguagePicker() {
+  const { lang, setLang } = useLang();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    addEventListener('pointerdown', away);
+    addEventListener('keydown', esc);
+    return () => { removeEventListener('pointerdown', away); removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div className="langs" ref={root}>
+      <button className="lang-btn" aria-haspopup="menu" aria-expanded={open} aria-label={t.language.title} onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13M8 1.5c-2 2-2.8 4.2-2.8 6.5S6 12.5 8 14.5M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5" /></svg>
+        <span className="code">{lang.toUpperCase()}</span>
+      </button>
+      {open && (
+        <div className="lang-menu" role="menu" aria-label={t.language.title}>
+          <div className="h">{t.language.title}</div>
+          {LANGS.map((l) => (
+            <button key={l.id} role="menuitemradio" aria-checked={l.id === lang} onClick={() => { setLang(l.id); setOpen(false); }}>
+              <span className="chip">{l.id === lang ? '✓' : l.id.toUpperCase()}</span>
+              <span className="names"><b>{l.native}</b><span>{t.language.names[l.id]}</span></span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Header() {
   return (
     <header>
       <a className="brand" href="#/" aria-label={t.brandHome}>
-        <svg viewBox="0 0 28 14" aria-hidden="true"><path d="M1 4h9l8-3h4l5 6-5 6h-4l-8-3H1z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><path d="M22 7h5" stroke="var(--signal)" strokeWidth="2.4" /></svg>
+        <OrbitP />
         {t.brand}
       </a>
       <Tabs />
+      <LanguagePicker />
       <ThemeSwitch />
       <a className="madeby" href="https://x.com/p_droaraujo" target="_blank" rel="noopener" aria-label={t.xProfile}>
         <svg className="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>

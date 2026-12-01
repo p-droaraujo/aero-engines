@@ -3,7 +3,7 @@ import type { ChartKey, Control, Engine, InputKey, Inputs } from '../../content'
 import type { CycleResult } from '../../physics';
 import { compute, engineOf, inputsOf, itemOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
-import { t } from '../../shell/i18n';
+import { t } from '../../i18n';
 import { useTip } from '../common/tip';
 import { Axes, niceStep, PADL, PADR, plotH, ticks, useChartBox } from './axes';
 

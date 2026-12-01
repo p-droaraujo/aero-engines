@@ -1,7 +1,7 @@
 import { CP, type Station } from '../../physics';
 import { itemOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
-import { t } from '../../shell/i18n';
+import { t } from '../../i18n';
 import { useTip } from '../common/tip';
 import { Axes, PADL, PADR, plotH, useChartBox } from './axes';
 

@@ -225,6 +225,25 @@ footer .actions .btn { min-height: 32px; }
 .stage { --inset-lift: 84px; } /* toolbar (44 px) + its 28 px margin + 12 px gap */
 .inset { transition: bottom 160ms var(--ease-out); }
 
+/* brand: P-dro's orbit P */
+.brand .orbit-p { width: 30px; height: 30px; flex: none; }
+
+/* language picker: globe + code; a short menu */
+.langs { position: relative; align-self: center; }
+.lang-btn { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-3); cursor: pointer; font: 500 11px "IBM Plex Mono"; }
+.lang-btn:hover, .lang-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--ink-3); }
+.lang-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.lang-btn .code { color: var(--ink); letter-spacing: .5px; }
+.lang-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; background: var(--card); border: 1px solid var(--line-2); padding: 10px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 24px rgb(0 0 0 / .08); }
+.lang-menu .h { font: 700 12px "Space Grotesk"; letter-spacing: 1px; text-transform: uppercase; color: var(--ink); padding: 2px 4px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.lang-menu button { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
+.lang-menu button:hover, .lang-menu button[aria-checked="true"] { background: var(--paper); }
+.lang-menu .chip { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line-2); font: 500 11px "IBM Plex Mono"; color: var(--ink-2); }
+.lang-menu button[aria-checked="true"] .chip { color: var(--signal); border-color: var(--signal); }
+.lang-menu .names { display: flex; flex-direction: column; line-height: 1.3; }
+.lang-menu .names b { font: 700 13px "Space Grotesk"; }
+.lang-menu .names span { font-size: 11px; color: var(--ink-3); }
+
 /* made-by link: X mark + wordmark */
 .madeby { align-items: center; }
 .madeby .x { width: 12px; height: 12px; fill: currentColor; }

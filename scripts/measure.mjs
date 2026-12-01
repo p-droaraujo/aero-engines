@@ -8,6 +8,7 @@
  *    numbers are pessimistic.
  */
 import { chromium } from 'playwright-core';
+import { gzipSync } from 'node:zlib';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -30,6 +31,20 @@ check(theory.some((u) => /katex/.test(u)), 'Theory first: KaTeX downloaded (it h
 const anatomy = await requestsFor('#/turbojet/anatomy/overview', 2500);
 check(anatomy.some((u) => /EngineScene/.test(u)), 'Engine screen: 3D chunk downloaded');
 check(!anatomy.some((u) => /katex/.test(u)), 'Engine screen without formulas: no KaTeX downloaded');
+
+// initial JS: every script the page downloads before any lazy chunk (Theory first, so no 3D), gzip-compressed
+{
+  const page = await browser.newPage();
+  const bodies = [];
+  page.on('response', async (r) => { if (r.url().endsWith('.js')) bodies.push({ url: r.url(), body: await r.body().catch(() => Buffer.alloc(0)) }); });
+  await page.goto(`${BASE}/#/theory/thrust`);
+  await page.waitForTimeout(1500);
+  const lazy = /katex|TheoryPage|EngineScene|\/pt-/;
+  const initial = bodies.filter((b) => !lazy.test(b.url)).reduce((n, b) => n + gzipSync(b.body).length, 0) / 1000;
+  console.log(`initial JS: ${initial.toFixed(1)} kB gzip (${bodies.filter((b) => !lazy.test(b.url)).length} files)`);
+  check(initial <= 100, 'initial JS ≤ 100 kB gzip');
+  await page.close();
+}
 
 // slider drag
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { GLOSSARY, SOURCES, THEORY, type Block, type TheorySection } from '../../content';
 import { useApp } from '../../navigator';
-import { t } from '../../shell/i18n';
+import { t } from '../../i18n';
 import { Rich } from '../common/Rich';
 
 function BlockView({ b }: { b: Block }) {
@@ -33,17 +33,21 @@ function Sources() {
   );
 }
 
-const symbols: TheorySection = {
-  id: 'symbols',
-  title: t.theory.symbols,
-  body: [{ table: Object.values(GLOSSARY).filter((g) => !g.tag).map((g) => [g.name, g.def]) }],
-};
-const SECTIONS = [...THEORY, symbols, { id: 'sources', title: t.theory.sources, body: [] }];
+/** Symbols (glossary terms that are not 3D sub-parts) and Sources close the page; built per render so the language applies. */
+function sections(): TheorySection[] {
+  const symbols: TheorySection = {
+    id: 'symbols',
+    title: t.theory.symbols,
+    body: [{ table: Object.values(GLOSSARY).filter((g) => !g.tag).map((g) => [g.name, g.def]) }],
+  };
+  return [...THEORY, symbols, { id: 'sources', title: t.theory.sources, body: [] }];
+}
 
 /** One plain page: table of contents, numbered sections, equations, symbols, sources. */
 export default function TheoryPage() {
   const section = useApp((s) => s.section);
   const box = useRef<HTMLElement>(null);
+  const SECTIONS = sections();
   useEffect(() => {
     const el = box.current;
     if (!el) return;

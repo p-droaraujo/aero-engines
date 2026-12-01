@@ -4,6 +4,7 @@
  */
 export const en = {
   locale: 'en-US',
+  lang: 'en',
   brand: 'Propulsion Lab',
   brandHome: 'Propulsion Lab, home',
   tabs: { theory: 'Theory', engines: 'Engines' },
@@ -45,6 +46,14 @@ export const en = {
   axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', h: 'h' } as Record<string, string>,
   theory: { title: 'Theory', lede: 'Ideal cycle analysis of jet engines.', sections: 'Sections', symbols: 'Symbols', sources: 'Sources' },
   error: { title: 'Something went wrong.', reload: 'Reload' },
+  rows: { stages: 'Stages', stagesOnShaft: 'Stages on the shaft', peakM0: 'Peak at M0', peakPic: 'Peak at πc' },
+  notes: {
+    noCompression: 'No compression · the compressor idles',
+    stages: (n: number, nt: number) => `${n} compressor stage${n > 1 ? 's' : ''} · ${nt} turbine`,
+  },
+  language: { title: 'Language', names: { en: 'English', pt: 'Portuguese' } as Record<string, string> },
 };
 
-export type Strings = typeof en;
+/** Same shape for every language; plain strings widened so other languages can fill them. */
+export type Strings = Widen<typeof en>;
+type Widen<T> = T extends string ? string : T extends (...a: infer A) => infer R ? (...a: A) => Widen<R> : T extends object ? { [K in keyof T]: Widen<T[K]> } : T;

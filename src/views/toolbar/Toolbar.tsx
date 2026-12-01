@@ -1,5 +1,6 @@
 import { useApp } from '../../navigator';
-import { t } from '../../shell/i18n';
+import { t } from '../../i18n';
+import { fmt, NB } from '../../lib/format';
 import { Term } from '../common/Rich';
 
 /** View options on the stage. Labels are CSS-only (data-tip), instant and identical for every control. */
@@ -10,7 +11,7 @@ export function Toolbar({ hasCasing }: { hasCasing: boolean }) {
   const toggle = (k: 'casing' | 'flow' | 'grid' | 'spin') => () => setView({ [k]: !view[k] });
   return (
     <div className="tools" role="toolbar" aria-label={t.view}>
-      <div className="legend"><Term k="Tt">Tt</Term><span>200 K</span><div className="ramp" /><span>2,000 K</span></div>
+      <div className="legend"><Term k="Tt">Tt</Term><span>{fmt(200)}{NB}K</span><div className="ramp" /><span>{fmt(2000)}{NB}K</span></div>
       <label className="tool slider" data-tip={t.tools.explode}>
         <svg viewBox="0 0 16 16"><path d="M1 8h4M11 8h4M3 6 1 8l2 2M13 6l2 2-2 2" /><rect x="6.5" y="4" width="3" height="8" /></svg>
         <input type="range" min={0} max={1} step={0.01} value={view.explode} aria-label={t.tools.explode} onChange={(e) => setView({ explode: Number(e.target.value) })} />

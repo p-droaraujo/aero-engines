@@ -1,11 +1,12 @@
 import { compressorStages, drawnStages, turbineStages, turbojet as cycle } from '../../physics';
 import { fmt, NB } from '../../lib/format';
+import { t } from '../../i18n';
 import type { Engine } from '../types';
 import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOptPic, kS, kT, kV, kf, sweep } from '../rows';
 
 const stagesNote = (pic: number) => {
   const n = compressorStages(pic);
-  return n === 0 ? 'No compression · the compressor idles' : `${n} compressor stage${n > 1 ? 's' : ''} · ${turbineStages(n)} turbine`;
+  return n === 0 ? t.notes.noCompression : t.notes.stages(n, turbineStages(n));
 };
 
 export const turbojet: Engine = {
@@ -33,11 +34,11 @@ export const turbojet: Engine = {
     { id: 'anatomy', name: 'Anatomy', items: [
       { id: 'overview', chip: 'Overview', title: 'Turbojet', body: 'A ramjet with a compressor in front, driven by a turbine behind. It compresses the air even standing still.', kv: (r) => [kV(r)], scene: {} },
       { id: 'inlet', part: 'inlet', kv: (r) => [kT(r, 0, 2)], scene: core('inlet') },
-      { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), ['Stages', String(compressorStages(i.pic ?? 1))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
+      { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, String(compressorStages(i.pic ?? 1))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
       { id: 'burner', part: 'burner', kv: (r) => [kT(r, 3, 4), kf(r)], scene: core('burner') },
-      { id: 'turb', part: 'turb', kv: (r, i) => [kT(r, 4, 5), ['Stages', String(turbineStages(drawnStages(i.pic ?? 1)))]], scene: core('turb') },
+      { id: 'turb', part: 'turb', kv: (r, i) => [kT(r, 4, 5), [t.rows.stages, String(turbineStages(drawnStages(i.pic ?? 1)))]], scene: core('turb') },
       { id: 'exhaust', part: 'exhaust', kv: (r) => [kV(r)], scene: core('exhaust') },
-      { id: 'shaft', part: 'shaft', chip: 'Shaft', kv: (_r, i) => { const n = drawnStages(i.pic ?? 1); return [['Stages on the shaft', `${n} + ${turbineStages(n)}`]]; }, scene: { focus: 'shaft', explode: 0.6, hide: ['casing'] } },
+      { id: 'shaft', part: 'shaft', chip: 'Shaft', kv: (_r, i) => { const n = drawnStages(i.pic ?? 1); return [[t.rows.stagesOnShaft, `${n} + ${turbineStages(n)}`]]; }, scene: { focus: 'shaft', explode: 0.6, hide: ['casing'] } },
       { id: 'casing', part: 'casing', chip: 'Casing', scene: { focus: 'casing', explode: 0.6, view: 'below' } },
       { id: 'exploded', chip: 'Exploded', title: 'Exploded view', scene: { explode: 1 } },
     ] },

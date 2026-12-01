@@ -124,6 +124,18 @@ await page.mouse.move(c.x + 400, c.y + 400); await page.mouse.down(); await page
 await page.locator('.tool[aria-label="Recenter"]').click();
 await page.waitForTimeout(800);
 
+// language: Portuguese on request, English back; the choice is remembered
+await page.locator('.lang-btn').click();
+await page.locator('.lang-menu button', { hasText: 'Português' }).click();
+await page.waitForTimeout(500);
+check((await page.locator('.lenses button').first().textContent()) === 'Anatomia' && (await page.evaluate(() => document.documentElement.lang)) === 'pt-BR', 'Português: lenses and <html lang> switch');
+await page.reload(); await page.waitForTimeout(1200);
+check((await page.locator('.lenses button').first().textContent()) === 'Anatomia', 'the language survives a reload');
+await page.locator('.lang-btn').click();
+await page.locator('.lang-menu button', { hasText: 'English' }).click();
+await page.waitForTimeout(400);
+check((await page.locator('.lenses button').first().textContent()) === 'Anatomy', 'English again');
+
 check(errors.length === 0, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
 await browser.close();
 process.exit(failed ? 1 : 0);

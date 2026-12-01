@@ -2,7 +2,7 @@ import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState
 import { MESSAGES } from '../content';
 import { engineOf, inputsOf, itemOf, useApp } from '../navigator';
 import { fmt } from '../lib/format';
-import { t } from '../shell/i18n';
+import { t } from '../i18n';
 import { SweepCharts } from './charts/SweepChart';
 import { TsChart } from './charts/TsChart';
 import { Toolbar } from './toolbar/Toolbar';

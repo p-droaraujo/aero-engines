@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useApp } from '../../navigator';
 import { useThemeStore } from '../../shell/theme';
+import { useLang } from '../../shell/lang';
 import { SceneController } from './controller';
 
 /** The engine on stage: a plain WebGLRenderer, a resize observer and one requestAnimationFrame loop. */
@@ -28,7 +29,9 @@ export default function EngineScene() {
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     resize();
-    const unsub = useThemeStore.subscribe((s) => ctl.setTheme(s.theme === 'dark'));
+    const unsubTheme = useThemeStore.subscribe((s) => ctl.setTheme(s.theme === 'dark'));
+    const unsubLang = useLang.subscribe(() => ctl.relabel());
+    const unsub = () => { unsubTheme(); unsubLang(); };
     // the loop stops in Theory and while the browser tab is hidden (requestAnimationFrame pauses)
     const clock = new THREE.Timer();
     let raf = 0;

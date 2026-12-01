@@ -6,7 +6,8 @@ import { Aside } from '../views/panel/Aside';
 import { Footer } from '../views/footer/Footer';
 import { Stage } from '../views/Stage';
 import { Header } from './Header';
-import { t } from './i18n';
+import { t } from '../i18n';
+import { useLang } from './lang';
 
 /** Theory is its own chunk; it never pulls Three.js. */
 const TheoryPage = lazy(() => import('../views/theory/TheoryPage'));
@@ -47,6 +48,8 @@ function useKeys() {
 
 export function App() {
   const mode = useApp((s) => s.mode);
+  // a language change swaps the strings in place; subscribing here re-renders the whole tree
+  useLang((s) => s.lang);
   useKeys();
   useEffect(() => useTip.getState().hide(), [mode]);
   return (

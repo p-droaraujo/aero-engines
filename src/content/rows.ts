@@ -1,5 +1,6 @@
 import { CP, optimumPic, optimumRamjetMach, type CycleResult, type Station } from '../physics';
 import { fmt, NB } from '../lib/format';
+import { t } from '../i18n';
 import type { Control, Row, Scene } from './types';
 
 /** Shared key–value rows. Values read '—' when there is no valid cycle. */
@@ -16,8 +17,8 @@ export const kS = (r: CycleResult): Row => ['[[S]]', dash(r, () => `${fmt(r.S, 1
 export const kf = (r: CycleResult): Row => ['[[f]]', dash(r, () => fmt(r.f, 4))];
 export const kEtaT = (r: CycleResult): Row => ['[[etaT:ηT]]', dash(r, () => `${fmt(r.etaT * 100, 1)}${NB}%`)];
 export const kEtaP = (r: CycleResult): Row => ['[[etaP:ηP]]', dash(r, () => `${fmt(r.etaP * 100, 1)}${NB}%`)];
-export const kOptM0 = (r: CycleResult): Row => ['Peak at M0', fmt(optimumRamjetMach(r.tl), 2)];
-export const kOptPic = (r: CycleResult): Row => ['Peak at πc', fmt(optimumPic(r.tr, r.tl), 1)];
+export const kOptM0 = (r: CycleResult): Row => [t.rows.peakM0, fmt(optimumRamjetMach(r.tl), 2)];
+export const kOptPic = (r: CycleResult): Row => [t.rows.peakPic, fmt(optimumPic(r.tr, r.tl), 1)];
 /** Total temperature at a station; station 0 shows Tt0 = τr·T0. */
 export const kTt = (r: CycleResult, s: Station): Row => [`Tt${s}`, `${fmt(s === 0 ? r.T0 * r.tr : (r.T[s] ?? 0))}${NB}K`];
 export const kHeat = (r: CycleResult, from: Station): Row => ['q', dash(r, () => `${fmt((CP * ((r.T[4] ?? 0) - (r.T[from] ?? 0))) / 1000)}${NB}kJ/kg`)];

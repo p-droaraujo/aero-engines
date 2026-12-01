@@ -1,7 +1,7 @@
 import { GLOSSARY } from '../../content';
 import { engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
-import { t } from '../../shell/i18n';
+import { t } from '../../i18n';
 import { Rich } from '../common/Rich';
 
 function LensTabs() {

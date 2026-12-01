@@ -1,0 +1,208 @@
+import { STAGE_PR, compressorStages } from '../physics';
+import type { Block, EngineId, InputKey, LensId, Messages } from './types';
+
+/**
+ * Portuguese (Brazil) text for the content. Same ids as the English data; `localize.ts` swaps it in.
+ * Terms follow Brazilian engineering courses: empuxo, câmara de combustão, bocal, estação.
+ * Integrity tests check that every English text has a translation with the same terms and formulas.
+ */
+export interface EngineText {
+  name: string;
+  lenses: Record<LensId, string>;
+  controls: Partial<Record<InputKey, string>>;
+  parts: Record<string, { name: string; short: string; text: string }>;
+  items: Record<LensId, Record<string, { chip?: string; title?: string; body?: string }>>;
+}
+
+export interface ContentText {
+  engines: Record<EngineId, EngineText>;
+  glossary: Record<string, { name: string; def: string }>;
+  theory: Record<string, { title: string; body: Block[]; see?: string[] }>;
+  messages: Messages;
+  /** per source: the citation (only where it changes) and the topic labels, in order */
+  sources: { what: string[] }[];
+}
+
+const LENSES: Record<LensId, string> = { anatomy: 'Anatomia', cycle: 'Ciclo', perf: 'Desempenho' };
+const M0 = 'Mach de voo [[M0]]';
+const H = '[[h:Altitude]]';
+
+export const PT: ContentText = {
+  engines: {
+    ramjet: {
+      name: 'Ramjet',
+      lenses: LENSES,
+      controls: { M0, Tt4: '[[Tt4]], saída da câmara', h: H },
+      parts: {
+        inlet: { name: 'Entrada de ar', short: 'Entrada', text: 'Desacelera o ar da velocidade de voo até cerca de Mach 0,2, e é essa desaceleração que o comprime. Em voo supersônico, as ondas de choque do [[spike:cone de entrada]] fazem a maior parte do trabalho.' },
+        burner: { name: 'Câmara de combustão', short: 'Câmara', text: 'As [[fuelinjector:barras de injeção]] lançam combustível no ar lento. Atrás dos [[flameholder:estabilizadores de chama]], uma esteira de gás recirculando mantém a chama acesa.' },
+        nozzle: { name: 'Bocal', short: 'Bocal', text: 'O [[cdnozzle:bocal convergente–divergente]] acelera o gás quente além da velocidade do som, até [[V9]].' },
+        casing: { name: 'Carcaça', short: 'Carcaça', text: 'Suporta a pressão da combustão e carrega o [[manifold:anel de combustível]], o [[igniter:ignitor]] e os [[mount:pontos de fixação]].' },
+      },
+      items: {
+        anatomy: {
+          overview: { chip: 'Visão geral', title: 'Ramjet', body: 'O motor a jato mais simples, sem partes móveis. Só a velocidade de voo comprime o ar, então ele só funciona quando já está voando rápido.' },
+          exploded: { chip: 'Explodido', title: 'Vista explodida' },
+        },
+        cycle: {
+          thrust: { title: 'Empuxo', body: 'Um motor empurra jogando ar para trás. Ele admite ar na velocidade de voo [[V0]] e o expele mais rápido, a [[V9]]. Por quilograma de ar por segundo, o empuxo é o ganho de velocidade: $$\\frac{F}{\\dot m_0} = V_9 - V_0$$' },
+          stations: { title: 'Estações', body: 'Os pontos ao longo de um motor são numerados do mesmo jeito em todos os livros: as [[stations:estações]]. Um ramjet usa quatro delas: 0, 2, 4 e 9.' },
+          total: { chip: 'Compressão de aríete', title: 'Temperatura total', body: 'Desacelerar o ar o aquece: energia cinética vira energia interna. A temperatura que o ar atinge quando levado ao repouso é a [[Tt:temperatura total]]: $$T_t = T\\left(1+\\frac{\\gamma-1}{2}M^2\\right) = \\tau_r\\,T_0$$' },
+          heat: { title: 'Adição de calor', body: 'A queima do combustível eleva a temperatura total de Tt2 a Tt4, a pressão quase constante. O combustível necessário por quilograma de ar é $$f = \\frac{c_p\\,(T_{t4}-T_{t2})}{h_{PR}}$$' },
+          expansion: { title: 'Expansão', body: 'O bocal transforma o gás quente e pressurizado de volta em velocidade. Como Tt4 é maior que Tt2, o gás sai mais rápido do que entrou: $$\\frac{V_9}{V_0} = \\sqrt{\\frac{T_{t4}}{T_{t2}}}$$' },
+          brayton: { title: 'Ciclo Brayton', body: 'Comprimir, aquecer a pressão constante, expandir: o [[brayton:ciclo Brayton]]. Sua [[etaT:eficiência térmica]] depende só de quanto o ar foi comprimido: $$\\eta_T = 1 - \\frac{1}{\\tau_r}$$' },
+        },
+        perf: {
+          mach: { title: 'Mach de voo', body: 'Lento demais, e há pouca compressão. Rápido demais, e o ar chega tão quente que cabe pouco combustível antes de Tt4. O empuxo específico tem um pico no meio, em $$\\tau_r = \\tau_\\lambda^{1/3}$$ Em baixa velocidade, um ramjet quase não gera empuxo: um foguete auxiliar ou um turbojato precisa colocá-lo em movimento.' },
+          efficiency: { title: 'Eficiência', body: 'A eficiência térmica sobe sempre com M0, já que toda a compressão vem da velocidade. A [[etaP:eficiência propulsiva]] sobe à medida que V9 se aproxima de V0.' },
+          tt4: { title: 'Temperatura da câmara', body: 'Um [[Tt4]] mais alto coloca mais energia em cada quilograma de ar: mais empuxo específico, ou seja, um motor menor para o mesmo empuxo. O limite é o que as paredes e o bocal suportam.' },
+        },
+      },
+    },
+    turbojet: {
+      name: 'Turbojato',
+      lenses: LENSES,
+      controls: { M0, pic: '[[pic:Razão de pressão πc]]', Tt4: '[[Tt4]], entrada da turbina', h: H },
+      parts: {
+        inlet: { name: 'Entrada de ar', short: 'Entrada', text: 'Desacelera o ar e o entrega uniforme ao compressor. As [[igv:palhetas-guia de entrada]] ajustam o ângulo do ar antes do primeiro estágio.' },
+        comp: { name: 'Compressor', short: 'Compressor', text: 'Cada estágio tem um [[rotor]], que gira e adiciona energia ao ar, seguido de um [[stator:estator]], fixo, que transforma essa velocidade em pressão. A [[pic:razão de pressão πc]] define quantos estágios são necessários.' },
+        burner: { name: 'Câmara de combustão', short: 'Câmara', text: 'Queima combustível a pressão quase constante. Os [[swirler:turbilhonadores]] seguram a chama; os [[dilution:furos de diluição]] resfriam o gás antes da turbina.' },
+        turb: { name: 'Turbina', short: 'Turbina', text: 'Extrai a potência que aciona o compressor. As [[ngv:palhetas-guia do bocal]] aceleram o gás e o direcionam para o [[turbrotor:rotor]].' },
+        exhaust: { name: 'Bocal', short: 'Bocal', text: 'Transforma a energia que sobrou no gás em velocidade de jato. O empuxo vem da diferença entre [[V9]] e [[V0]].' },
+        shaft: { name: 'Eixo e mancais', short: 'Eixo', text: 'Liga turbina e compressor: mesma rotação, mesma potência. Três [[bearing:mancais]] o sustentam.' },
+        casing: { name: 'Carcaça e acessórios', short: 'Carcaça', text: 'Suporta a pressão interna e carrega os estatores, os [[mount:pontos de fixação]] e os acessórios. A [[gearbox:caixa de acessórios]], embaixo, tira potência do eixo para as bombas e o gerador.' },
+      },
+      items: {
+        anatomy: {
+          overview: { chip: 'Visão geral', title: 'Turbojato', body: 'Um ramjet com um compressor na frente, acionado por uma turbina atrás. Ele comprime o ar mesmo parado.' },
+          shaft: { chip: 'Eixo' },
+          casing: { chip: 'Carcaça' },
+          exploded: { chip: 'Explodido', title: 'Vista explodida' },
+        },
+        cycle: {
+          compression: { title: 'Compressão', body: 'A velocidade comprime o ar na entrada ([[tau_r:τr]]), e então o compressor multiplica a pressão por [[pic:πc]]. Num compressor ideal, a temperatura acompanha a pressão: $$\\tau_c = \\frac{T_{t3}}{T_{t2}} = \\pi_c^{(\\gamma-1)/\\gamma}$$' },
+          combustion: { title: 'Combustão', body: 'O combustível eleva a temperatura total até Tt4 a pressão quase constante: $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$' },
+          turbine: { title: 'Turbina', body: 'A turbina tira do gás exatamente o trabalho de que o compressor precisa. A queda de temperatura nela é igual à subida no compressor: $$T_{t4}-T_{t5} = T_{t3}-T_{t2}$$' },
+          nozzle: { title: 'Bocal', body: 'O que a turbina deixa no gás vira velocidade de jato. Quanto mais quente o gás depois da turbina, mais rápido o jato.' },
+          brayton: { title: 'Ciclo Brayton', body: 'O mesmo [[brayton:ciclo Brayton]] do ramjet, com o compressor somando uma segunda compressão. Mais compressão, maior [[etaT:eficiência térmica]]: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$' },
+        },
+        perf: {
+          pic: { title: 'Razão de pressão', body: 'Mais compressão aumenta a eficiência, mas também aquece o ar antes da câmara, deixando menos espaço para combustível até Tt4. O empuxo específico tem pico em $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$' },
+          efficiency: { title: 'Eficiência', body: 'A eficiência térmica sobe sempre com [[pic:πc]]. Depois do pico de empuxo, o jato desacelera em direção à velocidade de voo, então a [[etaP:eficiência propulsiva]] também sobe: menos empuxo por quilograma de ar, menos combustível por newton.' },
+          tt4: { title: 'Temperatura da turbina', body: 'Um [[Tt4]] mais alto coloca mais energia em cada quilograma de ar: mais empuxo específico, ou seja, um motor menor para o mesmo empuxo. O limite é o que as palhetas da turbina suportam.' },
+          mach: { title: 'Mach de voo', body: 'À medida que M0 sobe, a entrada de ar faz mais da compressão e o compressor menos. Perto de Mach 3 o turbojato perde espaço, e o ramjet assume.' },
+        },
+      },
+    },
+  },
+
+  glossary: {
+    igv: { name: 'Palhetas-guia de entrada', def: 'Palhetas fixas antes do primeiro rotor. Elas dão ao ar o ângulo certo para entrar nas pás.' },
+    rotor: { name: 'Rotor', def: 'Uma fileira de pás presas ao eixo, girando. Ela empurra o ar e aumenta sua velocidade e pressão.' },
+    stator: { name: 'Estator', def: 'Uma fileira de palhetas presas à carcaça, sem girar. Ela desacelera o ar que sai do rotor, transformando velocidade em pressão, e o alinha para o próximo rotor.' },
+    diffuser: { name: 'Difusor', def: 'Um duto que se alarga depois do compressor. Ele desacelera o ar para a chama não se apagar.' },
+    liner: { name: 'Tubo de chama', def: 'A parede interna onde acontece a queima. O ar mais frio que passa por fora a mantém inteira.' },
+    swirler: { name: 'Turbilhonador', def: 'Palhetas na entrada da câmara que giram o ar. O giro cria uma zona de recirculação onde a chama se mantém acesa mesmo com ar rápido.' },
+    dilution: { name: 'Furos de diluição', def: 'Furos no tubo de chama que deixam entrar ar mais frio. Ele se mistura ao gás e o traz para o que a turbina aguenta (Tt4).' },
+    fuelnozzle: { name: 'Injetores de combustível', def: 'Pulverizam o combustível dentro da câmara, ao lado dos turbilhonadores.' },
+    ngv: { name: 'Palhetas-guia do bocal', def: 'Palhetas fixas antes do rotor da turbina. Elas aceleram o gás e o direcionam para as pás.' },
+    turbrotor: { name: 'Rotor da turbina', def: 'Pás num disco preso ao eixo. O gás as empurra e gira o eixo.' },
+    bearing: { name: 'Mancal', def: 'Sustenta o eixo girando com pouco atrito.' },
+    gearbox: { name: 'Caixa de acessórios', def: 'Engrenagens acionadas pelo eixo do motor. Elas movem a bomba de combustível, a bomba de óleo, o gerador e o motor de partida.' },
+    egt: { name: 'Sondas de EGT', def: 'Termopares na saída da turbina. Os pilotos acompanham essa temperatura para não superaquecer o motor.' },
+    cone: { name: 'Cone de cauda', def: 'O corpo central que guia o gás suavemente depois da turbina.' },
+    nozzle: { name: 'Bocal convergente', def: 'Um duto que se estreita e acelera o gás até a saída.' },
+    spike: { name: 'Cone de entrada', def: 'O cone à frente da entrada de ar. Em voo supersônico, suas ondas de choque desaceleram e comprimem o ar antes que ele entre.' },
+    fuelinjector: { name: 'Barras de injeção', def: 'Tubos radiais com pequenos furos que borrifam combustível através do escoamento.' },
+    flameholder: { name: 'Estabilizador de chama', def: 'Anéis em forma de V atravessando o escoamento. Atrás deles o gás desacelera e recircula, e a chama consegue se manter acesa no ar rápido.' },
+    cdnozzle: { name: 'Bocal convergente–divergente', def: 'Ele se estreita até uma garganta, onde o gás atinge Mach 1, e depois se alarga para o gás continuar acelerando além da velocidade do som.' },
+    mount: { name: 'Pontos de fixação', def: 'Onde o motor se prende à aeronave.' },
+    igniter: { name: 'Ignitor', def: 'Uma vela na câmara de combustão, usada na partida. Depois disso a chama se mantém sozinha.' },
+    manifold: { name: 'Anel de combustível', def: 'Um tubo em forma de anel que alimenta todos os injetores.' },
+    pic: { name: 'Razão de pressão do compressor πc', def: `Pressão total na saída do compressor dividida pela da entrada: πc = pt3 / pt2. Cada estágio axial dá cerca de ${String(STAGE_PR).replace('.', ',')}×, então πc = 10 pede cerca de ${compressorStages(10)} estágios.` },
+    Tt: { name: 'Temperatura total Tt', def: 'A temperatura que o gás atingiria se fosse levado ao repouso sem perdas. Ela inclui a energia do movimento.' },
+    tau_r: { name: 'Razão de temperatura de aríete τr', def: 'Quanto a velocidade de voo sozinha eleva a temperatura total: τr = Tt0 / T0 = 1 + (γ − 1)/2 · M0².' },
+    stations: { name: 'Estações', def: 'Pontos numerados ao longo do motor: 0 escoamento livre · 2 entrada do compressor · 3 saída do compressor · 4 entrada da turbina · 5 saída da turbina · 9 saída do bocal.' },
+    h: { name: 'Altitude h', def: 'Altura na atmosfera padrão. Ela define a temperatura do escoamento livre T0: cai 6,5 K por km até 11 km e depois fica em 216,65 K até 20 km.' },
+    M0: { name: 'Mach de voo M0', def: 'Velocidade de voo dividida pela velocidade do som no escoamento livre. A 11 km, o som viaja a cerca de 295 m/s.' },
+    Tt4: { name: 'Tt4', def: 'Temperatura total na entrada da turbina (a saída da câmara). Limitada pelo que os materiais suportam, é o principal acelerador do ciclo.' },
+    V0: { name: 'V0, velocidade de voo', def: 'Velocidade do ar que chega ao motor: V0 = M0 · a0.' },
+    V9: { name: 'V9, velocidade do jato', def: 'Velocidade do gás que sai do bocal. Quanto mais V9 supera V0, mais empuxo.' },
+    f: { name: 'Razão combustível–ar f', def: 'Quilogramas de combustível queimados por quilograma de ar que passa pelo motor.' },
+    F: { name: 'Empuxo específico F/ṁ0', def: 'Empuxo por kg/s de ar que passa pelo motor. Maior significa um motor menor para o mesmo empuxo.' },
+    S: { name: 'Consumo específico de combustível S', def: 'Combustível queimado por unidade de empuxo. Menor é melhor.' },
+    etaT: { name: 'Eficiência térmica ηT', def: 'Parcela da energia do combustível que vira energia cinética do gás.' },
+    etaP: { name: 'Eficiência propulsiva ηP', def: 'Parcela da energia cinética do jato que vira trabalho de empuxo. Ela cai quando V9 é muito maior que V0.' },
+    brayton: { name: 'Ciclo Brayton', def: 'Comprimir, aquecer a pressão constante, expandir, rejeitar calor a pressão constante. O ciclo ideal de todo motor a jato.' },
+    ts: { name: 'Diagrama T–s', def: 'Temperatura em função da entropia. Compressão e expansão ideais são retas verticais; o aquecimento a pressão constante é uma curva que sobe.' },
+  },
+
+  theory: {
+    thrust: { title: 'Empuxo', body: [
+      'Um motor a jato empurra a aeronave jogando ar para trás. O ar entra na velocidade de voo [[V0]] e sai na velocidade do jato [[V9]]. A força é a quantidade de movimento que o ar ganha a cada segundo: $$F = \\dot m_0\\,(V_9 - V_0)$$',
+      'Essa forma supõe que o bocal expande o gás até a pressão externa e que o combustível acrescenta massa desprezível. Dividida pela vazão de ar, ela dá o número pelo qual se comparam motores, o [[F:empuxo específico]]: $$\\frac{F}{\\dot m_0} = V_9 - V_0$$',
+      'O ciclo define o empuxo por quilograma por segundo. A vazão de ar $\\dot m_0$ define o tamanho do motor e, com ele, o empuxo absoluto.',
+    ], see: ['Empuxo no ramjet'] },
+    stations: { title: 'Estações', body: [
+      'Os pontos ao longo de um motor são numerados do mesmo jeito em todos os livros, então um símbolo indica o mesmo lugar em todo motor. Um índice t marca uma grandeza total: $T_{t4}$ é a temperatura total na estação 4.',
+      { head: ['Estação', 'Onde'], table: [['0', 'Escoamento livre, à frente do motor'], ['2', 'Saída da entrada de ar, entrada do compressor'], ['3', 'Saída do compressor, entrada da câmara'], ['4', 'Saída da câmara, entrada da turbina'], ['5', 'Saída da turbina'], ['9', 'Saída do bocal']] },
+      'Um ramjet não tem compressor nem turbina, então pula 3 e 5.',
+    ], see: ['Estações no ramjet', 'Partes do turbojato'] },
+    total: { title: 'Temperatura e pressão totais', body: [
+      'O ar em movimento carrega energia cinética. Levado ao repouso sem perdas, essa energia vira calor: a [[Tt:temperatura total]] é a temperatura que o gás atinge então. $$T_t = T\\left(1 + \\frac{\\gamma-1}{2}M^2\\right)$$',
+      'A pressão total vem da relação isentrópica: $$\\frac{P_t}{P} = \\left(\\frac{T_t}{T}\\right)^{\\gamma/(\\gamma-1)}$$',
+      'No escoamento livre, a elevação causada só pela velocidade de voo é a razão de aríete [[tau_r:τr]]. A Mach 2 e 11 km, ela leva o ar de 217 K a 390 K antes que qualquer parte do motor realize trabalho. $$\\tau_r = \\frac{T_{t0}}{T_0} = 1 + \\frac{\\gamma-1}{2}M_0^2$$',
+    ], see: ['Compressão de aríete no ramjet'] },
+    brayton: { title: 'O ciclo Brayton', body: [
+      'Todo motor a jato executa os mesmos quatro processos. No ciclo ideal, compressão e expansão não perdem nada: são isentrópicas.',
+      { head: ['Processo', 'Onde acontece'], table: [['Compressão', '0 → 2 → 3: aríete na entrada de ar, depois o compressor'], ['Adição de calor', '3 → 4: a câmara de combustão, a pressão constante'], ['Expansão', '4 → 5 → 9: a turbina, depois o bocal'], ['Rejeição de calor', '9 → 0: o jato quente esfria na atmosfera, a pressão constante']] },
+      'Num [[ts:diagrama T–s]], as etapas isentrópicas são retas verticais e o aquecimento a pressão constante é uma curva que sobe. A área que o ciclo envolve é o trabalho líquido por quilograma de ar.',
+      'A eficiência térmica depende só da razão de temperatura total da compressão. Num ramjet, $\\tau_c = 1$. $$\\eta_T = 1 - \\frac{1}{\\tau_r\\,\\tau_c}$$',
+    ], see: ['Brayton no ramjet', 'Brayton no turbojato'] },
+    heat: { title: 'Combustível e calor', body: [
+      'A câmara de combustão eleva a temperatura total até [[Tt4]], o ponto mais quente do ciclo e seu principal limite de projeto. O balanço de energia dá a [[f:razão combustível–ar]], com $h_{PR}$ o poder calorífico do combustível (42,8 MJ/kg para querosene de aviação): $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$',
+      'A análise de ciclo mede Tt4 em relação ao escoamento livre. Essa razão diz quanta energia o motor consegue colocar em cada quilograma de ar: $$\\tau_\\lambda = \\frac{T_{t4}}{T_0}$$',
+      'Num turbojato, a turbina então tira exatamente o trabalho de que o compressor precisa: $$T_{t4}-T_{t5} = T_{t3}-T_{t2}$$',
+    ], see: ['Adição de calor no ramjet', 'Turbina no turbojato'] },
+    efficiency: { title: 'Eficiência e consumo de combustível', body: [
+      'O combustível vira empuxo em duas etapas, e cada uma tem uma eficiência. A [[etaT:eficiência térmica]] é a parcela da energia do combustível que vira energia cinética do gás. A [[etaP:eficiência propulsiva]] é a parcela dessa energia cinética que vira trabalho de empuxo: $$\\eta_P = \\frac{2}{1 + V_9/V_0}$$',
+      'Um jato rápido dá muito empuxo por quilograma de ar, mas deixa energia para trás na esteira. Um jato grande e lento é mais eficiente, e é por isso que aviões comerciais usam turbofans. A eficiência global é o produto: $$\\eta_O = \\eta_T\\,\\eta_P$$',
+      'Engenheiros comparam o uso de combustível pelo [[S:consumo específico de combustível]], o combustível queimado por unidade de empuxo: $$S = \\frac{f}{F/\\dot m_0}$$',
+    ], see: ['Eficiência no ramjet', 'Eficiência no turbojato'] },
+    tradeoffs: { title: 'Compromissos de projeto', body: [
+      'A compressão aumenta a eficiência, mas também aquece o ar antes da câmara. Com Tt4 fixo, cabe menos combustível, então o empuxo específico tem pico num valor intermediário de compressão.',
+      'Num ramjet, toda a compressão vem da velocidade de voo. O empuxo específico tem pico em $$\\tau_r = \\tau_\\lambda^{1/3}$$ Em baixa velocidade ele quase não gera empuxo, então algo precisa colocá-lo em movimento.',
+      'Num turbojato, o compressor acrescenta o que a velocidade não dá. Para um dado Mach de voo, o empuxo específico tem pico em $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$ À medida que M0 sobe, o melhor πc cai. Quando a compressão de aríete sozinha chega a $\\tau_r = \\sqrt{\\tau_\\lambda}$ (cerca de Mach 3 para Tt4 = 1.670 K), o melhor πc é 1: qualquer compressor só reduz o empuxo específico, e o ramjet é o motor melhor.',
+    ], see: ['Ramjet vs. Mach', 'Turbojato vs. πc'] },
+    ideal: { title: 'O modelo ideal', body: [
+      'Todo número neste app vem do ciclo ideal. Ele acerta as tendências e os limites de cada motor e superestima o desempenho real. Suas hipóteses:',
+      { list: [
+        'O ar é um gás perfeito com propriedades constantes: $\\gamma = 1{,}4$, $c_p = 1004$ J/(kg·K).',
+        'Entrada de ar, compressor, turbina e bocal são isentrópicos: sem perdas.',
+        'A combustão acontece a pressão total constante, e a massa de combustível é desprezada ($f \\ll 1$).',
+        'O bocal expande o gás até a pressão externa: $P_9 = P_0$.',
+        'Voo na atmosfera padrão (ISA). A altitude define $T_0$: a 11 km, $T_0 = 216{,}65$ K e $a_0 = 295$ m/s.',
+        'Poder calorífico do combustível $h_{PR} = 42{,}8$ MJ/kg.',
+      ] },
+      'Motores reais perdem parte disso em cada componente. Eficiências de componente e perdas de pressão transformam o ciclo ideal no real.',
+    ] },
+  },
+
+  messages: {
+    'compressor-too-hot': 'Sem ciclo: o ar sai do compressor mais quente que Tt4. Aumente Tt4 ou reduza πc.',
+    'ram-too-hot': 'Sem ciclo: a compressão de aríete já aquece o ar acima de Tt4. Aumente Tt4 ou voe mais devagar.',
+    'turbine-work': 'Sem ciclo: a turbina não consegue acionar o compressor. Reduza πc ou M0.',
+    'no-thrust': 'Sem empuxo: o jato não é mais rápido que o voo (V9 ≤ V0).',
+    'at-rest': 'Sem empuxo: parado e sem compressor, nada comprime o ar.',
+  },
+
+  sources: [
+    { what: [
+      'Equação do empuxo', 'Eficiências térmica, propulsiva e global', 'Ciclo Brayton',
+      'Temperatura e pressão totais, notação de estações, razões τ e π', 'Hipóteses do ciclo ideal',
+      'Ramjet ideal e seu Mach ótimo', 'Turbojato ideal e sua razão de pressão ótima',
+      'Componentes do motor', 'Razão de pressão de um estágio de compressor', 'Atmosfera padrão',
+    ] },
+    { what: ['Explicações introdutórias sobre empuxo e partes do motor'] },
+  ],
+};
