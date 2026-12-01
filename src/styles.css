@@ -212,3 +212,23 @@ footer .actions .btn { min-height: 32px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .math-src { font-family: "IBM Plex Mono", monospace; color: var(--ink-3); }
 .err { padding: 40px; }
+
+/* ---------- narrow screens: columns stack (§2.4 "phones open it and it works"). Last, so it wins. ---------- */
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 62vh auto auto; height: auto; min-height: 0; }
+  .app.mode-theory { height: 100vh; grid-template-rows: auto minmax(0, 1fr); }
+  .stage { border-right: 0; border-bottom: 1px solid var(--line); }
+  header { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px; }
+  .madeby { white-space: nowrap; }
+  nav.engines { order: 3; flex-basis: 100%; margin-left: -12px; }
+  footer { flex-wrap: wrap; }
+  footer div { flex: 1 1 30%; border-bottom: 1px solid var(--line); }
+  footer .actions { padding: 8px 16px; }
+  .inset { left: 12px; bottom: 60px; width: min(360px, calc(100% - 24px)); }
+  .tools { right: 12px; bottom: 12px; }
+  .tools .legend, .hud-meta { display: none; }
+  .theory { grid-template-columns: minmax(0, 1fr); padding: 24px 16px 64px; gap: 16px; }
+  .toc { position: static; flex-direction: row; flex-wrap: wrap; border-left: 0; }
+  .toc a { border-left: 0; padding: 4px 8px; }
+  .theory h1 { font-size: 32px; }
+}

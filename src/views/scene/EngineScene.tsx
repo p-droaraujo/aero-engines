@@ -1,47 +1,58 @@
 import { useEffect, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { useApp } from '../../navigator';
 import { useThemeStore } from '../../shell/theme';
 import { SceneController } from './controller';
 
-/** Bridges R3F (renderer, loop, resize) to the imperative SceneController. */
-function Driver({ overlay, leaders }: { overlay: React.RefObject<HTMLDivElement | null>; leaders: React.RefObject<SVGSVGElement | null> }) {
-  const { scene, camera, gl, size } = useThree();
-  const ctl = useRef<SceneController | null>(null);
-
-  useEffect(() => {
-    const c = new SceneController(scene, camera as THREE.OrthographicCamera, gl.domElement, overlay.current!, leaders.current!);
-    ctl.current = c;
-    const unsub = useThemeStore.subscribe((s) => c.setTheme(s.theme === 'dark'));
-    return () => { unsub(); c.dispose(); ctl.current = null; };
-  }, [scene, camera, gl, overlay, leaders]);
-
-  useEffect(() => { ctl.current?.resize(size.width, size.height); }, [size]);
-
-  useFrame((_, dt) => ctl.current?.frame(dt));
-  return null;
-}
-
-/** The engine on stage. The loop stops in Theory (frameloop "never"); nothing renders off screen. */
+/** The engine on stage: a plain WebGLRenderer, a resize observer and one requestAnimationFrame loop. */
 export default function EngineScene() {
-  const mode = useApp((s) => s.mode);
+  const host = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const leaders = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    const el = host.current!;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+    el.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+    const ctl = new SceneController(scene, camera, renderer.domElement, overlay.current!, leaders.current!);
+    const resize = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      ctl.resize(w, h);
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(el);
+    resize();
+    const unsub = useThemeStore.subscribe((s) => ctl.setTheme(s.theme === 'dark'));
+    // the loop stops in Theory and while the browser tab is hidden (requestAnimationFrame pauses)
+    const clock = new THREE.Timer();
+    let raf = 0;
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      clock.update(t);
+      if (useApp.getState().mode !== 'engine') return;
+      ctl.frame(clock.getDelta());
+      renderer.render(scene, camera);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      unsub();
+      ro.disconnect();
+      ctl.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, []);
+
   return (
     <>
-      <div className="scene-host">
-        <Canvas
-          orthographic
-          flat
-          dpr={[1, 2]}
-          gl={{ antialias: true, alpha: true }}
-          camera={{ manual: true, position: [7, 7, 10.5], near: 0.1, far: 200 }}
-          frameloop={mode === 'engine' ? 'always' : 'never'}
-        >
-          <Driver overlay={overlay} leaders={leaders} />
-        </Canvas>
-      </div>
+      <div className="scene-host" ref={host} />
       <div className="overlay" ref={overlay}><svg ref={leaders} /></div>
     </>
   );

@@ -7,6 +7,7 @@ import { fmt, NB } from '../../lib/format';
 import { buildRamjet } from './build/ramjet';
 import { buildTurbojet } from './build/turbojet';
 import type { Part } from './build/kit';
+import { explodeOffsets } from './build/explode';
 import { DNS, UPS, type BuiltEngine } from './build/types';
 import { readTokens, tempColor, type Tokens } from './tokens';
 
@@ -18,10 +19,8 @@ import { readTokens, tempColor, type Tokens } from './tokens';
 
 const ISO = new THREE.Vector3(7, 7, 10.5);
 const VIEWS = { iso: ISO.clone().normalize(), below: new THREE.Vector3(6, -5, 10).normalize() };
-const GAP = 1.0, VGAP = 0.45; // exploded gaps: along the axis, and for casing / shaft
 const NPART = 1100, VIS = 0.004; // flow particles; scene units per second per m/s
 
-const smooth = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const interp = (tbl: [number, number][], x: number): number => {
   if (x <= tbl[0]![0]) return tbl[0]![1];
   for (let i = 1; i < tbl.length; i++) {
@@ -187,19 +186,8 @@ export class SceneController {
     }
   }
 
-  /* ---------- exploded layout without collisions ----------
-     Modules move along the axis in order. Each first clears its bounding-box overlap with the
-     previous one (done by e = 0.35), then the gap grows to GAP at e = 1. The casing lifts and the
-     shaft drops by just enough to clear the core. The combustor stays put. */
-  private offsets(e: number): Record<string, [number, number]> {
-    const P = this.E.parts, AX = this.C.axis, k = smooth(e / 0.35), o: Record<string, [number, number]> = {}, acc = [0];
-    for (let i = 1; i < AX.length; i++) acc.push(acc[i - 1]! + Math.max(0, P[AX[i - 1]!]!.box.max.x - P[AX[i]!]!.box.min.x) * k + GAP * e);
-    const mid = acc[AX.indexOf('burner')]!;
-    AX.forEach((id, i) => { o[id] = [acc[i]! - mid, 0]; });
-    const top = Math.max(...AX.map((id) => P[id]!.box.max.y)), bot = Math.min(...AX.map((id) => P[id]!.box.min.y));
-    if (P.casing) o.casing = [0, (top - P.casing.box.min.y) * k + VGAP * e];
-    if (P.shaft) o.shaft = [0, -((P.shaft.box.max.y - bot) * k + VGAP * e)];
-    return o;
+  private offsets(e: number) {
+    return explodeOffsets(this.E.parts, this.C.axis, e);
   }
 
   private shown(id: string, s: AppState) {
@@ -306,11 +294,14 @@ export class SceneController {
       if (off) continue;
       const lw = l.el.offsetWidth + 8, lh = l.el.offsetHeight + 6;
       let ly = Math.max(64, y - 70);
-      for (let k = 0; k < 10; k++) { const hit = placed.find((q) => Math.abs(q.x - x) < (q.w + lw) / 2 && Math.abs(q.y - ly) < lh); if (!hit) break; ly = hit.y - lh; }
+      const cx = Math.min(w - lw / 2 - 8, Math.max(lw / 2 + 8, x));
+      for (let k = 0; k < 10; k++) { const hit = placed.find((q) => Math.abs(q.x - cx) < (q.w + lw) / 2 && Math.abs(q.y - ly) < lh); if (!hit) break; ly = hit.y - lh; }
       if (ly < 64) ly = Math.min(h - 30, y + 70 + lh); // no room above: hang the label below its part
-      placed.push({ x, y: ly, w: lw });
-      l.el.style.left = `${x}px`; l.el.style.top = `${ly}px`;
-      l.line.setAttribute('d', `M${x} ${y} L${x} ${ly}`);
+      // keep the whole label inside the stage; the leader bends to reach it
+      const lx = Math.min(w - lw / 2 - 8, Math.max(lw / 2 + 8, x));
+      placed.push({ x: lx, y: ly, w: lw });
+      l.el.style.left = `${lx}px`; l.el.style.top = `${ly}px`;
+      l.line.setAttribute('d', lx === x ? `M${x} ${y} L${x} ${ly}` : `M${x} ${y} L${x} ${ly + 10} L${lx} ${ly}`);
       l.dot.setAttribute('cx', String(x)); l.dot.setAttribute('cy', String(y));
       const dim = !!active && active !== p.id;
       l.el.classList.toggle('dim', dim); l.line.classList.toggle('dim', dim); l.dot.classList.toggle('dim', dim);

@@ -163,14 +163,12 @@ export function startNavigator(readLast: () => string | null, home: string): voi
   const hash = location.hash || readLast() || home;
   if (hash !== location.hash) history.replaceState(null, '', hash);
   useApp.getState().applyRoute(parse(hash));
-  let applied = hash;
   const onNav = () => {
     const h = location.hash || home;
-    if (h === applied) return; // back/forward fires both popstate and hashchange
-    applied = h;
+    // back/forward fires both popstate and hashchange: apply only when the URL differs from the state
+    if (h === format(routeOf(useApp.getState()))) return;
     useApp.getState().applyRoute(parse(h));
   };
-  useApp.subscribe(() => { applied = location.hash; });
   addEventListener('hashchange', onNav);
   addEventListener('popstate', onNav);
 }

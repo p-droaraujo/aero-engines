@@ -20,14 +20,26 @@ await page.goto(`${BASE}/#/ramjet/anatomy/overview`);
 await page.waitForSelector('canvas', { timeout: 20000 });
 await page.waitForTimeout(800);
 
-const routes = await page.evaluate(async () => {
-  const { ENGINES, ENGINE_ORDER, THEORY } = await import('/src/content/index.ts');
-  const out = [];
-  for (const id of ENGINE_ORDER) for (const l of ENGINES[id].lenses) for (const it of l.items) out.push(`#/${id}/${l.id}/${it.id}`);
-  for (const s of THEORY) out.push(`#/theory/${s.id}`);
-  out.push('#/theory/symbols', '#/theory/sources');
-  return out;
-});
+// walk the UI itself (works on the dev server and on the production build): engine tabs → lens tabs → chips
+const routes = [];
+const engines = await page.locator('nav.engines a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+for (const href of engines.filter((h) => !h.startsWith('#/theory'))) {
+  await page.evaluate((h) => { location.hash = h; }, href);
+  await page.waitForTimeout(300);
+  const lenses = await page.locator('.lenses button').count();
+  for (let l = 0; l < lenses; l++) {
+    await page.locator('.lenses button').nth(l).click();
+    await page.waitForTimeout(150);
+    const chips = await page.locator('nav.items button').count();
+    for (let c = 0; c < chips; c++) {
+      await page.locator('nav.items button').nth(c).click();
+      routes.push((await page.evaluate(() => location.hash)).split('?')[0]);
+    }
+  }
+}
+await page.evaluate(() => { location.hash = '#/theory'; });
+await page.waitForSelector('.toc a');
+routes.push(...(await page.locator('.toc a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))));
 
 let n = 0;
 for (const r of routes) {

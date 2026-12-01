@@ -1,0 +1,57 @@
+/** The 3D models against Content: tags light glossary terms, parts match, the exploded view never collides. */
+import { describe, expect, it } from 'vitest';
+import { ENGINES, GLOSSARY } from '../../../content';
+import { drawnStages } from '../../../physics';
+import fc from 'fast-check';
+import { explodeOffsets } from './explode';
+import { buildRamjet } from './ramjet';
+import { buildTurbojet } from './turbojet';
+
+const models = { ramjet: buildRamjet(), turbojet: buildTurbojet(drawnStages(10)) };
+
+describe('3D models', () => {
+  it.each(Object.entries(models))('%s: every mesh tag is a glossary term marked as a sub-part', (_id, m) => {
+    for (const tag of m.tags) expect(GLOSSARY[tag]?.tag, tag).toBe(true);
+  });
+
+  it('every glossary sub-part term exists on some model', () => {
+    const all = new Set([...models.ramjet.tags, ...models.turbojet.tags]);
+    const missing = Object.entries(GLOSSARY).filter(([k, g]) => g.tag && !all.has(k)).map(([k]) => k);
+    expect(missing).toEqual([]);
+  });
+
+  it.each(Object.entries(models))('%s: model parts are exactly the content parts', (id, m) => {
+    expect(Object.keys(m.parts).sort()).toEqual(Object.keys(ENGINES[id as keyof typeof ENGINES].parts).sort());
+  });
+
+  it.each([1, 1.5, 4, 10, 25, 40])('turbojet builds for πc = %d', (pic) => {
+    const m = buildTurbojet(drawnStages(pic));
+    for (const p of Object.values(m.parts)) expect(p.box.isEmpty(), p.id).toBe(false);
+  });
+
+  /** overlap along x between consecutive axis modules, after the exploded offsets */
+  const overlaps = (id: keyof typeof models, e: number) => {
+    const m = models[id], axis = ENGINES[id].axis, o = explodeOffsets(m.parts, axis, e);
+    return axis.slice(1).map((a, i) => {
+      const prev = axis[i]!;
+      return m.parts[prev]!.box.max.x + o[prev]![0] - (m.parts[a]!.box.min.x + o[a]![0]);
+    });
+  };
+
+  it.each(['ramjet', 'turbojet'] as const)('%s: from e = 0.35 on, exploded modules never overlap along the axis', (id) =>
+    fc.assert(fc.property(fc.double({ min: 0.35, max: 1, noNaN: true }), (e) => overlaps(id, e).every((d) => d <= 1e-9)), { numRuns: 500 }));
+
+  it.each(['ramjet', 'turbojet'] as const)('%s: before that, the overlap only shrinks as e grows', (id) =>
+    fc.assert(fc.property(fc.double({ min: 0, max: 0.35, noNaN: true }), fc.double({ min: 0, max: 0.35, noNaN: true }), (a, b) => {
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      const A = overlaps(id, lo), B = overlaps(id, hi);
+      return B.every((d, i) => d <= A[i]! + 1e-9);
+    }), { numRuns: 500 }));
+
+  it('casing and shaft clear the core once exploded', () => {
+    const m = models.turbojet, axis = ENGINES.turbojet.axis, o = explodeOffsets(m.parts, axis, 0.35);
+    const top = Math.max(...axis.map((id) => m.parts[id]!.box.max.y)), bot = Math.min(...axis.map((id) => m.parts[id]!.box.min.y));
+    expect(m.parts.casing!.box.min.y + o.casing![1]).toBeGreaterThanOrEqual(top - 1e-9);
+    expect(m.parts.shaft!.box.max.y + o.shaft![1]).toBeLessThanOrEqual(bot + 1e-9);
+  });
+});

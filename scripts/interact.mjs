@@ -1,0 +1,115 @@
+/**
+ * Interaction checks in a real browser (definition of done, items 2, 4, 5):
+ * 3D picking, T–s picking, keyboard, URL state, back button, last place, CSV, theme, glossary hover.
+ *   BASE=http://127.0.0.1:4173 CHROME=… node scripts/interact.mjs
+ */
+import { chromium } from 'playwright-core';
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
+const SHOTS = process.env.SHOTS;
+const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+let failed = false;
+const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failed = true; };
+const title = () => page.locator('.card h3').textContent();
+const hash = () => page.evaluate(() => location.hash);
+
+// open a part item: the core is exploded a little and the casing is hidden, so parts can be clicked
+await page.goto(`${BASE}/#/turbojet/anatomy/burner`);
+await page.waitForSelector('canvas');
+await page.waitForTimeout(2500);
+
+// 3D picking: click just below the compressor callout's anchor point (its leader dot)
+const dots = await page.locator('.overlay circle.dot').evaluateAll((els) => els.map((e) => ({ x: +e.getAttribute('cx'), y: +e.getAttribute('cy') })));
+const labels = await page.locator('.overlay .label .k').allTextContents();
+const ci = labels.indexOf('COMPRESSOR');
+const box = await page.locator('canvas').boundingBox();
+await page.mouse.click(box.x + dots[ci].x, box.y + dots[ci].y + 6);
+await page.waitForTimeout(400);
+check((await title()) === 'Compressor', `click on the 3D compressor opens its item (got "${await title()}")`);
+check((await hash()).startsWith('#/turbojet/anatomy/comp'), 'the URL follows the pick');
+
+// keyboard
+await page.keyboard.press('ArrowRight');
+await page.waitForTimeout(200);
+check((await title()) === 'Combustor', '→ moves to the next item');
+await page.keyboard.press('ArrowLeft');
+await page.waitForTimeout(200);
+check((await title()) === 'Compressor', '← moves back');
+
+// back button
+await page.goBack();
+await page.waitForTimeout(300);
+check((await hash()).startsWith('#/turbojet/anatomy/burner') && (await title()) === 'Combustor', `browser Back returns to the previous item (got ${await hash()} "${await title()}")`);
+
+// slider → URL (replace, at most once per frame)
+const set = async (id, v) => page.evaluate(([id, v]) => {
+  const el = document.getElementById(id);
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, String(v));
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}, [id, v]);
+await set('in-pic', 20);
+await page.waitForTimeout(200);
+check((await hash()).includes('pic=20'), 'moving πc writes it into the URL');
+check((await page.locator('.ctl .hint2').textContent()).startsWith('11 compressor stages'), 'πc = 20 → 11 stages in the note');
+await set('in-pic', 1);
+await page.waitForTimeout(200);
+check((await page.locator('.ctl .hint2').textContent()).startsWith('No compression'), 'πc = 1 → "No compression" (the 2026-12-01 decision)');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/pic1.png` });
+
+// link reproduces the screen; last place reopens
+const link = await page.evaluate(() => location.href);
+const p2 = await ctx.newPage();
+await p2.goto(link);
+await p2.waitForTimeout(800);
+check((await p2.locator('#in-pic').inputValue()) === '1', 'a copied link reproduces the sliders');
+await p2.goto(`${BASE}/`);
+await p2.waitForTimeout(800);
+check((await p2.evaluate(() => location.hash)).startsWith('#/turbojet/'), 'opening the app without a hash reopens the last place');
+await p2.close();
+
+// T–s station picking
+await page.goto(`${BASE}/#/turbojet/cycle/compression?M0=2&pic=10&Tt4=1670&h=11`);
+await page.waitForTimeout(800);
+await page.locator('.inset circle[data-st="4"]').click();
+await page.waitForTimeout(300);
+check((await title()) === 'Combustion', 'clicking station 4 on the T–s opens Combustion');
+
+// invalid state message
+await set('in-M0', 0); await set('in-pic', 1);
+await page.waitForTimeout(200);
+check((await page.locator('.status').textContent()).includes('at rest'), 'at rest with πc = 1: the status explains it');
+
+// glossary hover lights the tooltip
+await page.goto(`${BASE}/#/turbojet/anatomy/comp`);
+await page.waitForTimeout(800);
+await page.locator('.card .term[data-k="rotor"]').hover();
+await page.waitForTimeout(250);
+check(await page.locator('.tip.on').isVisible(), 'hovering a term shows its definition');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/hover-rotor.png` });
+
+// CSV
+const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('footer .btn', { hasText: 'CSV' }).click()]);
+const text = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
+check(dl.suggestedFilename().startsWith('turbojet-') && text.startsWith('quantity,value,unit') && text.split('\n').filter(Boolean).every((l) => l.split(',').length === 3 || l.includes('"')), `CSV downloads (${dl.suggestedFilename()})`);
+
+// theme
+await page.locator('.switch').click();
+await page.waitForTimeout(600);
+check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'theme switch goes dark');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/dark.png` });
+
+// orbit and pan do not throw
+const c = await page.locator('canvas').boundingBox();
+await page.mouse.move(c.x + 400, c.y + 400); await page.mouse.down({ button: 'right' }); await page.mouse.move(c.x + 300, c.y + 350, { steps: 8 }); await page.mouse.up({ button: 'right' });
+await page.mouse.move(c.x + 400, c.y + 400); await page.mouse.down(); await page.mouse.move(c.x + 450, c.y + 380, { steps: 8 }); await page.mouse.up();
+await page.locator('.tool[aria-label="Recenter"]').click();
+await page.waitForTimeout(800);
+
+check(errors.length === 0, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
+await browser.close();
+process.exit(failed ? 1 : 0);
