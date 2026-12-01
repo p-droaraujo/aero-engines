@@ -1,6 +1,6 @@
 import type { Source } from './types';
 
-/** Listed once, at the end of Theory (F10.3). The course slides are not cited: they follow Mattingly. */
+/** Listed once, at the end of Theory. */
 export const SOURCES: Source[] = [
   {
     ref: 'Mattingly, J. D. _Elements of Gas Turbine Propulsion_. McGraw-Hill, 1996.',

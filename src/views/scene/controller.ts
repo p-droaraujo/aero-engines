@@ -12,7 +12,7 @@ import { DNS, UPS, type BuiltEngine } from './build/types';
 import { readTokens, tempColor, type Tokens } from './tokens';
 
 /**
- * Everything that moves in the 3D view, run once per frame from R3F's useFrame (ARCHITECTURE §5.5):
+ * Everything that moves in the 3D view, run once per frame from the requestAnimationFrame loop:
  * it reads the store with getState() and mutates the scene directly, so a slider drag never
  * re-renders React. Motion is frame-rate-independent damping, x += (target − x)·(1 − e^(−r·dt)).
  */

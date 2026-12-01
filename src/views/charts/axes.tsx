@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import { fmt } from '../../lib/format';
 
 /**
- * Shared chart frame: one axis each, recessive grid, ticks in text ink (design sheet, dataviz rules).
+ * Shared chart frame: one axis each, recessive grid, ticks in text ink.
  * Charts draw at the real pixel width of their panel, so a larger panel gives the plot more room
  * while text keeps its size.
  */

@@ -8,7 +8,7 @@ import { TsChart } from './charts/TsChart';
 import { Toolbar } from './toolbar/Toolbar';
 import { ChartBox } from './charts/axes';
 
-/** The 3D scene is its own chunk (Three.js + R3F), loaded after the page (§2.4 first load). */
+/** The 3D scene is its own chunk (plain Three.js), loaded after the page so the first paint stays light. */
 const EngineScene = lazy(() => import('./scene/EngineScene'));
 
 class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
