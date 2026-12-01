@@ -20,10 +20,7 @@
   <meta property="og:image:alt" content="Propulsion Lab: a cutaway turbojet with station temperatures, next to the title “See how a jet engine works, from parts to performance.”">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:creator" content="@p_droaraujo">
-  <script>
-    // theme before first paint, so the page never flashes the wrong palette
-    try { const t = localStorage.getItem('ps.theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; } catch {}
-  </script>
+  <script src="/theme.js"></script>
 </head>
 <body>
   <div id="root"></div>

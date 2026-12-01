@@ -21,6 +21,10 @@ npm run check   # types + tests
 npm run build
 ```
 
+The same two commands run on every pull request (the `check` workflow); `main` only accepts pull requests that pass it.
+
 If you change the interface, run the browser checks described in the README and attach a screenshot.
+
+Found a security problem? Report it privately, as described in [SECURITY.md](SECURITY.md), not in an issue.
 
 By contributing, you agree that your contribution is licensed under the MIT license of this project.
