@@ -76,7 +76,9 @@ Propulsion Lab is free and stays free. If it helped you study, teach or design, 
 
 - star the repository and share the app with your class or team;
 - open an issue when something is wrong or unclear;
-- or [buy me a coffee](https://buymeacoffee.com/p_dro).
+- or buy me a coffee:
+
+<a href="https://buymeacoffee.com/p_dro"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="41" width="146"></a>
 
 ## License
 
