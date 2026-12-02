@@ -42,14 +42,15 @@ export function TsChart() {
       <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={t.ts.aria}>
         <Axes w={W} h={H} xt={[0, 500, 1000, 1500, 2000]} yt={[1000, 2000]} sx={sx} sy={sy} />
         {drawn && <path className="curve" d={d} />}
-        {drawn && r.ts.map(([st, s, T]) => {
-          const on = lit.includes(st), below = st === 0; // 0 and 2 sit close together at low Mach
+        {drawn && [...r.ts, ...(r.fan ? [r.fan.ts[1]!] : [])].map(([st, s, T]) => {
+          // 0 and 2 sit close together at low Mach; the fan exit 13 shares the s = 0 line, so its label goes right
+          const on = lit.includes(st), below = st === 0, right = s > 0 || st === 13;
           return (
             <g key={st}>
               <circle className={`pt${on ? ' lit' : ''}`} cx={sx(s)} cy={sy(T)} r={4} data-st={st}
                 onPointerEnter={(e) => tip(st, T, e)} onPointerLeave={() => useTip.getState().hide()}
                 onClick={() => { useTip.getState().hide(); pickStation(st); }} />
-              <text className={`pl${on ? ' lit' : ''}`} x={below ? sx(s) : sx(s) + (s > 0 ? 8 : -8)} y={below ? sy(T) + 14 : sy(T) + 3} textAnchor={below ? 'middle' : s > 0 ? 'start' : 'end'}>{st}</text>
+              <text className={`pl${on ? ' lit' : ''}`} x={below ? sx(s) : sx(s) + (right ? 8 : -8)} y={below ? sy(T) + 14 : sy(T) + 3} textAnchor={below ? 'middle' : right ? 'start' : 'end'}>{st}</text>
             </g>
           );
         })}

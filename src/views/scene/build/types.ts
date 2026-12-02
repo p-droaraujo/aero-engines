@@ -15,6 +15,12 @@ export interface BuiltEngine {
   annulus: (x: number) => [number, number];
   /** flow tables along x: total temperature and gas speed */
   tables: (r: CycleResult) => { temps: [number, number][]; speed: [number, number][] };
+  /** a second stream around the core (turbofan): a share of the flow particles takes it */
+  bypass?: {
+    share: number;
+    annulus: (x: number) => [number, number];
+    tables: (r: CycleResult) => { temps: [number, number][]; speed: [number, number][] };
+  };
   rotors: THREE.Group[];
   /** every glossary tag used on a mesh (checked against the glossary in tests) */
   tags: Set<string>;
