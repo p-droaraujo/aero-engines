@@ -42,7 +42,7 @@ check(!anatomy.some((u) => /katex/.test(u)), 'Engine screen without formulas: no
   const lazy = /katex|TheoryPage|EngineScene|\/pt-/;
   const initial = bodies.filter((b) => !lazy.test(b.url)).reduce((n, b) => n + gzipSync(b.body).length, 0) / 1000;
   console.log(`initial JS: ${initial.toFixed(1)} kB gzip (${bodies.filter((b) => !lazy.test(b.url)).length} files)`);
-  check(initial <= 100, 'initial JS ≤ 100 kB gzip');
+  check(initial <= 50, 'initial JS ≤ 50 kB gzip');
   await page.close();
 }
 
