@@ -202,7 +202,7 @@ footer .actions .btn { min-height: 32px; }
 .theory .refs td:last-child { white-space: nowrap; text-align: right; }
 .theory .refs a { color: var(--signal); }
 
-/* ---------- app additions (not in the playground prototype) ---------- */
+/* ---------- app layout ---------- */
 #root { height: 100%; }
 .fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 40px; text-align: center; color: var(--ink-2); }
 .scene-host { position: absolute; inset: 0; }
@@ -253,7 +253,7 @@ footer .actions .btn { min-height: 32px; }
 .madeby { align-items: center; }
 .madeby .x { width: 12px; height: 12px; fill: currentColor; }
 
-/* ---------- narrow screens: columns stack (§2.4 "phones open it and it works"). Last, so it wins. ---------- */
+/* ---------- narrow screens: columns stack so phones work. Last, so it wins. ---------- */
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; grid-template-rows: auto 62vh auto auto; height: auto; min-height: 0; }
   .app.mode-theory { height: 100vh; grid-template-rows: auto minmax(0, 1fr); }

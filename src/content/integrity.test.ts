@@ -1,4 +1,4 @@
-/** Content integrity: the compiler checks shapes, these tests check meaning (ARCHITECTURE §5.2). */
+/** Content integrity: the compiler checks shapes, these tests check meaning. */
 import { describe, expect, it } from 'vitest';
 import { isa, type Reason } from '../physics';
 import { ENGINES, ENGINE_ORDER, GLOSSARY, MESSAGES, THEORY, type Block, type Engine } from './index';

@@ -1,6 +1,6 @@
 /**
- * UI strings (ARCHITECTURE §5.6). Long text (items, Theory, glossary) lives in Content.
- * A Portuguese file will export the same shape: `typeof en` makes a missing key a build error.
+ * UI strings. Long text (items, Theory, glossary) lives in Content.
+ * The Portuguese file exports the same shape: `typeof en` makes a missing key a build error.
  */
 export const en = {
   locale: 'en-US',

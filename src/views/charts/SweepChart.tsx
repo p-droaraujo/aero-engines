@@ -15,7 +15,7 @@ const VALUE: Record<ChartKey, { d: number; v: (r: CycleResult) => number }> = {
   etaP: { d: 1, v: (r) => r.etaP * 100 },
 };
 
-/** Sweep runs, memoized by engine, swept parameter and the other inputs (ARCHITECTURE §5.4 rule 4). */
+/** Sweep runs, memoized by engine, swept parameter and the other inputs. */
 const memo = new Map<string, { v: number; r: CycleResult }[]>();
 function runs(e: Engine, c: Control, i: Inputs) {
   const min = c.k === 'M0' ? Math.max(c.min, 0.05) : c.min;

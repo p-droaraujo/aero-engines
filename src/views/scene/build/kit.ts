@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 /**
  * Geometry kit for the engine models: revolved solids with a 90° cutaway and hatched cut faces,
  * airfoil blade rows, rings of small hardware. Pure functions of their arguments; no React.
- * Style (ARCHITECTURE decision 2026-11-28): opaque technical illustration, flat shading, ink edges,
+ * Style: opaque technical illustration, flat shading, ink edges,
  * section hatching on cut faces, no transparency.
  */
 

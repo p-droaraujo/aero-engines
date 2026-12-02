@@ -5,7 +5,7 @@ import { format, parse, type Route } from './route';
 import { writeLast } from './last';
 
 /**
- * The app state (ARCHITECTURE §5.4). One Zustand store: components read slices with selectors,
+ * The app state. One Zustand store: components read slices with selectors,
  * and the 3D scene reads it outside React (getState / subscribe), so a slider drag never
  * re-renders the page.
  */

@@ -1,7 +1,7 @@
 /**
- * Physics tests. Every reference is in planning/physics-references.md:
+ * Physics tests, grouped by kind of reference:
  * A = ISA table, B = closed forms (Mattingly 1996), C = consistency (properties over many inputs),
- * D = graph points read from Mattingly Example 5-2 / course slides (±5 %).
+ * D = graph points read from Mattingly Example 5-2 (±5 %).
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /**
- * LaTeX through KaTeX, loaded on first use (ARCHITECTURE §5.4 rule 5): a screen with no formula
+ * LaTeX through KaTeX, loaded on first use: a screen with no formula
  * never downloads it. Rendered strings are cached, so a re-render costs a map lookup.
  */
 type Katex = typeof import('katex').default;

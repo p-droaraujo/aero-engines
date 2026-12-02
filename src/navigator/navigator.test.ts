@@ -1,4 +1,4 @@
-/** Navigator invariants (ARCHITECTURE §6): URL round trip, robust parsing, results = cycle(inputs). */
+/** Navigator invariants: URL round trip, robust parsing, results = cycle(inputs). */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { ENGINES, ENGINE_ORDER, type EngineId, type Inputs } from '../content';
