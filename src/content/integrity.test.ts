@@ -81,12 +81,16 @@ describe('content integrity', () => {
     for (const k of reasons) expect(MESSAGES[k]).toBeTruthy();
   });
 
-  it('every Theory "see" link opens a real item', () => {
+  it('every Theory "see" link opens a real item, shown with the options its query sets', () => {
     for (const s of THEORY) for (const [route] of s.see ?? []) {
-      const [eng, lens, item] = route.split('/');
+      const [path = '', query = ''] = route.split('?');
+      const [eng, lens, item] = path.split('/');
       const e = ENGINES[eng as keyof typeof ENGINES];
       expect(e, route).toBeDefined();
-      expect(e.lenses.find((l) => l.id === lens)?.items.find((i) => i.id === item), route).toBeDefined();
+      const it = e.lenses.find((l) => l.id === lens)?.items.find((i) => i.id === item);
+      expect(it, route).toBeDefined();
+      const inputs = { ...e.defaults, ...Object.fromEntries([...new URLSearchParams(query)].map(([k, v]) => [k, Number(v)])) } as Inputs;
+      expect(shown(it!, inputs), route).toBe(true);
     }
   });
 

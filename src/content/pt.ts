@@ -261,8 +261,8 @@ export const PT: ContentText = {
     ], see: ['Empuxo no ramjet'] },
     stations: { title: 'Estações', body: [
       'Os pontos ao longo de um motor são numerados do mesmo jeito em todos os livros, então um símbolo indica o mesmo lugar em todo motor. Um índice t marca uma grandeza total: $T_{t4}$ é a temperatura total na estação 4.',
-      { head: ['Estação', 'Onde'], table: [['0', 'Escoamento livre, à frente do motor'], ['2', 'Saída da entrada de ar, entrada do compressor'], ['3', 'Saída do compressor, entrada da câmara'], ['4', 'Saída da câmara, entrada da turbina'], ['5', 'Saída da turbina'], ['9', 'Saída do bocal']] },
-      'Um ramjet não tem compressor nem turbina, então pula 3 e 5.',
+      { head: ['Estação', 'Onde'], table: [['0', 'Escoamento livre, à frente do motor'], ['2', 'Saída da entrada de ar, entrada do compressor'], ['3', 'Saída do compressor, entrada da câmara'], ['4', 'Saída da câmara, entrada da turbina'], ['5', 'Saída da turbina'], ['6', 'Saída do misturador (turbofan misturado)'], ['7', 'Saída do pós-combustor'], ['9', 'Saída do bocal'], ['13', 'Saída do fan, corrente de bypass'], ['19', 'Saída do bocal do fan']] },
+      'Um ramjet não tem compressor nem turbina, então pula 3 e 5. As estações 6, 7, 13 e 19 só aparecem em motores com misturador, pós-combustor ou fan.',
     ], see: ['Estações no ramjet', 'Partes do turbojato'] },
     total: { title: 'Temperatura e pressão totais', body: [
       'O ar em movimento carrega energia cinética. Levado ao repouso sem perdas, essa energia vira calor: a [[Tt:temperatura total]] é a temperatura que o gás atinge então. $$T_t = T\\left(1 + \\frac{\\gamma-1}{2}M^2\\right)$$',
@@ -290,6 +290,26 @@ export const PT: ContentText = {
       'Num ramjet, toda a compressão vem da velocidade de voo. O empuxo específico tem pico em $$\\tau_r = \\tau_\\lambda^{1/3}$$ Em baixa velocidade ele quase não gera empuxo, então algo precisa colocá-lo em movimento.',
       'Num turbojato, o compressor acrescenta o que a velocidade não dá. Para um dado Mach de voo, o empuxo específico tem pico em $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$ À medida que M0 sobe, o melhor πc cai. Quando a compressão de aríete sozinha chega a $\\tau_r = \\sqrt{\\tau_\\lambda}$ (cerca de Mach 3 para Tt4 = 1.670 K), o melhor πc é 1: qualquer compressor só reduz o empuxo específico, e o ramjet é o motor melhor.',
     ], see: ['Ramjet vs. Mach', 'Turbojato vs. πc'] },
+    afterburner: { title: 'Pós-combustão', body: [
+      'Depois da turbina, o gás ainda tem a maior parte do oxigênio. Um [[afterburner:pós-combustor]] queima mais combustível nele, a pressão constante, até [[Tt7]], e o bocal o expande a partir daí. Nenhuma turbina vem depois, então Tt7 pode ser bem mais alto que Tt4.',
+      'Todo o combustível do motor, por quilograma de ar, depende então só do começo e do fim do aquecimento: $$f = \\frac{c_p\\,T_0\\,(\\tau_{\\lambda AB}-\\tau_r)}{h_{PR}} \\qquad \\tau_{\\lambda AB} = \\frac{T_{t7}}{T_0}$$',
+      'O calor entra na menor pressão do motor, então uma parte menor dele vira energia do jato: o empuxo sobe e a [[etaT:eficiência térmica]] cai, e cada newton custa mais combustível. Ligado, o turbojato dá o maior empuxo com uma compressão bem maior, $$\\tau_c = \\frac{1}{2}\\left(\\frac{\\tau_\\lambda}{\\tau_r}+1\\right)$$',
+    ], see: ['Pós-combustão no turbojato', 'Empuxo por combustível'] },
+    turbofan: { title: 'Turbofan: mais ar, mais devagar', body: [
+      'Um turbofan manda parte do ar em volta do núcleo. A [[alpha:razão de bypass]] α conta os quilogramas de ar de bypass por quilograma de ar do núcleo. Uma turbina paga o compressor e o fan: $$\\tau_t = 1-\\frac{\\tau_r}{\\tau_\\lambda}\\left[(\\tau_c-1)+\\alpha(\\tau_f-1)\\right]$$',
+      'Dois jatos saem do motor, o jato quente do núcleo a [[V9]] e o jato frio do fan a [[V19]]. Por quilograma de todo o ar, $$\\frac{F}{\\dot m_0} = \\frac{a_0}{1+\\alpha}\\left[\\left(\\frac{V_9}{a_0}-M_0\\right)+\\alpha\\left(\\frac{V_{19}}{a_0}-M_0\\right)\\right]$$',
+      'O combustível depende só do núcleo, então passar a mesma energia para mais ar, mais lento, aumenta a [[etaP:eficiência propulsiva]] e reduz o combustível por newton. Daí saem dois ótimos: para um α dado, a melhor razão de pressão do fan iguala os dois jatos, $V_{19} = V_9$; para um fan dado, o menor combustível por newton vem na razão de bypass em que $V_9 = (V_{19}+V_0)/2$.',
+    ], see: ['Dois jatos', 'Varredura da razão de bypass'] },
+    mixing: { title: 'Escapamentos misturados', body: [
+      'Um misturador junta as duas correntes antes de um só bocal. Elas só se encontram na mesma pressão total, então a turbina precisa baixar o núcleo até a pressão do fan: $\\pi_t = \\pi_f/\\pi_c$. O balanço da turbina então fixa a razão de bypass, em vez de deixá-la livre.',
+      'A corrente misturada fica com a temperatura média ponderada pela massa, $$T_{t6} = \\frac{T_{t5}+\\alpha\\,T_{t13}}{1+\\alpha}$$ Misturar duas correntes de temperaturas diferentes gera entropia, mesmo sem atrito.',
+      'Como as correntes se encontram atrás da turbina, o duto de bypass precisa envolver o núcleo inteiro. Isso custa peso e arrasto num avião de linha, por isso a maioria usa escapamentos separados; num caça, o motor já fica dentro da fuselagem, e o pós-combustor queima a corrente misturada.',
+    ], see: ['Mistura no turbofan'] },
+    turboprop: { title: 'Turboélice: coeficientes de trabalho', body: [
+      'Um turboélice tira quase toda a energia do gás como potência no eixo. A turbina do gerador de gás paga o compressor; uma turbina de potência livre aciona a hélice por uma caixa de redução. O empuxo vem quase todo da hélice, então o ciclo é escrito como trabalho por quilograma de ar, em unidades de cp·T0: $$C = \\frac{F\\,V_0}{\\dot m_0\\,c_p\\,T_0}$$',
+      'A hélice transforma potência no eixo em potência de empuxo com eficiência [[etaProp:ηprop]], e o jato do núcleo acrescenta um pouco: $$C_{prop} = \\eta_{prop}\\,\\tau_\\lambda\\,\\tau_{tH}\\,(1-\\tau_{tL}) \\qquad C_{core} = (\\gamma-1)\\,M_0\\left(\\frac{V_9}{a_0}-M_0\\right)$$',
+      'Empuxo é potência sobre velocidade, $F/\\dot m_0 = (C_{prop}+C_{core})\\,c_p\\,T_0/V_0$, então um turboélice é mais forte em voo lento. A melhor divisão de potência deixa o jato do núcleo sair a $V_9 = V_0/\\eta_{prop}$.',
+    ], see: ['Hélice', 'Varredura da divisão de potência'] },
     ideal: { title: 'O modelo ideal', body: [
       'Todo número neste app vem do ciclo ideal. Ele acerta as tendências e os limites de cada motor e superestima o desempenho real. Suas hipóteses:',
       { list: [
@@ -299,6 +319,7 @@ export const PT: ContentText = {
         'O bocal expande o gás até a pressão externa: $P_9 = P_0$.',
         'Voo na atmosfera padrão (ISA). A altitude define $T_0$: a 11 km, $T_0 = 216{,}65$ K e $a_0 = 295$ m/s.',
         'Poder calorífico do combustível $h_{PR} = 42{,}8$ MJ/kg.',
+        'As correntes se misturam por completo a pressão constante, e a eficiência da hélice ηprop é dada, não calculada.',
       ] },
       'Motores reais perdem parte disso em cada componente. Eficiências de componente e perdas de pressão transformam o ciclo ideal no real.',
     ] },
@@ -321,6 +342,7 @@ export const PT: ContentText = {
       'Equação do empuxo', 'Eficiências térmica, propulsiva e global', 'Ciclo Brayton',
       'Temperatura e pressão totais, notação de estações, razões τ e π', 'Hipóteses do ciclo ideal',
       'Ramjet ideal e seu Mach ótimo', 'Turbojato ideal e sua razão de pressão ótima',
+      'Turbojato ideal com pós-combustor, turbofan ideal com escapamentos separados e misturados, turboélice ideal',
       'Componentes do motor', 'Razão de pressão de um estágio de compressor', 'Atmosfera padrão',
     ] },
     { what: ['Explicações introdutórias sobre empuxo e partes do motor'] },

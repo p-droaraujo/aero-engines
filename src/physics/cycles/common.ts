@@ -35,7 +35,7 @@ interface Core {
 /**
  * Performance shared by every ideal cycle (Mattingly Sec. 5-4).
  * F/ṁ0 = a0·(V9/a0 − M0); S = f/(F/ṁ0); ηP = 2·M0/(V9/a0 + M0).
- * With a fan (Mattingly Sec. 5-9), ṁ0 counts core and bypass air: F/ṁ0 = a0/(1+α)·[(V9/a0 − M0) + α(V19/a0 − M0)],
+ * With a fan (Mattingly, ch. 5), ṁ0 counts core and bypass air: F/ṁ0 = a0/(1+α)·[(V9/a0 − M0) + α(V19/a0 − M0)],
  * S = f/((1+α)·F/ṁ0), and ηP = 2·M0·Σ(Vj/a0 − M0)/Σ((Vj/a0)² − M0²) over both jets, weighted by mass.
  * Fuel: each constant-pressure heating adds cp·ΔTt/hPR. With one heating (no afterburner) that is
  * f = cp·T0·(τλ − Tt,in/T0)/hPR, and ηT = 1 − 1/(τr·τc). With an afterburner, ηT comes from its
@@ -43,7 +43,7 @@ interface Core {
  * T–s: entropy rises only on the heatings, s += cp·ln(Tt,out/Tt,in), or comes from each station's
  * Tt and Pt when the cycle gives them; the jet leaves at p0, the pressure of station 0, so its static
  * temperature is T9 = T0·e^(s9/cp).
- * Mixed exhausts (Mattingly Sec. 5-10): one jet carries core and bypass air, so it enters as two equal jets.
+ * Mixed exhausts (Mattingly, ch. 5): one jet carries core and bypass air, so it enters as two equal jets.
  */
 export function finish(c: Core): CycleResult {
   const a0 = speedOfSound(c.T0);
