@@ -2,7 +2,7 @@ import { STAGE_PR, compressorStages } from '../physics';
 import type { Term } from './types';
 
 /**
- * Every concept on screen is defined where it appears (F10). Terms with `tag` name a sub-part of
+ * Every concept on screen is defined where it appears. Terms with `tag` name a sub-part of
  * the 3D model and light it on hover; the others are listed in Theory › Symbols.
  */
 export const GLOSSARY: Record<string, Term> = {
@@ -25,16 +25,20 @@ export const GLOSSARY: Record<string, Term> = {
   fuelinjector: { name: 'Spray bars', def: 'Radial tubes with small holes that spray fuel across the airflow.', tag: true },
   flameholder: { name: 'Flameholder', def: 'V-shaped rings across the flow. Behind them the gas slows and recirculates, so the flame can stay lit in fast air.', tag: true },
   cdnozzle: { name: 'Converging–diverging nozzle', def: 'It narrows to a throat, where the gas reaches Mach 1, then widens so the gas keeps accelerating past the speed of sound.', tag: true },
+  abliner: { name: 'Afterburner liner', def: 'A perforated sleeve inside the afterburner duct. Cooler gas flowing behind it protects the casing, and its holes damp the pressure oscillations of the flame.', tag: true },
+  varnozzle: { name: 'Variable nozzle', def: 'Flaps that set the nozzle area. They open when the afterburner lights, so the hotter gas does not back up into the turbine.', tag: true },
   mount: { name: 'Mounts', def: 'Where the engine attaches to the aircraft.', tag: true },
   igniter: { name: 'Igniter', def: 'A spark plug in the combustor, used at start. After that the flame keeps itself going.', tag: true },
   manifold: { name: 'Fuel manifold', def: 'A ring-shaped pipe that feeds fuel to every injector.', tag: true },
   pic: { name: 'Compressor pressure ratio πc', def: `Total pressure at the compressor exit divided by the one at its entry: πc = pt3 / pt2. Each axial stage gives about ${STAGE_PR}×, so πc = 10 needs about ${compressorStages(10)} stages.` },
   Tt: { name: 'Total temperature Tt', def: 'The temperature the gas would reach if brought to rest without losses. It includes the energy of motion.' },
   tau_r: { name: 'Ram temperature ratio τr', def: 'How much flight speed alone raises the total temperature: τr = Tt0 / T0 = 1 + (γ − 1)/2 · M0².' },
-  stations: { name: 'Stations', def: 'Numbered points along the engine: 0 free stream · 2 compressor entry · 3 compressor exit · 4 turbine entry · 5 turbine exit · 9 nozzle exit.' },
+  stations: { name: 'Stations', def: 'Numbered points along the engine: 0 free stream · 2 compressor entry · 3 compressor exit · 4 turbine entry · 5 turbine exit · 7 afterburner exit · 9 nozzle exit.' },
   h: { name: 'Altitude h', def: 'Height in the standard atmosphere. It sets the free-stream temperature T0: it falls 6.5 K per km up to 11 km, then stays at 216.65 K up to 20 km.' },
   M0: { name: 'Flight Mach M0', def: 'Flight speed divided by the speed of sound in the free stream. At 11 km, sound travels at about 295 m/s.' },
   Tt4: { name: 'Tt4', def: 'Total temperature at the turbine entry (the combustor exit). Limited by what the materials survive, it is the cycle’s main throttle.' },
+  afterburner: { name: 'Afterburner', def: 'A second combustor between the turbine and the nozzle. It burns fuel in the oxygen the first one left, for more thrust at a high fuel cost.' },
+  Tt7: { name: 'Tt7', def: 'Total temperature at the afterburner exit. No turbine follows, so it can run hotter than Tt4.' },
   V0: { name: 'V0, flight speed', def: 'Speed of the air arriving at the engine: V0 = M0 · a0.' },
   V9: { name: 'V9, jet speed', def: 'Speed of the gas leaving the nozzle. The more V9 exceeds V0, the more thrust.' },
   f: { name: 'Fuel–air ratio f', def: 'Kilograms of fuel burned per kilogram of air through the engine.' },

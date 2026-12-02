@@ -1,8 +1,8 @@
-import { ENGINES, isEngineId, type EngineId, type InputKey, type Inputs } from '../content';
+import { ENGINES, isEngineId, shown, type EngineId, type InputKey, type Inputs } from '../content';
 
 /**
  * The URL holds the screen. Two patterns:
- *   #/engine/lens/item?M0=…&pic=…&Tt4=…&h=…
+ *   #/engine/lens/item?M0=…&pic=…&Tt4=…&h=…  (a control hidden by an option is left out)
  *   #/theory/section
  */
 export type Route =
@@ -17,7 +17,8 @@ function readInput(engine: EngineId, k: string, v: string): [InputKey, number] |
   if (!c || v.trim() === '') return null;
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
-  return [c.k, Math.min(c.max, Math.max(c.min, n))];
+  const v2 = Math.min(c.max, Math.max(c.min, n));
+  return [c.k, c.toggle ? Math.round(v2) : v2];
 }
 
 export function parse(hash: string): Route {
@@ -41,7 +42,7 @@ export function format(r: Route): string {
   const e = ENGINES[r.engine];
   const l = e.lenses[r.lens]!;
   const q = e.controls
-    .filter((c) => r.inputs[c.k] !== undefined)
+    .filter((c) => r.inputs[c.k] !== undefined && shown(c, r.inputs as Inputs))
     .map((c) => `${c.k}=${r.inputs[c.k]}`)
     .join('&');
   return `#/${e.id}/${l.id}/${l.items[r.item]!.id}${q ? `?${q}` : ''}`;

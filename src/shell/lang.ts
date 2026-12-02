@@ -3,7 +3,7 @@ import { setStrings, type Lang } from '../i18n';
 import { setContentLanguage } from '../content/localize';
 
 /**
- * UI language: English by default (F8.1), Portuguese on request; saved in localStorage.
+ * UI language: English by default, Portuguese on request; saved in localStorage.
  * A change swaps the UI strings and the content text in place; App re-renders on `lang`.
  */
 const KEY = 'ps.lang';

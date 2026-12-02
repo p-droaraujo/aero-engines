@@ -2,7 +2,13 @@ import { compressorStages, drawnStages, turbineStages, turbojet as cycle } from 
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine } from '../types';
-import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOptPic, kS, kT, kV, kf, sweep } from '../rows';
+import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOffOn, kOptPic, kS, kT, kV, kf, sweep } from '../rows';
+import type { CycleInputs } from '../../physics';
+import type { Inputs } from '../types';
+
+const dry = (i: Inputs) => i.ab !== 1;
+/** The afterburner switch decides whether the cycle sees a Tt7. */
+const run = (x: CycleInputs & { ab?: number }) => cycle({ ...x, Tt7: x.ab === 1 ? x.Tt7 : undefined });
 
 const stagesNote = (pic: number) => {
   const n = compressorStages(pic);
@@ -12,24 +18,26 @@ const stagesNote = (pic: number) => {
 export const turbojet: Engine = {
   id: 'turbojet',
   name: 'Turbojet',
-  cycle,
+  cycle: run,
   controls: [
     { k: 'M0', label: M0_LABEL, min: 0, max: 3, step: 0.05, digits: 2 },
     { k: 'pic', label: '[[pic:Pressure ratio πc]]', min: 1, max: 40, step: 0.5, digits: 1, note: (i) => stagesNote(i.pic ?? 1) },
     { k: 'Tt4', label: '[[Tt4]], turbine entry', min: 1200, max: 2000, step: 10, digits: 0, unit: 'K' },
+    { k: 'ab', label: '[[afterburner:Afterburner]]', min: 0, max: 1, step: 1, digits: 0, toggle: true },
+    { k: 'Tt7', label: '[[Tt7]], afterburner exit', min: 1400, max: 2400, step: 10, digits: 0, unit: 'K', adds: 'ab' },
     altitude,
   ],
-  defaults: { M0: 2, pic: 10, Tt4: 1670, h: 11 },
+  defaults: { M0: 2, pic: 10, Tt4: 1670, ab: 0, Tt7: 2200, h: 11 },
   parts: {
     inlet: { name: 'Inlet', short: 'Inlet', stations: [0, 2], text: 'Slows the air and delivers it evenly to the compressor. The [[igv:inlet guide vanes]] set the angle of the air before the first stage.' },
     comp: { name: 'Compressor', short: 'Compressor', stations: [2, 3], text: 'Each stage has a [[rotor]], which spins and adds energy to the air, followed by a [[stator]], fixed, which turns that speed into pressure. The [[pic:pressure ratio πc]] sets how many stages are needed.' },
     burner: { name: 'Combustor', short: 'Combustor', stations: [3, 4], text: 'Burns fuel at nearly constant pressure. [[swirler:Swirlers]] hold the flame; [[dilution:dilution holes]] cool the gas before the turbine.' },
     turb: { name: 'Turbine', short: 'Turbine', stations: [4, 5], text: 'Extracts the power that drives the compressor. [[ngv:Nozzle guide vanes]] speed the gas up and aim it at the [[turbrotor:rotor]].' },
-    exhaust: { name: 'Nozzle', short: 'Nozzle', stations: [5, 9], text: 'Turns the energy left in the gas into jet speed. Thrust comes from the difference between [[V9]] and [[V0]].' },
+    ab: { name: 'Afterburner', short: 'Afterburner', stations: [5, 7], text: 'A second combustor after the turbine. [[fuelinjector:Spray bars]] add fuel to the gas, which still has most of its oxygen, and [[flameholder:flameholders]] keep the flame lit. A [[abliner:cooling liner]] protects the duct.' },
+    exhaust: { name: 'Nozzle', short: 'Nozzle', stations: [7, 9], text: 'Turns the energy left in the gas into jet speed. Thrust comes from the difference between [[V9]] and [[V0]]. With an afterburner, a [[varnozzle:variable nozzle]] opens when it lights.' },
     shaft: { name: 'Shaft and bearings', short: 'Shaft', text: 'Links turbine and compressor: same speed, same power. Three [[bearing:bearings]] carry it.' },
     casing: { name: 'Casing and accessories', short: 'Casing', text: 'Holds the internal pressure and carries the stators, [[mount:mounts]] and accessories. The [[gearbox:accessory gearbox]], underneath, takes power from the shaft for the pumps and the generator.' },
   },
-  axis: ['inlet', 'comp', 'burner', 'turb', 'exhaust'],
   lenses: [
     { id: 'anatomy', name: 'Anatomy', items: [
       { id: 'overview', chip: 'Overview', title: 'Turbojet', body: 'A ramjet with a compressor in front, driven by a turbine behind. It compresses the air even standing still.', kv: (r) => [kV(r)], scene: {} },
@@ -37,6 +45,7 @@ export const turbojet: Engine = {
       { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, String(compressorStages(i.pic ?? 1))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
       { id: 'burner', part: 'burner', kv: (r) => [kT(r, 3, 4), kf(r)], scene: core('burner') },
       { id: 'turb', part: 'turb', kv: (r, i) => [kT(r, 4, 5), [t.rows.stages, String(turbineStages(drawnStages(i.pic ?? 1)))]], scene: core('turb') },
+      { id: 'ab', part: 'ab', kv: (r) => [kT(r, 5, 7), kf(r)], scene: core('ab'), adds: 'ab' },
       { id: 'exhaust', part: 'exhaust', kv: (r) => [kV(r)], scene: core('exhaust') },
       { id: 'shaft', part: 'shaft', chip: 'Shaft', kv: (_r, i) => { const n = drawnStages(i.pic ?? 1); return [[t.rows.stagesOnShaft, `${n} + ${turbineStages(n)}`]]; }, scene: { focus: 'shaft', explode: 0.6, hide: ['casing'] } },
       { id: 'casing', part: 'casing', chip: 'Casing', scene: { focus: 'casing', explode: 0.6, view: 'below' } },
@@ -46,13 +55,16 @@ export const turbojet: Engine = {
       { id: 'compression', title: 'Compression', body: 'Speed compresses the air in the inlet ([[tau_r:τr]]), then the compressor multiplies the pressure by [[pic:πc]]. In an ideal compressor, temperature follows pressure: $$\\tau_c = \\frac{T_{t3}}{T_{t2}} = \\pi_c^{(\\gamma-1)/\\gamma}$$', kv: (r) => [kT(r, 2, 3), ['τc', fmt(r.tc, 3)]], scene: { focus: 'comp', inset: 'ts', lit: [2, 3] } },
       { id: 'combustion', title: 'Combustion', body: 'Fuel raises the total temperature to Tt4 at nearly constant pressure: $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$', kv: (r) => [kT(r, 3, 4), kf(r)], scene: { focus: 'burner', inset: 'ts', lit: [3, 4] } },
       { id: 'turbine', title: 'Turbine', body: 'The turbine takes from the gas exactly the work the compressor needs. The temperature drop across it matches the rise across the compressor: $$T_{t4}-T_{t5} = T_{t3}-T_{t2}$$', kv: (r) => [kT(r, 4, 5), ['ΔTt', `${fmt((r.T[3] ?? 0) - (r.T[2] ?? 0))}${NB}K`]], scene: { focus: 'turb', inset: 'ts', lit: [4, 5] } },
-      { id: 'nozzle', title: 'Nozzle', body: 'What the turbine leaves in the gas becomes jet speed. The hotter the gas after the turbine, the faster the jet.', kv: (r) => [kV(r), kF(r)], scene: { focus: 'exhaust', inset: 'ts', lit: [5, 9] } },
-      { id: 'brayton', title: 'Brayton cycle', body: 'The same [[brayton:Brayton cycle]] as the ramjet, with the compressor adding a second compression. More compression, higher [[etaT:thermal efficiency]]: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$', kv: (r) => [kEtaT(r)], scene: { inset: 'ts' } },
+      { id: 'reheat', title: 'Afterburning', body: 'Past the turbine, the gas still carries most of its oxygen. The [[afterburner]] burns more fuel in it at constant pressure, from Tt5 up to [[Tt7]], and the nozzle expands it from there. Fuel for the whole engine: $$f = \\frac{c_p\\,T_0\\,(\\tau_{\\lambda AB}-\\tau_r)}{h_{PR}}$$', kv: (r) => [kT(r, 5, 7), kf(r)], scene: { focus: 'ab', inset: 'ts', lit: [5, 7] }, adds: 'ab' },
+      { id: 'nozzle', title: 'Nozzle', body: 'What the turbine leaves in the gas becomes jet speed. The hotter the gas entering the nozzle, the faster the jet.', kv: (r) => [kV(r), kF(r)], scene: { focus: 'exhaust', inset: 'ts', lit: [7, 9] } },
+      { id: 'brayton', when: dry, title: 'Brayton cycle', body: 'The same [[brayton:Brayton cycle]] as the ramjet, with the compressor adding a second compression. More compression, higher [[etaT:thermal efficiency]]: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$', kv: (r) => [kEtaT(r)], scene: { inset: 'ts' } },
     ] },
     { id: 'perf', name: 'Performance', items: [
       { id: 'pic', title: 'Pressure ratio', body: 'More compression raises efficiency, but it also heats the air before the combustor, leaving less room for fuel before Tt4. Specific thrust peaks at $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$', kv: (r) => [kOptPic(r), kF(r), kS(r)], scene: sweep('pic') },
       { id: 'efficiency', title: 'Efficiency', body: 'Thermal efficiency keeps rising with [[pic:πc]]. Past the thrust peak the jet slows toward the flight speed, so [[etaP:propulsive efficiency]] rises too: less thrust per kilogram of air, less fuel per newton.', kv: (r) => [kEtaT(r), kEtaP(r)], scene: sweep('pic', ['etaT', 'etaP']) },
       { id: 'tt4', title: 'Turbine temperature', body: 'A hotter [[Tt4]] puts more energy into each kilogram of air: more specific thrust, so a smaller engine for the same thrust. The limit is what the turbine blades survive.', kv: (r) => [kF(r), kS(r)], scene: sweep('Tt4') },
+      { id: 'tt7', title: 'Afterburner temperature', body: 'A hotter [[Tt7]] speeds up the jet, so the thrust grows. The heat is added at the lowest pressure in the engine, so less of it becomes jet energy: [[etaT:thermal efficiency]] drops and fuel per newton climbs.', kv: (r) => [kF(r), kS(r), kEtaT(r)], scene: sweep('Tt7'), adds: 'ab' },
+      { id: 'abcost', title: 'Thrust for fuel', body: 'The afterburner trades fuel for thrust: it burns far more fuel per kilogram of air for a gain in specific thrust, so every newton costs more fuel. Fighters light it for takeoff, climb and supersonic dash, not for cruise. Lit, thrust peaks at a much higher [[pic:πc]].', kv: (r, i) => [...kOffOn(run({ ...i, T0: r.T0, ab: 0 }), r), kOptPic(r)], scene: sweep('pic', ['F', 'S']), adds: 'ab' },
       { id: 'mach', title: 'Flight Mach', body: 'As M0 rises, the inlet does more of the compressing and the compressor less. Near Mach 3 the turbojet runs out of room, and the ramjet takes over.', kv: (r) => [['[[tau_r:τr]]', fmt(r.tr, 2)], kF(r)], scene: sweep('M0') },
     ] },
   ],

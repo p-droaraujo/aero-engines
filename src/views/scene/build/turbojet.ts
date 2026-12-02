@@ -7,18 +7,24 @@ import { DNS, UPS, type BuiltEngine } from './types';
 /**
  * Turbojet model. Layout follows a J85-class single-spool turbojet: inlet + IGV · n-stage axial
  * compressor · diffuser · annular combustor · nt-stage turbine · rear frame + tail cone + nozzle.
+ * With `ab`, an afterburner duct (spray bars, V-gutter flameholders, cooling liner) sits between the
+ * turbine and a variable flap nozzle, as on the afterburning J85.
  */
-export function buildTurbojet(n: number): BuiltEngine {
+export function buildTurbojet(n: number, ab = false): BuiltEngine {
   const K = new Kit();
   const nt = turbineStages(n), pitch = 0.3;
-  const x = {} as Record<'in0' | 'c0' | 'c1' | 'd1' | 'b1' | 't1' | 'e1', number>;
+  const x = {} as Record<'in0' | 'c0' | 'c1' | 'd1' | 'b1' | 't1' | 'a0' | 'a1' | 'e1', number>;
   x.in0 = 0; x.c0 = 0.95; x.c1 = x.c0 + n * pitch + 0.12; x.d1 = x.c1 + 0.35;
-  x.b1 = x.d1 + 1.35; x.t1 = x.b1 + nt * 0.36 + 0.05; x.e1 = x.t1 + 1.5;
+  x.b1 = x.d1 + 1.35; x.t1 = x.b1 + nt * 0.36 + 0.05;
+  // afterburner: cone ends at a0, the burning duct runs to a1, the flap nozzle to e1
+  x.a0 = x.t1 + 1.0; x.a1 = x.a0 + 2.1; x.e1 = ab ? x.a1 + 0.75 : x.t1 + 1.5;
   const L = x.e1;
   // gas path (annulus) through the engine: [x, hub, tip]
   const GP: [number, number, number][] = [[0.05, 0.0, 0.93], [0.6, 0.3, 0.95], [x.c0, 0.38, 0.95], [x.c1, 0.62, 0.78], [x.d1, 0.6, 0.86],
-    [x.d1 + 0.15, 0.64, 0.86], [x.b1 - 0.2, 0.64, 0.86], [x.b1, 0.6, 0.84], [x.t1, 0.58, 0.9],
-    [x.t1 + 0.25, 0.56, 0.9], [x.e1 - 0.45, 0.2, 0.74], [x.e1, 0.0, 0.62]];
+    [x.d1 + 0.15, 0.64, 0.86], [x.b1 - 0.2, 0.64, 0.86], [x.b1, 0.6, 0.84], [x.t1, 0.58, 0.9], [x.t1 + 0.25, 0.56, 0.9],
+    ...(ab
+      ? [[x.a0, 0.0, 0.92], [x.a1, 0.0, 0.92], [x.e1 - 0.3, 0.0, 0.7], [x.e1, 0.0, 0.74]] as [number, number, number][]
+      : [[x.e1 - 0.45, 0.2, 0.74], [x.e1, 0.0, 0.62]] as [number, number, number][])];
   const annulus = annulusOf(GP);
 
   const P = {
@@ -26,7 +32,8 @@ export function buildTurbojet(n: number): BuiltEngine {
     comp: K.part('comp', [(x.c0 + x.c1) / 2, 1.0, 0]),
     burner: K.part('burner', [(x.d1 + x.b1) / 2, 0.95, 0]),
     turb: K.part('turb', [(x.b1 + x.t1) / 2, 0.95, 0]),
-    exhaust: K.part('exhaust', [x.t1 + 0.8, 0.9, 0]),
+    ...(ab ? { ab: K.part('ab', [(x.t1 + x.a1) / 2, 1.0, 0]) } : {}),
+    exhaust: K.part('exhaust', [ab ? (x.a1 + x.e1) / 2 : x.t1 + 0.8, 0.9, 0]),
     shaft: K.part('shaft', [(x.c0 + x.t1) / 2, 0.16, 0]),
     casing: K.part('casing', [x.c0 + 0.6, 1.2, 0]),
   };
@@ -99,17 +106,41 @@ export function buildTurbojet(n: number): BuiltEngine {
     K.solid(P.turb, [[0.14, xr - 0.07], [hr2, xr - 0.07], [hr2, xr + 0.07], [0.14, xr + 0.07]], tRot, { cut: false, seg: 56, parent: turbRotor });
   }
 
-  /* ----- exhaust: rear frame struts, tail cone, convergent nozzle, EGT probes ----- */
+  /* ----- exhaust: rear frame struts, tail cone, nozzle, EGT probes ----- */
+  // dry: all of it is the exhaust part; with the afterburner, the frame, cone and probes open its duct
+  const R = P.ab ?? P.exhaust;
   K.tag = null;
-  K.bladeRow(P.exhaust, P.exhaust.group, x.t1 + 0.12, 6, { hub: 0.56, tip: 0.92, cH: 0.24, cT: 0.24, bH: 0, bT: 0, camber: 0, t: 0.18 }, K.mat(P.exhaust, 'stator', 0.4), true);
-  const coneProfile: [number, number][] = [[0.58, x.t1], [0.56, x.t1 + 0.25], [0.2, x.e1 - 0.45], [0.02, x.e1 - 0.3], [0.001, x.e1 - 0.32], [0.18, x.e1 - 0.47], [0.54, x.t1 + 0.25], [0.56, x.t1]];
+  K.bladeRow(R, R.group, x.t1 + 0.12, 6, { hub: 0.56, tip: 0.92, cH: 0.24, cT: 0.24, bH: 0, bT: 0, camber: 0, t: 0.18 }, K.mat(R, 'stator', 0.4), true);
+  const coneEnd = ab ? x.a0 : x.e1;
+  const coneProfile: [number, number][] = [[0.58, x.t1], [0.56, x.t1 + 0.25], [0.2, coneEnd - 0.45], [0.02, coneEnd - 0.3], [0.001, coneEnd - 0.32], [0.18, coneEnd - 0.47], [0.54, x.t1 + 0.25], [0.56, x.t1]];
   K.tag = 'cone';
-  K.solid(P.exhaust, coneProfile, K.mat(P.exhaust, 'static', 0.4));
-  K.tag = 'nozzle';
-  K.solid(P.exhaust, [[0.9, x.t1], [0.98, x.t1], [1.0, x.t1 + 0.05], [0.98, x.t1 + 0.45], [0.66, x.e1], [0.62, x.e1], [0.92, x.t1 + 0.45]], K.mat(P.exhaust, 'static', 0.4));
+  K.solid(R, coneProfile, K.mat(R, 'static', 0.4));
   K.tag = 'egt';
   const egtProbe = new THREE.CylinderGeometry(0.014, 0.014, 0.36, 8);
-  K.ringOf(P.exhaust, P.exhaust.group, egtProbe, 8, th => radialAt(x.t1 + 0.32, 0.95, th), K.mat(P.exhaust, 'dark'), { phase: 0.3 });
+  K.ringOf(R, R.group, egtProbe, 8, th => radialAt(x.t1 + 0.32, 0.95, th), K.mat(R, 'dark'), { phase: 0.3 });
+  if (P.ab) {
+    const A = P.ab, darkA = K.mat(A, 'dark'), abMat = K.mat(A, 'static', 0.5);
+    K.tag = null;   // duct wall, with a flange at each end
+    K.solid(A, [[0.9, x.t1], [0.98, x.t1], [0.98, x.t1 + 0.25], [1.0, x.a0 - 0.3], [1.0, x.a1], [0.94, x.a1], [0.94, x.a0 - 0.3], [0.92, x.t1 + 0.25]], abMat);
+    for (const xf of [x.t1 + 0.03, x.a1 - 0.03]) K.solid(A, [[0.96, xf - 0.025], [1.08, xf - 0.025], [1.08, xf + 0.025], [0.96, xf + 0.025]], abMat, { seg: 72 });
+    K.tag = 'fuelinjector';
+    K.ringOf(A, A.group, new THREE.CylinderGeometry(0.018, 0.018, 0.6, 8), 10, th => radialAt(x.a0 - 0.1, 0.62, th), darkA, { phase: 0.2 });
+    K.tag = 'flameholder';
+    const fh = x.a0 + 0.35;
+    for (const rr of [0.36, 0.7]) K.solid(A, [[rr - 0.07, fh + 0.15], [rr, fh], [rr + 0.07, fh + 0.15], [rr + 0.05, fh + 0.15], [rr, fh + 0.05], [rr - 0.05, fh + 0.15]], K.mat(A, 'stator', 0.5), { seg: 64 });
+    K.ringOf(A, A.group, new THREE.BoxGeometry(0.1, 0.34, 0.03), 6, th => radialAt(fh + 0.08, 0.53, th), K.mat(A, 'stator', 0.5), { phase: 0.5 });
+    K.tag = 'abliner';
+    K.solid(A, [[0.86, x.a0 + 0.1], [0.89, x.a0 + 0.1], [0.89, x.a1 - 0.05], [0.86, x.a1 - 0.05]], K.mat(A, 'static', 0.65));
+    K.ringOf(A, A.group, new THREE.CylinderGeometry(0.022, 0.022, 0.012, 8), 30, th => radialAt(x.a0 + 0.9, 0.895, th), darkA, { edges: 0, phase: 0.1 });
+    K.tag = 'varnozzle';   // flap nozzle: a converging ring of flaps, opened to the lit throat, and its actuators
+    const N = P.exhaust, nm = K.mat(N, 'static', 0.45);
+    K.solid(N, [[0.94, x.a1], [1.0, x.a1], [0.86, x.e1 - 0.3], [0.8, x.e1], [0.74, x.e1], [0.7, x.e1 - 0.3], [0.92, x.a1 + 0.05]], nm);
+    K.ringOf(N, N.group, new THREE.BoxGeometry(0.62, 0.025, 0.07).rotateZ(0.28), 16, th => radialAt(x.a1 + 0.34, 0.96, th), K.mat(N, 'stator', 0.45), { phase: 0.1 });
+    K.ringOf(N, N.group, new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8).rotateZ(Math.PI / 2), 4, th => radialAt(x.a1 + 0.1, 1.1, th), K.mat(N, 'dark'), { phase: 0.4 });
+  } else {
+    K.tag = 'nozzle';
+    K.solid(P.exhaust, [[0.9, x.t1], [0.98, x.t1], [1.0, x.t1 + 0.05], [0.98, x.t1 + 0.45], [0.66, x.e1], [0.62, x.e1], [0.92, x.t1 + 0.45]], K.mat(P.exhaust, 'static', 0.4));
+  }
 
   /* ----- shaft and bearings ----- */
   const shaftMat = K.mat(P.shaft, 'rotor'), brg = K.mat(P.shaft, 'dark');
@@ -179,13 +210,16 @@ export function buildTurbojet(n: number): BuiltEngine {
   engine.position.x = -L / 2;
   // flow: Tt and gas speed along x (design Mach inside; V0 upstream, V9 in the jet)
   const tables = (r: CycleResult): { temps: [number, number][]; speed: [number, number][] } => {
-    const T = Object.fromEntries(([0, 2, 3, 4, 5, 9] as const).map((k) => [k, r.T[k] ?? r.T0])) as Record<Station, number>, V2 = 0.5 * speedOfSound(T[2]), V9 = r.ok ? r.V9 : Math.max(r.V0, V2);
+    const T = Object.fromEntries(([0, 2, 3, 4, 5, 7, 9] as const).map((k) => [k, r.T[k] ?? r.T[5] ?? r.T0])) as Record<Station, number>, V2 = 0.5 * speedOfSound(T[2]), V9 = r.ok ? r.V9 : Math.max(r.V0, V2);
+    const fh = x.a0 + 0.35;
     return {
-      temps: [[-UPS, T[0]], [0, T[2]], [x.c0, T[2]], [x.c1, T[3]], [x.d1 + 0.2, T[3]], [x.b1 - 0.3, T[4]], [x.b1, T[4]], [x.t1, T[5]], [L, T[9]], [L + DNS, T[9]]],
+      temps: [[-UPS, T[0]], [0, T[2]], [x.c0, T[2]], [x.c1, T[3]], [x.d1 + 0.2, T[3]], [x.b1 - 0.3, T[4]], [x.b1, T[4]], [x.t1, T[5]],
+        ...(ab ? [[fh, T[5]], [fh + 0.9, T[7]]] as [number, number][] : []), [L, T[9]], [L + DNS, T[9]]],
       speed: [[-UPS, Math.max(r.V0, 0.3 * V2)], [0, Math.max(r.V0, 0.5 * V2) * 0.5 + V2 * 0.5], [x.c0, V2], [x.c1, 0.3 * speedOfSound(T[3])],
-        [x.d1 + 0.2, 0.1 * speedOfSound(T[3])], [x.b1 - 0.3, 0.12 * speedOfSound(T[4])], [x.b1, 0.5 * speedOfSound(T[4])], [x.t1, 0.45 * speedOfSound(T[5])], [L, V9], [L + DNS, V9]],
+        [x.d1 + 0.2, 0.1 * speedOfSound(T[3])], [x.b1 - 0.3, 0.12 * speedOfSound(T[4])], [x.b1, 0.5 * speedOfSound(T[4])], [x.t1, 0.45 * speedOfSound(T[5])],
+        ...(ab ? [[fh, 0.2 * speedOfSound(T[5])], [x.a1, 0.3 * speedOfSound(T[7])], [x.e1 - 0.3, speedOfSound(T[7] / 1.2)]] as [number, number][] : []), [L, V9], [L + DNS, V9]],
     };
   };
-  return { id: 'turbojet', engine, parts: P, L, annulus, tables, rotors: [P.comp.rotor!, P.turb.rotor!, P.shaft.rotor!], tags: K.tags };
+  return { id: 'turbojet', engine, parts: P, axis: ['inlet', 'comp', 'burner', 'turb', ...(ab ? ['ab'] : []), 'exhaust'], L, annulus, tables, rotors: [P.comp.rotor!, P.turb.rotor!, P.shaft.rotor!], tags: K.tags };
 }
 

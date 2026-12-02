@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ENGINES, ENGINE_ORDER, type EngineId, type Engine, type InputKey, type Inputs, type Item, type Lens } from '../content';
+import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Engine, type InputKey, type Inputs, type Item, type Lens } from '../content';
 import { isa, type CycleResult, type Station } from '../physics';
 import { format, parse, type Route } from './route';
 import { writeLast } from './last';
@@ -52,7 +52,13 @@ const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-r
 
 export const compute = (e: Engine, i: Inputs): CycleResult => e.cycle({ ...i, T0: isa(i.h * 1000).T });
 
-const initialInputs = (): Record<EngineId, Inputs> => ({ ramjet: { ...ENGINES.ramjet.defaults }, turbojet: { ...ENGINES.turbojet.defaults } });
+const initialInputs = (): Record<EngineId, Inputs> => Object.fromEntries(ENGINE_ORDER.map((id) => [id, { ...ENGINES[id].defaults }])) as Record<EngineId, Inputs>;
+
+/** The item to open: the asked one when the inputs show it, else the first shown item of the lens. */
+const visibleItem = (e: Engine, lens: number, item: number, i: Inputs): number => {
+  const items = e.lenses[lens]!.items;
+  return items[item] && shown(items[item], i) ? item : Math.max(0, items.findIndex((it) => shown(it, i)));
+};
 
 /* ---------- URL writing: items push history, sliders replace it at most once per frame ---------- */
 let urlFrame = 0;
@@ -105,7 +111,8 @@ export const useApp = create<AppState>()((set, get) => {
       }
       const s = get();
       const inputs = { ...s.inputs, [r.engine]: { ...s.inputs[r.engine], ...r.inputs } };
-      set({ ...enterItem(r.engine, r.lens, r.item), section: null, inputs, results: compute(ENGINES[r.engine], inputs[r.engine]) });
+      const item = visibleItem(ENGINES[r.engine], r.lens, r.item, inputs[r.engine]);
+      set({ ...enterItem(r.engine, r.lens, item), section: null, inputs, results: compute(ENGINES[r.engine], inputs[r.engine]) });
       writeLast(format(routeOf(get())));
     },
 
@@ -117,31 +124,35 @@ export const useApp = create<AppState>()((set, get) => {
 
     step: (d) => {
       const s = get();
-      const n = ENGINES[s.engine].lenses[s.lens]!.items.length;
-      const next = s.item + d;
-      if (next >= 0 && next < n) s.goItem(s.lens, next);
+      const items = ENGINES[s.engine].lenses[s.lens]!.items, i = inputsOf(s);
+      let next = s.item + d;
+      while (next >= 0 && next < items.length && !shown(items[next]!, i)) next += d;
+      if (next >= 0 && next < items.length) s.goItem(s.lens, next);
     },
 
     setInput: (k, v) => {
       const s = get();
       const inputs = { ...s.inputs, [s.engine]: { ...s.inputs[s.engine], [k]: v } };
       set({ inputs, results: compute(ENGINES[s.engine], inputs[s.engine]) });
+      // an option switched off can hide the open item: fall back to the first item still shown
+      const item = visibleItem(ENGINES[s.engine], s.lens, s.item, inputs[s.engine]);
+      if (item !== s.item) set(enterItem(s.engine, s.lens, item));
       writeUrl(format(routeOf(get())), false);
     },
 
     pickPart: (part, tag) => {
       const s = get();
-      const items = ENGINES[s.engine].lenses[s.lens]!.items;
-      const k = part ? items.findIndex((it) => it.part === part || it.scene.focus === part) : -1;
+      const items = ENGINES[s.engine].lenses[s.lens]!.items, i = inputsOf(s);
+      const k = part ? items.findIndex((it) => shown(it, i) && (it.part === part || it.scene.focus === part)) : -1;
       if (k >= 0 && k !== s.item) return s.goItem(s.lens, k, tag);
       set({ picked: k >= 0 ? null : part, pickedTag: tag });
     },
 
     pickStation: (st) => {
       const s = get();
-      const items = ENGINES[s.engine].lenses[s.lens]!.items;
-      let k = items.findIndex((it) => it.scene.lit?.[1] === st);
-      if (k < 0) k = items.findIndex((it) => it.scene.lit?.[0] === st);
+      const items = ENGINES[s.engine].lenses[s.lens]!.items, i = inputsOf(s);
+      let k = items.findIndex((it) => shown(it, i) && it.scene.lit?.[1] === st);
+      if (k < 0) k = items.findIndex((it) => shown(it, i) && it.scene.lit?.[0] === st);
       if (k >= 0) s.goItem(s.lens, k);
     },
 

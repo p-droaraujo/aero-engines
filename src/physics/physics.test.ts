@@ -1,12 +1,12 @@
 /**
  * Physics tests, grouped by kind of reference:
  * A = ISA table, B = closed forms (Mattingly 1996), C = consistency (properties over many inputs),
- * D = graph points read from Mattingly Example 5-2 (±5 %).
+ * D = graph points read from Mattingly Example 5-2 (±5 %), E = the afterburner (closed forms and consistency).
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  CP, GAMMA, HPR, PI_EXP, R, compressorStages, drawnStages, isa, optimumPic, optimumRamjetMach, ramjet, turbojet,
+  CP, GAMMA, HPR, PI_EXP, R, compressorStages, drawnStages, isa, optimumPic, optimumPicAB, optimumRamjetMach, ramjet, turbojet,
 } from './index';
 
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(1e-12, Math.abs(b));
@@ -165,5 +165,61 @@ describe('D. graph points (T0 = 216.7 K, Tt4 = 1660 K, ±5 %)', () => {
     const mo = optimumRamjetMach(1660 / 216.7);
     expect(Math.abs(mo - 2.25)).toBeLessThan(0.1);
     expect(rel(ramjet({ M0: mo, ...k }).F, 630)).toBeLessThan(0.05);
+  });
+});
+
+describe('E. afterburner', () => {
+  const Tt7 = fc.double({ min: 1400, max: 2600, noNaN: true });
+  const wet = (m: number, p: number, t: number, t7: number) => turbojet({ M0: m, pic: p, Tt4: t, T0: 216.65, Tt7: t7 });
+
+  it('E1 lit at Tt7 = Tt5 (plus a hair) it is the dry turbojet', () =>
+    fc.assert(fc.property(M0, pic, Tt4, (m, p, t) => {
+      const dry = turbojet({ M0: m, pic: p, Tt4: t, T0: 216.65 });
+      if (!dry.ok) return true;
+      const r = wet(m, p, t, dry.T[5]! * (1 + 1e-12));
+      return r.ok && near(r.F, dry.F, 1e-9, 1e-6) && near(r.f, dry.f, 1e-9, 1e-12) && near(r.etaT, dry.etaT, 1e-6, 1e-6);
+    }), RUNS));
+  it('E2 total fuel: f = cp·T0·(τλAB − τr)/hPR', () =>
+    fc.assert(fc.property(M0, pic, Tt4, Tt7, (m, p, t, t7) => {
+      const r = wet(m, p, t, t7);
+      return !r.ok || near(r.f, (CP * r.T0 * (r.tlAB! - r.tr)) / HPR, 1e-9, 1e-12);
+    }), RUNS));
+  it('E3 the jet leaves at T9 = Tt7/(τr·τc·τt) and V9² = 2·cp·(Tt7 − T9)', () =>
+    fc.assert(fc.property(M0, pic, Tt4, Tt7, (m, p, t, t7) => {
+      const r = wet(m, p, t, t7);
+      if (!r.ok) return true;
+      const T9 = r.ts.at(-1)![2];
+      return near(T9, t7 / (r.tr * r.tc * r.tt), 1e-9) && near(r.V9 ** 2, 2 * CP * (t7 - T9), 1e-9, 1e-3);
+    }), RUNS));
+  it('E4 lighting it raises thrust and fuel consumption, and lowers thermal efficiency', () =>
+    fc.assert(fc.property(M0, pic, Tt4, Tt7, (m, p, t, t7) => {
+      const dry = turbojet({ M0: m, pic: p, Tt4: t, T0: 216.65 });
+      const r = wet(m, p, t, t7);
+      return !r.ok || !dry.ok || (r.F > dry.F && r.S > dry.S && r.etaT < dry.etaT + 1e-12);
+    }), RUNS));
+  it('E5 overall efficiency still factors: F·V0/(f·hPR) = ηT·ηP', () =>
+    fc.assert(fc.property(M0, pic, Tt4, Tt7, (m, p, t, t7) => {
+      const r = wet(m, p, t, t7);
+      return !r.ok || near((r.F * r.V0) / (r.f * HPR), r.eta0, 1e-7, 1e-7);
+    }), RUNS));
+  it('E6 T–s area = net work, with two heatings', () =>
+    fc.assert(fc.property(M0, pic, Tt4, Tt7, (m, p, t, t7) => {
+      const r = wet(m, p, t, t7);
+      if (!r.ok) return true;
+      const T9 = r.ts.at(-1)![2];
+      const area = CP * (r.T[4]! - r.T[3]! + t7 - r.T[5]!) - CP * (T9 - r.T0);
+      return near(area, (r.V9 ** 2 - r.V0 ** 2) / 2, 1e-9, 1e-3);
+    }), RUNS));
+  it('E7 specific thrust peaks at τc = (τλ/τr + 1)/2', () => {
+    for (const [m, t, t7] of [[0.5, 1600, 2200], [2, 1670, 2200], [1, 1400, 1900]] as const) {
+      const T0 = 216.65, tr = 1 + 0.2 * m * m, best = optimumPicAB(tr, t / T0);
+      const F = (p: number) => turbojet({ M0: m, pic: p, Tt4: t, T0, Tt7: t7 }).F;
+      for (const k of [0.97, 1.03]) expect(F(best)).toBeGreaterThan(F(best * k));
+    }
+  });
+  it('E8 Tt7 at or below Tt5 is "afterburner-cold"', () => {
+    const dry = turbojet({ M0: 2, pic: 10, Tt4: 1670, T0: 216.65 });
+    expect(wet(2, 10, 1670, dry.T[5]!).why).toBe('afterburner-cold');
+    expect(wet(2, 10, 1670, dry.T[5]! - 100).status).toBe('no-cycle');
   });
 });

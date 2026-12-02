@@ -98,6 +98,36 @@ await set('in-M0', 0); await set('in-pic', 1);
 await page.waitForTimeout(200);
 check((await page.locator('.status').textContent()).includes('at rest'), 'at rest with πc = 1: the status explains it');
 
+// afterburner: an optional component, added and removed from the item chips
+await page.goto(`${BASE}/#/turbojet/cycle/compression?M0=2&pic=10&Tt4=1670&h=11`);
+await page.waitForTimeout(800);
+const chipNames = () => page.locator('nav.items button:not(.remove)').allTextContents();
+check((await chipNames()).includes('+ Afterburner') && !(await chipNames()).includes('Afterburning') && (await page.locator('#in-Tt7').count()) === 0, 'without it: a "+ Afterburner" chip, no afterburner item, no Tt7 slider');
+await page.locator('nav.items button.add').click();
+await page.waitForTimeout(400);
+check((await title()) === 'Afterburning' && (await hash()).includes('ab=1') && (await hash()).includes('Tt7=2200'), 'adding it opens its item and writes ab and Tt7 into the URL');
+check((await page.locator('#in-Tt7').count()) === 1 && (await page.locator('nav.items .opt button.remove').count()) === 1, 'the Tt7 slider appears and its chip carries a remove button');
+check((await page.locator('.inset circle[data-st="7"]').count()) === 1, 'the T–s gains station 7');
+await page.locator('nav.items button', { hasText: 'Compression' }).click();
+await page.locator('.inset circle[data-st="7"]').click();
+await page.waitForTimeout(300);
+check((await title()) === 'Afterburning', 'clicking station 7 opens Afterburning');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/afterburning.png` });
+await set('in-Tt4', 2000); await set('in-Tt7', 1400);
+await page.waitForTimeout(200);
+check((await page.locator('.status').textContent()).includes('nothing to heat'), 'Tt7 below the turbine exit: the status explains it');
+await set('in-Tt4', 1670); await set('in-Tt7', 2200);
+await page.locator('nav.items .opt button.remove').click();
+await page.waitForTimeout(400);
+check((await title()) === 'Compression' && !(await hash()).includes('Tt7') && (await hash()).includes('ab=0') && (await chipNames()).includes('+ Afterburner'), 'removing it on its item returns to the first item, drops Tt7 and shows "+ Afterburner" again');
+await page.goto(`${BASE}/#/turbojet/anatomy/exploded?ab=1`);
+await page.waitForTimeout(1200);
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/afterburner-exploded.png` });
+await page.goto(`${BASE}/#/turbojet/anatomy/ab?ab=1`);
+await page.waitForTimeout(1200);
+check((await title()) === 'Afterburner', 'the afterburner part has its anatomy item');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/afterburner-part.png` });
+
 // glossary hover lights the tooltip
 await page.goto(`${BASE}/#/turbojet/anatomy/comp`);
 await page.waitForTimeout(800);

@@ -14,9 +14,8 @@ export function ramjet({ M0, Tt4, T0 }: CycleInputs): CycleResult {
   const V9a0 = why ? 0 : Math.sqrt((2 / (GAMMA - 1)) * (tl / tr) * (tr - 1));
   const Tt2 = T0 * tr;
   return finish({
-    M0, T0, tr, tl, tc: 1, tt: 1, V9a0, Tin: Tt2, why,
+    M0, T0, tr, tl, tc: 1, tt: 1, V9a0, why,
     stations: [0, 2, 4, 9],
     T: { 0: T0, 2: Tt2, 4: Tt4, 9: Tt4 },
-    heatFrom: 2,
   });
 }

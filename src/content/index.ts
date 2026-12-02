@@ -11,4 +11,4 @@ export { MESSAGES } from './messages';
 /** Registry: views ask for engines[id] and never know which engine they draw. */
 export const ENGINES: Record<EngineId, Engine> = { ramjet, turbojet };
 export const ENGINE_ORDER: EngineId[] = ['ramjet', 'turbojet'];
-export const isEngineId = (x: string | undefined): x is EngineId => x === 'ramjet' || x === 'turbojet';
+export const isEngineId = (x: string | undefined): x is EngineId => x !== undefined && (ENGINE_ORDER as string[]).includes(x);

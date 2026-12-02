@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { MESSAGES } from '../content';
+import { MESSAGES, shown } from '../content';
 import { engineOf, inputsOf, itemOf, useApp } from '../navigator';
 import { fmt } from '../lib/format';
 import { t } from '../i18n';
@@ -113,7 +113,11 @@ function Status() {
 function Hud() {
   const engine = useApp(engineOf);
   const inputs = useApp(inputsOf);
-  const meta = engine.controls.map((c) => `${t.axisLabel[c.k] ?? c.k} ${fmt(inputs[c.k] ?? 0, c.digits)}`).join(' · ');
+  // options read as their tag when on and drop out when off; controls they hide drop out too
+  const meta = engine.controls
+    .filter((c) => shown(c, inputs) && !(c.toggle && inputs[c.k] !== 1))
+    .map((c) => (c.toggle ? (t.axisLabel[c.k] ?? c.k) : `${t.axisLabel[c.k] ?? c.k} ${fmt(inputs[c.k] ?? 0, c.digits)}`))
+    .join(' · ');
   return (
     <>
       <div className="hud-meta" style={{ left: 36, top: 16 }}>{t.hud(fmt(inputs.h, 1))}</div>

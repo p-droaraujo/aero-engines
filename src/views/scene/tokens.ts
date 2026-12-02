@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Engine colors come from CSS variables (F9). The engine is an object, not UI: a hidden probe
+ * Engine colors come from CSS variables. The engine is an object, not UI: a hidden probe
  * carries the engine palette — the paper model in the light theme, mid-gray parts in the dark one.
  */
 const KEYS = ['paper', 'line', 'line-2', 'ink', 'ink-3', 'signal', 'cold', 'mid', 'hot', 'm-static', 'm-stator', 'm-rotor', 'm-dark'] as const;

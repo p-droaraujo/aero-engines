@@ -1,4 +1,4 @@
-import { GLOSSARY } from '../../content';
+import { GLOSSARY, shown, type InputKey } from '../../content';
 import { engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
@@ -19,6 +19,13 @@ function LensTabs() {
   );
 }
 
+/** Plain text of a rich label: [[k:shown]] → shown, [[k]] → the term's name. */
+const plain = (rich: string) => rich.replace(/\[\[(\w+)(?::([^\]]+))?\]\]/g, (_m, k: string, shownText?: string) => shownText ?? GLOSSARY[k]?.name ?? k);
+
+/**
+ * Item chips in physical order. An optional component sits where it belongs: "+ Name" while it is
+ * not on the engine (adding it opens its item), and its first chip carries "×" to remove it.
+ */
 function Chips() {
   const engine = useApp(engineOf);
   const lens = useApp(lensOf);
@@ -26,13 +33,37 @@ function Chips() {
   const item = useApp((s) => s.item);
   const picked = useApp((s) => s.picked);
   const goItem = useApp((s) => s.goItem);
+  const setInput = useApp((s) => s.setInput);
+  const inputs = useApp(inputsOf);
+  const seen = new Set<string>();
+  const name = (k: InputKey) => plain(engine.controls.find((c) => c.k === k)?.label ?? k);
   return (
     <nav className="items" aria-label={t.items}>
-      {lens.items.map((it, i) => (
-        <button key={it.id} aria-current={i === item && !picked} onClick={() => goItem(lensIdx, i)}>
-          {it.chip ?? (it.part ? engine.parts[it.part]!.name : it.title)}
-        </button>
-      ))}
+      {lens.items.map((it, i) => {
+        const label = it.chip ?? (it.part ? engine.parts[it.part]!.name : it.title);
+        const first = it.adds !== undefined && !seen.has(it.adds);
+        if (it.adds) seen.add(it.adds);
+        if (it.adds && !shown(it, inputs)) {
+          const k = it.adds;
+          return first && (
+            <button key={it.id} className="add" onClick={() => { setInput(k, 1); goItem(lensIdx, i); }}>
+              <span aria-hidden="true">+</span> {name(k)}
+            </button>
+          );
+        }
+        if (!shown(it, inputs)) return null;
+        const chip = (
+          <button key={it.id} aria-current={i === item && !picked} onClick={() => goItem(lensIdx, i)}>{label}</button>
+        );
+        if (!it.adds || !first) return chip;
+        const k = it.adds;
+        return (
+          <span key={it.id} className="opt">
+            {chip}
+            <button className="remove" aria-label={`${t.remove} ${name(k)}`} title={`${t.remove} ${name(k)}`} onClick={() => setInput(k, 0)}>×</button>
+          </span>
+        );
+      })}
     </nav>
   );
 }
@@ -40,8 +71,10 @@ function Chips() {
 function Card() {
   const engine = useApp(engineOf);
   const it = useApp(itemOf);
-  const n = useApp((s) => lensOf(s).items.length);
   const idx = useApp((s) => s.item);
+  // the first and last items the current options show
+  const first = useApp((s) => lensOf(s).items.findIndex((x) => shown(x, inputsOf(s))));
+  const last = useApp((s) => lensOf(s).items.findLastIndex((x) => shown(x, inputsOf(s))));
   const picked = useApp((s) => s.picked);
   const pickedTag = useApp((s) => s.pickedTag);
   const results = useApp((s) => s.results);
@@ -55,8 +88,8 @@ function Card() {
   return (
     <div className="card" aria-live="polite">
       <div className="cardnav">
-        <button className="ib" aria-label={t.previous} disabled={idx === 0} onClick={() => step(-1)}>←</button>
-        <button className="ib" aria-label={t.next} disabled={idx === n - 1} onClick={() => step(1)}>→</button>
+        <button className="ib" aria-label={t.previous} disabled={idx <= first} onClick={() => step(-1)}>←</button>
+        <button className="ib" aria-label={t.next} disabled={idx >= last} onClick={() => step(1)}>→</button>
       </div>
       <h3>{title}</h3>
       {body && <p><Rich text={body} /></p>}
@@ -83,6 +116,8 @@ function Controls() {
     <div className="group">
       <div className="h">{t.parameters}</div>
       {engine.controls.map((c) => {
+        // optional components are added and removed from the item chips
+        if (c.toggle || !shown(c, inputs)) return null;
         const v = inputs[c.k] ?? c.min;
         return (
           <div className="ctl" key={c.k}>

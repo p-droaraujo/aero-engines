@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import vercel from './vercel.json';
+import vercel from './vercel.json' with { type: 'json' };
 
 // `npm run preview` serves the same security headers as production, so the browser checks
 // (smoke, interact, measure) run under the real Content-Security-Policy.
