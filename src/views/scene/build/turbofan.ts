@@ -49,7 +49,10 @@ export function buildTurbofan(n: number, shape: TurbofanShape = { alpha: 5, mix:
   x.e1 = !mix ? x.t2 + 0.75 : ab ? x.a1 + 0.6 : x.m1 + 0.9;
   x.B = Math.max(x.fc + 0.7, x.c1 - 0.1);   // fan nozzle (separate exhausts)
   const L = x.e1 + (mix ? 0.1 : 0.4);
-  const rTail = rOut(0.72);                 // mixed tailpipe radius
+  // mixed engines: the bypass duct continues the fan case as a near cylinder, and the tailpipe keeps
+  // that diameter (as on the F404, F100 or a long-duct civil nacelle); no waist behind the fan
+  const rDuct = R + 0.04;                   // inner wall of the mixed bypass duct
+  const rTail = R;                          // mixed tailpipe radius
   const rB = rOut(0.72);                    // fan nozzle radius (separate)
 
   // core stream tube [x, hub, tip]
@@ -61,7 +64,7 @@ export function buildTurbofan(n: number, shape: TurbofanShape = { alpha: 5, mix:
   // bypass stream: between the splitter / core and the fan case, then the fan jet or the outer tailpipe
   const bypassFront: [number, number, number][] = [[-UPS, SPLIT - 0.08, R - 0.07], [0, SPLIT - 0.08, R - 0.01], [x.F, SPLIT - 0.1, R], [x.S, SPLIT - 0.08, R], [x.O, SPLIT, R], [x.fc, SPLIT + 0.02, R - 0.06]];
   const bypassAnnulus = annulusOf(mix
-    ? [...bypassFront, [x.t2, 0.84, rOut(0.84) - 0.03], [x.m1, 0.62 * rTail, rTail - 0.04], [L + DNS, 0.6 * rTail, rTail - 0.06]]
+    ? [...bypassFront, [x.t2, 0.84, rDuct - 0.03], [x.m1, 0.62 * rTail, rTail - 0.04], [L + DNS, 0.6 * rTail, rTail - 0.06]]
     : [...bypassFront, [x.B, 0.72, rB - 0.02], [x.B + 0.8, 0.68, rB - 0.08], [L + DNS, 0.64, rB - 0.14]]);
 
   const P = {
@@ -210,9 +213,9 @@ export function buildTurbofan(n: number, shape: TurbofanShape = { alpha: 5, mix:
     K.tag = 'fannozzle';   // aft cowl: its trailing edge is the fan nozzle
     K.solid(P.casing, [[rr(0.05), x.fc], [rr(0.13), x.fc], [(rr(0.13) + rB) / 2 + 0.04, x.fc + 0.35], [rB + 0.04, x.B], [rB, x.B], [(rr(0.05) + rB) / 2, x.fc + 0.35]], caseMat);
   } else {
-    K.tag = null;   // bypass duct to the mixer, then joined to the tailpipe
-    const rd = rOut(0.84);
-    K.solid(P.casing, [[rr(0.05), x.fc], [rr(0.13), x.fc], [rd + 0.07, (x.fc + x.t2) / 2], [rd + 0.07, x.t2], [rTail + 0.07, x.m1], [rTail, x.m1], [rd, x.t2], [rd, (x.fc + x.t2) / 2]], caseMat);
+    K.tag = null;   // bypass duct: the fan case carried on to the mixer, with flanges, then joined to the tailpipe
+    K.solid(P.casing, [[rr(0.05), x.fc], [rr(0.13), x.fc], [rDuct + 0.08, x.t2], [rTail + 0.07, x.m1], [rTail, x.m1], [rDuct, x.t2]], caseMat);
+    for (const xf of [(x.fc + x.t2) / 2, x.t2]) K.solid(P.casing, [[rDuct + 0.06, xf - 0.02], [rDuct + 0.16, xf - 0.02], [rDuct + 0.16, xf + 0.02], [rDuct + 0.06, xf + 0.02]], caseMat, { seg: 96 });
   }
   K.tag = 'splitter';
   K.solid(P.casing, [[0.64, x.S], [0.68, x.S + 0.15], [SPLIT, x.O], [SPLIT, x.fc], [0.7, x.fc], [0.66, x.O], [0.65, x.S + 0.15]], frame, { seg: 72 });
@@ -280,7 +283,7 @@ export function buildTurbofan(n: number, shape: TurbofanShape = { alpha: 5, mix:
   K.mesh(P.casing, tube([polar(x.fc, 0.9, 3.4), polar(x.b1 - 0.1, 0.9, 3.4), polar(x.b1 + 0.05, 0.78, 3.4)], 0.035), caseMat, ext, 0);
   K.tag = 'mount';   // forward mount on the fan case, aft mount on the turbine case, both on top
   K.mesh(P.casing, new THREE.BoxGeometry(0.3, 0.18, 0.24).translate(...polar(x.F + 0.45, rr(0.31), UP).toArray()), caseMat, ext);
-  K.mesh(P.casing, new THREE.BoxGeometry(0.24, 0.3, 0.18).translate(...polar(x.t2 - 0.1, mix ? rOut(0.84) + 0.2 : 0.92, UP).toArray()), caseMat, ext);
+  K.mesh(P.casing, new THREE.BoxGeometry(0.24, 0.3, 0.18).translate(...polar(x.t2 - 0.1, mix ? rDuct + 0.22 : 0.92, UP).toArray()), caseMat, ext);
   K.tag = null;
 
   engine.updateMatrixWorld(true);
