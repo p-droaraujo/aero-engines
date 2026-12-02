@@ -8,7 +8,7 @@ import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOptAlpha, kOptPif, kS, kSh
 const corePR = (i: Inputs) => Math.max(1, (i.pic ?? 1) / (i.pif ?? 1));
 const coreStages = (i: Inputs) => compressorStages(corePR(i));
 /** Low-pressure turbine stages that drive the fan, drawn in the model. */
-export const LPT_STAGES = 3;
+export const LPT_STAGES = 4;
 
 export const turbofan: Engine = {
   id: 'turbofan',
@@ -29,7 +29,7 @@ export const turbofan: Engine = {
     burner: { name: 'Combustor', short: 'Combustor', stations: [3, 4], text: 'Burns fuel in the core air at nearly constant pressure. [[swirler:Swirlers]] hold the flame; [[dilution:dilution holes]] cool the gas before the turbine.' },
     turb: { name: 'Turbine', short: 'Turbine', stations: [4, 5], text: 'The high-pressure stages ([[ngv:guide vanes]] and [[turbrotor:rotor]]) drive the compressor; the [[lpt:low-pressure turbine]] behind them drives the fan.' },
     exhaust: { name: 'Core nozzle', short: 'Core nozzle', stations: [5, 9], text: 'Turns what is left in the hot gas into the core jet, around a [[cone:tail cone]].' },
-    casing: { name: 'Nacelle and bypass duct', short: 'Nacelle', stations: [13, 19], text: 'The outer shell. Between it and the core runs the bypass duct: [[ogv:outlet guide vanes]] straighten the air behind the fan, and the [[fannozzle:fan nozzle]] at its end makes the bypass jet.' },
+    casing: { name: 'Fan case, bypass duct and accessories', short: 'Fan case', stations: [13, 19], text: 'The fan case holds the fan and forms the outside of the bypass duct. Behind the fan, [[ogv:outlet guide vanes]] straighten the bypass air, the [[splitter]] wall forms its inside, and the [[fannozzle:fan nozzle]] at its end makes the bypass jet. The core has its own cases. The accessories hang on the outside.' },
     shaft: { name: 'Shafts', short: 'Shafts', text: 'Two shafts, one inside the other: the inner one links the fan to the low-pressure turbine, the outer one links the compressor to the high-pressure turbine. Each turns at its own speed. [[bearing:Bearings]] carry both.' },
   },
   lenses: [
@@ -41,6 +41,7 @@ export const turbofan: Engine = {
       { id: 'turb', part: 'turb', kv: (r, i) => [kT(r, 4, 5), [t.rows.stages, `${turbineStages(drawnStages(corePR(i)))} + ${LPT_STAGES}`]], scene: core('turb') },
       { id: 'exhaust', part: 'exhaust', kv: (r) => [kV(r)], scene: core('exhaust') },
       { id: 'casing', part: 'casing', chip: 'Bypass duct', kv: (r, i) => [['[[alpha:α]]', fmt(i.alpha ?? 0, 1)], kV19(r)], scene: { focus: 'casing', explode: 0.6 } },
+      { id: 'accessories', chip: 'Accessories', title: 'Accessories', body: 'The engine runs its own systems. A radial shaft takes power from the core to the [[gearbox:accessory gearbox]] on the fan case, which turns the fuel and oil pumps, the [[generator]] and, at start, the [[starter]]. The [[fadec:FADEC]] commands the fuel; the [[oiltank:oil tank]] feeds the bearings; [[bleed:bleed ducts]] take compressed air to the aircraft; [[harness:harnesses]] carry the signals; [[fueltube:fuel lines]] feed the [[manifold:fuel manifold]]; and the [[acc:clearance-control rings]] cool the turbine case so the blade tips run close to it.', scene: { focus: 'casing', explode: 0, view: 'below' } },
       { id: 'shaft', part: 'shaft', chip: 'Shafts', scene: { focus: 'shaft', explode: 0.6, hide: ['casing'] } },
       { id: 'exploded', chip: 'Exploded', title: 'Exploded view', scene: { explode: 1 } },
     ] },
