@@ -37,7 +37,7 @@ export const PT: ContentText = {
         inlet: { name: 'Entrada de ar', short: 'Entrada', text: 'Desacelera o ar da velocidade de voo até cerca de Mach 0,2, e é essa desaceleração que o comprime. Em voo supersônico, as ondas de choque do [[spike:cone de entrada]] fazem a maior parte do trabalho.' },
         burner: { name: 'Câmara de combustão', short: 'Câmara', text: 'As [[fuelinjector:barras de injeção]] lançam combustível no ar lento. Atrás dos [[flameholder:estabilizadores de chama]], uma esteira de gás recirculando mantém a chama acesa.' },
         nozzle: { name: 'Bocal', short: 'Bocal', text: 'O [[cdnozzle:bocal convergente–divergente]] acelera o gás quente além da velocidade do som, até [[V9]].' },
-        casing: { name: 'Carcaça', short: 'Carcaça', text: 'Suporta a pressão da combustão e carrega o [[manifold:anel de combustível]], o [[igniter:ignitor]] e os [[mount:pontos de fixação]].' },
+        casing: { name: 'Carcaça', short: 'Carcaça', text: 'Suporta a pressão da combustão e carrega o [[manifold:anel de combustível]], o [[igniter:ignitor]] e os [[mount:pontos de fixação]]. Uma unidade de controle de combustível embaixo dosa o combustível por uma [[fueltube:linha de combustível]]; [[harness:cabos]] vão até o ignitor e as sondas de pressão e temperatura.' },
       },
       items: {
         anatomy: {
@@ -78,6 +78,7 @@ export const PT: ContentText = {
           overview: { chip: 'Visão geral', title: 'Turbojato', body: 'Um ramjet com um compressor na frente, acionado por uma turbina atrás. Ele comprime o ar mesmo parado.' },
           shaft: { chip: 'Eixo' },
           casing: { chip: 'Carcaça' },
+          accessories: { chip: 'Acessórios', title: 'Acessórios', body: 'Um eixo de torre leva potência do compressor para a [[gearbox:caixa de acessórios]] embaixo, que gira as bombas de combustível e de óleo, o [[generator:gerador]] e, na partida, o [[starter:motor de partida]]. O [[oiltank:tanque de óleo]] alimenta os mancais, [[fueltube:linhas de combustível]] vão até o [[manifold:anel de combustível]], um [[bleed:duto de sangria]] leva ar quente para a frente para manter a entrada de ar sem gelo, e [[harness:chicotes elétricos]] ligam os [[igniter:ignitores]] e as [[egt:sondas de EGT]].' },
           exploded: { chip: 'Explodido', title: 'Vista explodida' },
         },
         cycle: {

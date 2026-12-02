@@ -61,9 +61,15 @@ export function buildRamjet(): BuiltEngine {
   const feeds = [];
   for (let i = 0; i < 10; i++) { const th = (i / 10) * Math.PI * 2 + 0.2; if (inCut(th)) continue; feeds.push(new THREE.CylinderGeometry(0.014, 0.014, 0.14, 6).applyMatrix4(radialAt(3.1, 1.06, th))); }
   K.mesh(P.casing, mergeGeometries(feeds), hw, ext, 0);
-  K.tag = null;
-  K.mesh(P.casing, new THREE.BoxGeometry(0.7, 0.22, 0.36).translate(3.9, -1.18, 0), caseMat, ext);     // fuel control unit, underneath
+  K.tag = 'fueltube';   // fuel control unit underneath, and its line to the manifold
+  K.mesh(P.casing, new THREE.BoxGeometry(0.7, 0.22, 0.36).translate(3.9, -1.18, 0), caseMat, ext);
   K.mesh(P.casing, tube([polar(3.6, 1.18, DOWN), polar(3.3, 1.2, DOWN + 0.1), polar(3.1, 1.17, DOWN + 0.2)], 0.025), hw, ext, 0);
+  K.tag = 'harness';   // leads from the control unit to the igniter and to two pressure/temperature probes
+  for (const [xp, ph] of [[2.95, 0.5], [5.4, 0.35]] as [number, number][]) {
+    K.mesh(P.casing, new THREE.CylinderGeometry(0.03, 0.03, 0.12, 10).applyMatrix4(radialAt(xp, 1.06, ph + DOWN)), hw, ext);
+    K.mesh(P.casing, tube([polar(3.9, 1.22, DOWN - 0.25), polar((3.9 + xp) / 2, 1.14, (DOWN - 0.25 + ph) / 2), polar(xp, 1.1, ph)], 0.014), hw, ext, 0);
+  }
+  K.mesh(P.casing, tube([polar(4.1, 1.22, DOWN + 0.2), polar(3.95, 1.2, DOWN + 0.45), polar(3.9, 1.18, DOWN + 0.6)], 0.014), hw, ext, 0);
   K.tag = 'igniter';
   K.mesh(P.casing, new THREE.CylinderGeometry(0.035, 0.035, 0.4, 10).applyMatrix4(radialAt(3.9, 1.0, DOWN + 0.6 + Math.PI / 2)), hw, ext);
   K.mesh(P.casing, new THREE.BoxGeometry(0.1, 0.1, 0.16).translate(...polar(3.9, 1.22, DOWN + 0.6).toArray()), hw, ext);

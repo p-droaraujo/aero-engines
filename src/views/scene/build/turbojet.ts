@@ -173,9 +173,11 @@ export function buildTurbojet(n: number, ab = false): BuiltEngine {
   const gbL = Math.min(2.2, x.c1 - x.c0);
   K.mesh(P.casing, new THREE.BoxGeometry(gbL, 0.26, 0.5).translate(x.c0 + gbL / 2 + 0.1, -1.28, 0), caseMat, gb);
   K.mesh(P.casing, new THREE.CylinderGeometry(0.08, 0.08, 0.2, 16).translate(x.c0 + 0.5, -1.08, 0), caseMat, gb);   // tower shaft housing
-  for (const [px, pr, pl] of [[0.35, 0.14, 0.18], [0.85, 0.11, 0.3], [1.35, 0.13, 0.22], [1.8, 0.09, 0.16]] as [number, number, number][]) {
+  // pads: starter, fuel pump, oil pump, generator
+  for (const [px, pr, pl, tag] of [[0.35, 0.14, 0.3, 'starter'], [0.85, 0.11, 0.3, 'gearbox'], [1.35, 0.13, 0.32, 'generator'], [1.8, 0.09, 0.16, 'gearbox']] as [number, number, number, string][]) {
     if (px > gbL) continue;
-    K.mesh(P.casing, new THREE.CylinderGeometry(pr, pr, pl, 20).rotateX(Math.PI / 2).translate(x.c0 + 0.1 + px, -1.28, 0.25 + pl / 2), hw, gb);   // pads: starter, fuel pump, oil pump, generator
+    K.tag = tag;
+    K.mesh(P.casing, new THREE.CylinderGeometry(pr, pr, pl, 20).rotateX(Math.PI / 2).translate(x.c0 + 0.1 + px, -1.28, 0.25 + pl / 2), hw, gb);
   }
   K.tag = 'manifold';
   K.mesh(P.casing, new THREE.TorusGeometry(1.2, 0.03, 8, 96).rotateY(Math.PI / 2).translate(a - 0.32, 0, 0), hw, ext, 0);     // fuel manifold
@@ -187,8 +189,24 @@ export function buildTurbojet(n: number, ab = false): BuiltEngine {
     [polar(x.c0 + 1.2, 1.42, DOWN), polar(x.d1, 1.16, DOWN + 0.1), polar(x.b1, 1.06, DOWN + 0.15), polar(x.t1 + 0.32, 1.1, DOWN + 0.2)],   // EGT harness
     [polar(x.c0 + 0.8, 1.42, DOWN - 0.05), polar(x.c1, 1.12, DOWN - 0.1), polar(a - 0.32, 1.22, DOWN - 0.15)],                            // fuel line → manifold
   ];
-  K.tag = null;
-  for (const pts of harness) K.mesh(P.casing, tube(pts, 0.022), hw, ext, 0);
+  harness.forEach((pts, i) => { K.tag = i === harness.length - 1 ? 'fueltube' : 'harness'; K.mesh(P.casing, tube(pts, 0.022), hw, ext, 0); });
+  /** a pipe bent around the axis at radius r over the visible 270° (polar angles 0 … 3π/2) */
+  const ring = (xx: number, r: number, rad: number, from = 0, to = Math.PI * 1.5) =>
+    tube(Array.from({ length: 40 }, (_, i) => polar(xx, r, from + ((to - from) * i) / 39)), rad);
+  K.tag = 'oiltank';   // oil tank on the lower side of the compressor case
+  K.mesh(P.casing, new THREE.CapsuleGeometry(0.12, 0.42, 6, 16).rotateZ(Math.PI / 2).translate(...polar(x.c0 + 0.55, 1.24, 0.55).toArray()), caseMat, ext);
+  K.tag = 'bleed';   // anti-ice: hot compressor air piped forward to the inlet, through a valve
+  K.mesh(P.casing, tube([polar(x.c1 - 0.15, 1.0, 0.15), polar(x.c1 - 0.6, 1.16, 0.18), polar(x.c0 + 0.2, 1.18, 0.22), polar(0.35, 1.16, 0.25)], 0.045), caseMat, ext);
+  K.mesh(P.casing, new THREE.CylinderGeometry(0.065, 0.065, 0.11, 16).applyMatrix4(radialAt(x.c1 - 0.6, 1.17, 0.18 + DOWN)), hw, ext);
+  K.tag = 'harness';   // bundles along the flanges and the casing, with connectors
+  for (const xh of [x.c0 + 0.05, x.b1 - 0.05]) K.mesh(P.casing, ring(xh, 1.16, 0.014, 0.05, Math.PI * 1.45), hw, ext, 0);
+  for (let i = 0; i < 4; i++) {
+    const ph = 0.35 + i * 0.25;
+    K.tag = i % 2 ? 'fueltube' : 'harness';
+    K.mesh(P.casing, tube([polar(x.c0 + 0.1, 1.12, ph), polar(x.c1 - 0.3, 1.14, ph + 0.03), polar(x.d1 + 0.2, 1.12, ph - 0.02), polar(x.b1 - 0.1, 1.1, ph + 0.04)], 0.015), hw, ext, 0);
+    K.tag = 'harness';
+    K.mesh(P.casing, new THREE.BoxGeometry(0.07, 0.05, 0.07).translate(...polar(x.c0 + 0.5 + 0.35 * i, 1.16, ph + 0.02).toArray()), hw, ext);
+  }
   K.tag = 'igniter';
   for (const ph of IGN) {
     K.mesh(P.casing, new THREE.CylinderGeometry(0.035, 0.035, 0.42, 10).applyMatrix4(radialAt(a + 0.3, 1.05, ph + Math.PI / 2)), hw, ext);   // igniter plug
