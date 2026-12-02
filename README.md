@@ -19,7 +19,7 @@ It is made for:
 
 ## What it does
 
-- **Engines:** ramjet, turbojet (with an afterburner you can add) and turbofan (separate exhausts, or add a mixer and an afterburner: the fan resizes with the bypass ratio); ideal cycle (Mattingly, ch. 5), ISA atmosphere from 0 to 20 km.
+- **Engines:** ramjet, turbojet (with an afterburner you can add), turbofan (separate exhausts, or add a mixer and an afterburner: the fan resizes with the bypass ratio) and turboprop; ideal cycle (Mattingly, ch. 5), ISA atmosphere from 0 to 20 km.
 - **Options, not tabs:** an engine's variants are switches on its own page, so the same model, cycle and charts change in place.
 - **Anatomy:** a procedural 3D model of each engine (cutaway, exploded view, real part names), every term defined where it appears.
 - **Cycle:** stations, ram compression, heat addition, turbine work and the Brayton cycle on a live T–s diagram.
@@ -33,7 +33,7 @@ It is made for:
 
 ## Roadmap
 
-Turboprop; real cycles with component efficiencies and pressure losses; comparing two design points; absolute thrust; rocket engines.
+Real cycles with component efficiencies and pressure losses; comparing two design points; absolute thrust; rocket engines.
 
 ## Run it locally
 

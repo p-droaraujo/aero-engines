@@ -6,8 +6,8 @@ import type { Cycle, CycleResult, Reason, Station } from '../physics';
  */
 export type Rich = string;
 
-export type EngineId = 'ramjet' | 'turbojet' | 'turbofan';
-export type InputKey = 'M0' | 'pic' | 'pif' | 'alpha' | 'Tt4' | 'h' | 'ab' | 'Tt7' | 'mix';
+export type EngineId = 'ramjet' | 'turbojet' | 'turbofan' | 'turboprop';
+export type InputKey = 'M0' | 'pic' | 'pif' | 'alpha' | 'Tt4' | 'h' | 'ab' | 'Tt7' | 'mix' | 'tt' | 'etaProp';
 /** Control values. h is the altitude in km; ab is an option switch, 0 off or 1 on. */
 export type Inputs = Partial<Record<InputKey, number>> & { M0: number; Tt4: number; h: number };
 

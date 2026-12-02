@@ -44,10 +44,10 @@ export const en = {
   vs: 'vs',
   against: 'against',
   noCycle: 'no cycle',
-  axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', Tt7: 'Tt7', ab: 'AB', pif: 'πf', alpha: 'α', mix: 'MIX', h: 'h' } as Record<string, string>,
+  axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', Tt7: 'Tt7', ab: 'AB', pif: 'πf', alpha: 'α', mix: 'MIX', tt: 'τt', etaProp: 'ηprop', h: 'h' } as Record<string, string>,
   theory: { title: 'Theory', lede: 'Ideal cycle analysis of jet engines.', sections: 'Sections', symbols: 'Symbols', sources: 'Sources' },
   error: { title: 'Something went wrong.', reload: 'Reload' },
-  rows: { stages: 'Stages', stagesOnShaft: 'Stages on the shaft', peakM0: 'Peak at M0', peakPic: 'Peak at πc', offOn: 'off → on', peakPif: 'Peak at πf', bestAlpha: 'Lowest S at α', bypassShare: 'Thrust from the bypass' },
+  rows: { stages: 'Stages', stagesOnShaft: 'Stages on the shaft', peakM0: 'Peak at M0', peakPic: 'Peak at πc', offOn: 'off → on', peakPif: 'Peak at πf', bestAlpha: 'Lowest S at α', bypassShare: 'Thrust from the bypass', propShare: 'Thrust from the propeller', shaftPower: 'Shaft power', peakTt: 'Peak at τt' },
   notes: {
     noCompression: 'No compression · the compressor idles',
     stages: (n: number, nt: number) => `${n} compressor stage${n > 1 ? 's' : ''} · ${nt} turbine`,

@@ -102,5 +102,6 @@ export function finish(c: Core): CycleResult {
     V0,
     V9,
     fan,
+    prop: null,
   };
 }

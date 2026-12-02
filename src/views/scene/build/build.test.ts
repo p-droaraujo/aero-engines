@@ -7,11 +7,13 @@ import { explodeOffsets } from './explode';
 import { buildRamjet } from './ramjet';
 import { buildTurbojet } from './turbojet';
 import { buildTurbofan } from './turbofan';
+import { buildTurboprop } from './turboprop';
 
 const models = { ramjet: buildRamjet(), turbojet: buildTurbojet(drawnStages(10)), afterburning: buildTurbojet(drawnStages(10), true), turbofan: buildTurbofan(drawnStages(24 / 1.8)),
   mixed: buildTurbofan(drawnStages(24 / 3.5), { alpha: 1.5, mix: true, ab: false }),
   fighter: buildTurbofan(drawnStages(20 / 4), { alpha: 0.5, mix: true, ab: true }),
-  airliner: buildTurbofan(drawnStages(40 / 1.5), { alpha: 12, mix: false, ab: false }) };
+  airliner: buildTurbofan(drawnStages(40 / 1.5), { alpha: 12, mix: false, ab: false }),
+  turboprop: buildTurboprop(drawnStages(15)) };
 type ModelId = keyof typeof models;
 
 describe('3D models', () => {
@@ -35,12 +37,13 @@ describe('3D models', () => {
     const built = new Set([...Object.keys(models.turbojet.parts), ...Object.keys(models.afterburning.parts)]);
     expect(Object.keys(ENGINES.turbojet.parts).filter((p) => !built.has(p))).toEqual([]);
     expect(Object.keys(ENGINES.ramjet.parts).sort()).toEqual(Object.keys(models.ramjet.parts).sort());
+    expect(Object.keys(ENGINES.turboprop.parts).sort()).toEqual(Object.keys(models.turboprop.parts).sort());
     const tf = new Set([...Object.keys(models.turbofan.parts), ...Object.keys(models.fighter.parts)]);
     expect(Object.keys(ENGINES.turbofan.parts).filter((p) => !tf.has(p))).toEqual([]);
   });
 
   it.each([1, 1.5, 4, 10, 25, 40])('turbojet and turbofan build for a core πc = %d', (pic) => {
-    for (const m of [buildTurbojet(drawnStages(pic)), buildTurbojet(drawnStages(pic), true), buildTurbofan(drawnStages(pic)), buildTurbofan(drawnStages(pic), { alpha: 0.25, mix: true, ab: true }), buildTurbofan(drawnStages(pic), { alpha: 12, mix: true, ab: false })]) {
+    for (const m of [buildTurbojet(drawnStages(pic)), buildTurbojet(drawnStages(pic), true), buildTurbofan(drawnStages(pic)), buildTurbofan(drawnStages(pic), { alpha: 0.25, mix: true, ab: true }), buildTurbofan(drawnStages(pic), { alpha: 12, mix: true, ab: false }), buildTurboprop(drawnStages(pic))]) {
       for (const p of Object.values(m.parts)) expect(p.box.isEmpty(), `${m.id} ${p.id}`).toBe(false);
     }
   });
@@ -54,17 +57,17 @@ describe('3D models', () => {
     });
   };
 
-  it.each(['ramjet', 'turbojet', 'afterburning', 'turbofan', 'mixed', 'fighter', 'airliner'] as const)('%s: from e = 0.35 on, exploded modules never overlap along the axis', (id) =>
+  it.each(['ramjet', 'turbojet', 'afterburning', 'turbofan', 'mixed', 'fighter', 'airliner', 'turboprop'] as const)('%s: from e = 0.35 on, exploded modules never overlap along the axis', (id) =>
     fc.assert(fc.property(fc.double({ min: 0.35, max: 1, noNaN: true }), (e) => overlaps(id, e).every((d) => d <= 1e-9)), { numRuns: 500 }));
 
-  it.each(['ramjet', 'turbojet', 'afterburning', 'turbofan', 'mixed', 'fighter', 'airliner'] as const)('%s: before that, the overlap only shrinks as e grows', (id) =>
+  it.each(['ramjet', 'turbojet', 'afterburning', 'turbofan', 'mixed', 'fighter', 'airliner', 'turboprop'] as const)('%s: before that, the overlap only shrinks as e grows', (id) =>
     fc.assert(fc.property(fc.double({ min: 0, max: 0.35, noNaN: true }), fc.double({ min: 0, max: 0.35, noNaN: true }), (a, b) => {
       const [lo, hi] = a < b ? [a, b] : [b, a];
       const A = overlaps(id, lo), B = overlaps(id, hi);
       return B.every((d, i) => d <= A[i]! + 1e-9);
     }), { numRuns: 500 }));
 
-  it.each(['turbojet', 'afterburning', 'turbofan', 'mixed', 'fighter', 'airliner'] as const)('%s: casing and shaft clear the core once exploded', (id) => {
+  it.each(['turbojet', 'afterburning', 'turbofan', 'mixed', 'fighter', 'airliner', 'turboprop'] as const)('%s: casing and shaft clear the core once exploded', (id) => {
     const m = models[id], axis = m.axis, o = explodeOffsets(m.parts, axis, 0.35);
     const top = Math.max(...axis.map((id) => m.parts[id]!.box.max.y)), bot = Math.min(...axis.map((id) => m.parts[id]!.box.min.y));
     expect(m.parts.casing!.box.min.y + o.casing![1]).toBeGreaterThanOrEqual(top - 1e-9);

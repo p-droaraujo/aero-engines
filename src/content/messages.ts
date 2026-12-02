@@ -8,5 +8,7 @@ export const MESSAGES: Messages = {
   'no-thrust': 'No thrust: the jet is not faster than the flight (V9 ≤ V0).',
   'afterburner-cold': 'No cycle: Tt7 is not above the turbine exit temperature, so the afterburner has nothing to heat. Raise Tt7.',
   'mixer-pressure': 'No cycle: the bypass air cannot reach the pressure of the core gas, so the streams cannot mix. Raise πf or lower πc.',
+  'no-shaft-power': 'No power for the propeller: the turbine stops where the compressor alone is paid. Lower τt.',
+  'exhaust-pressure': 'No cycle: the turbines expand the gas below ambient pressure, so it cannot leave the nozzle. Raise τt.',
   'at-rest': 'No thrust: at rest and with no compressor, nothing compresses the air.',
 };
