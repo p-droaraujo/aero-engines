@@ -3,7 +3,7 @@ import type { CycleInputs, CycleResult, Reason, Station } from '../types';
 import { finish, ramRatio } from './common';
 
 /**
- * Ideal turbofan with separate exhausts (Mattingly Sec. 5-9).
+ * Ideal turbofan with separate exhausts (Mattingly, ch. 5).
  * The core compresses by πc (fan root included), the bypass air only by πf.
  * One turbine drives both: τt = 1 − (τr/τλ)·[(τc − 1) + α·(τf − 1)].
  * Core jet: (V9/a0)² = 2/(γ−1) · τλ/(τr·τc) · (τr·τc·τt − 1).
@@ -53,7 +53,7 @@ export function optimumAlpha(M0: number, tr: number, tl: number, tc: number, tf:
 }
 
 /**
- * Ideal mixed-flow turbofan, with an optional afterburner (Mattingly Sec. 5-10).
+ * Ideal mixed-flow turbofan, with an optional afterburner (Mattingly, ch. 5).
  * The streams can only mix at equal total pressure, pt16 = pt6, so the turbine must drop the core
  * pressure to the fan's: πt = πf/πc, τt = τf/τc. The turbine balance then fixes the bypass ratio:
  * α = [τλ·(1 − τf/τc) − τr·(τc − 1)] / [τr·(τf − 1)].

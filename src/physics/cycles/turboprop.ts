@@ -3,7 +3,7 @@ import type { CycleInputs, CycleResult, Reason, Station } from '../types';
 import { finish, ramRatio } from './common';
 
 /**
- * Ideal turboprop (Mattingly Sec. 5-11). The gas generator turbine drives the compressor,
+ * Ideal turboprop (Mattingly, ch. 5). The gas generator turbine drives the compressor,
  * τtH = 1 − (τr/τλ)(τc − 1); the power turbine takes the gas on to τt = τtH·τtL and turns the propeller.
  * Work coefficients, C = F·V0/(ṁ0·cp·T0):
  *   propeller  Cprop = ηprop·τλ·τtH·(1 − τtL)
@@ -48,6 +48,6 @@ export function turboprop({ M0, Tt4, T0, pic = 1, tt = 0.5, etaProp = 0.83 }: Cy
   };
 }
 
-/** τt that maximizes thrust: τt = 1/(τr·τc) + (γ − 1)·M0²/(2·τλ·ηprop²) (Mattingly Sec. 5-11). */
+/** τt that maximizes thrust: τt = 1/(τr·τc) + (γ − 1)·M0²/(2·τλ·ηprop²) (Mattingly, ch. 5). */
 export const optimumTt = (M0: number, tr: number, tl: number, tc: number, etaProp: number): number =>
   1 / (tr * tc) + ((GAMMA - 1) * M0 * M0) / (2 * tl * etaProp * etaProp);
