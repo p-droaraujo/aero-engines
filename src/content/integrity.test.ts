@@ -1,19 +1,25 @@
 /** Content integrity: the compiler checks shapes, these tests check meaning. */
 import { describe, expect, it } from 'vitest';
 import { isa, type Reason } from '../physics';
-import { ENGINES, ENGINE_ORDER, GLOSSARY, MESSAGES, THEORY, type Block, type Engine } from './index';
+import { ENGINES, ENGINE_ORDER, GLOSSARY, MESSAGES, THEORY, shown, type Block, type Engine, type Inputs } from './index';
 
 const TERM = /\[\[(\w+)(?::[^\]]+)?\]\]/g;
 const blockText = (b: Block): string[] => (typeof b === 'string' ? [b] : 'table' in b ? [...(b.head ?? []), ...b.table.flat()] : b.list);
 
+/** The defaults with every option switched on, so items that only some options show are checked too. */
+const allOn = (e: Engine): Inputs => ({ ...e.defaults, ...Object.fromEntries(e.controls.filter((c) => c.toggle).map((c) => [c.k, c.max])) });
+const run = (e: Engine, i: Inputs) => e.cycle({ ...i, T0: isa(i.h * 1000).T });
+
 function engineTexts(e: Engine): string[] {
   const out: string[] = [];
-  const r = e.cycle({ ...e.defaults, T0: isa(e.defaults.h * 1000).T });
   for (const c of e.controls) out.push(c.label);
   for (const p of Object.values(e.parts)) out.push(p.text);
-  for (const l of e.lenses) for (const it of l.items) {
-    if (it.body) out.push(it.body);
-    for (const [k, v] of it.kv?.(r, e.defaults) ?? []) out.push(k, v);
+  for (const i of [e.defaults, allOn(e)]) {
+    const r = run(e, i);
+    for (const l of e.lenses) for (const it of l.items) {
+      if (it.body) out.push(it.body);
+      for (const [k, v] of it.kv?.(r, i) ?? []) out.push(k, v);
+    }
   }
   return out;
 }
@@ -38,12 +44,18 @@ describe('content integrity', () => {
       expect(v! >= c.min && v! <= c.max, c.k).toBe(true);
       expect(Math.abs(Math.round((v! - c.min) / c.step) * c.step + c.min - v!) < 1e-9, c.k).toBe(true);
     }
-    expect(e.cycle({ ...e.defaults, T0: isa(e.defaults.h * 1000).T }).ok).toBe(true);
+    expect(run(e, e.defaults).ok).toBe(true);
+    expect(run(e, allOn(e)).ok).toBe(true);
+  });
+
+  it.each(ENGINE_ORDER)('%s: every lens opens on an item shown with options off and on', (id) => {
+    const e = ENGINES[id];
+    for (const i of [e.defaults, allOn(e)]) for (const l of e.lenses) expect(l.items.some((it) => shown(it, i)), l.id).toBe(true);
   });
 
   it.each(ENGINE_ORDER)('%s: items point at real parts, stations and controls', (id) => {
     const e = ENGINES[id];
-    const r = e.cycle({ ...e.defaults, T0: 216.65 });
+    const r = e.cycle({ ...allOn(e), T0: 216.65 });
     for (const l of e.lenses) {
       expect(new Set(l.items.map((i) => i.id)).size).toBe(l.items.length);
       for (const it of l.items) {
@@ -55,12 +67,11 @@ describe('content integrity', () => {
         if (it.scene.inset === 'sweep') expect(e.controls.map((c) => c.k)).toContain(it.scene.sweep);
       }
     }
-    for (const a of e.axis) expect(e.parts[a]).toBeDefined();
-    for (const p of Object.values(e.parts)) for (const s of p.stations ?? []) expect(r.stations).toContain(s);
+    for (const p of Object.values(e.parts)) for (const s of p.stations ?? []) expect(r.T[s], `station ${s}`).toBeDefined();
   });
 
   it('every physics reason has a message', () => {
-    const reasons: Reason[] = ['ram-too-hot', 'compressor-too-hot', 'turbine-work', 'at-rest', 'no-thrust'];
+    const reasons: Reason[] = ['ram-too-hot', 'compressor-too-hot', 'turbine-work', 'at-rest', 'no-thrust', 'afterburner-cold'];
     for (const k of reasons) expect(MESSAGES[k]).toBeTruthy();
   });
 

@@ -1,4 +1,4 @@
-import type { Engine, Inputs } from '../content';
+import { shown, type Engine, type Inputs } from '../content';
 import type { CycleResult } from '../physics';
 
 /**
@@ -9,7 +9,7 @@ import type { CycleResult } from '../physics';
 export function toCsv(e: Engine, i: Inputs, r: CycleResult): string {
   const rows: (string | number)[][] = [['quantity', 'value', 'unit']];
   rows.push(['engine', e.name, ''], ['model', 'ideal cycle (ISA atmosphere)', '']);
-  for (const c of e.controls) rows.push([c.k, i[c.k] ?? '', c.unit ?? '']);
+  for (const c of e.controls) if (shown(c, i)) rows.push([c.k, i[c.k] ?? '', c.unit ?? '']);
   rows.push(['T0', r.T0.toFixed(2), 'K']);
   for (const s of r.stations) rows.push([`Tt${s}`, (s === 0 ? r.T0 * r.tr : (r.T[s] ?? 0)).toFixed(1), 'K']);
   const v = (x: number, d: number) => (r.ok ? x.toFixed(d) : '');
@@ -24,5 +24,5 @@ export function toCsv(e: Engine, i: Inputs, r: CycleResult): string {
 }
 
 export function csvFileName(e: Engine, i: Inputs): string {
-  return `${e.id}-${e.controls.map((c) => `${c.k}${i[c.k]}`).join('_')}.csv`;
+  return `${e.id}-${e.controls.filter((c) => shown(c, i)).map((c) => `${c.k}${i[c.k]}`).join('_')}.csv`;
 }

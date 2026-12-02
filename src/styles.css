@@ -253,6 +253,14 @@ footer .actions .btn { min-height: 32px; }
 .madeby { align-items: center; }
 .madeby .x { width: 12px; height: 12px; fill: currentColor; }
 
+/* engine options (lab-bench switches): a labelled on/off pill */
+.ctl.opt label { align-items: center; }
+.opt-switch { min-width: 44px; height: 22px; padding: 0 8px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-3);
+  font: 500 11px/1 "IBM Plex Mono", monospace; letter-spacing: .5px; text-transform: uppercase; cursor: pointer;
+  transition: background 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
+.opt-switch[aria-checked="true"] { background: var(--signal); border-color: var(--signal); color: var(--on-ink); }
+.opt-switch:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
 /* ---------- narrow screens: columns stack so phones work. Last, so it wins. ---------- */
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; grid-template-rows: auto 62vh auto auto; height: auto; min-height: 0; }

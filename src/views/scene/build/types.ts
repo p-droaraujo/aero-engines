@@ -8,6 +8,8 @@ export interface BuiltEngine {
   /** root group, centered on x */
   engine: THREE.Group;
   parts: Record<string, Part>;
+  /** modules that line up along the axis when exploded, in flow order */
+  axis: string[];
   /** overall length */
   L: number;
   annulus: (x: number) => [number, number];

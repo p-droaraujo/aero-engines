@@ -7,8 +7,8 @@ import type { Cycle, CycleResult, Reason, Station } from '../physics';
 export type Rich = string;
 
 export type EngineId = 'ramjet' | 'turbojet';
-export type InputKey = 'M0' | 'pic' | 'Tt4' | 'h';
-/** Slider values. h is the altitude in km. */
+export type InputKey = 'M0' | 'pic' | 'Tt4' | 'h' | 'ab' | 'Tt7';
+/** Control values. h is the altitude in km; ab is an option switch, 0 off or 1 on. */
 export type Inputs = Partial<Record<InputKey, number>> & { M0: number; Tt4: number; h: number };
 
 export type LensId = 'anatomy' | 'cycle' | 'perf';
@@ -26,6 +26,10 @@ export interface Control {
   unit?: string;
   /** a short line under the slider, from the current inputs */
   note?: (i: Inputs) => string;
+  /** an on/off option of the engine (min 0, max 1) instead of a slider */
+  toggle?: true;
+  /** shown only when this holds, e.g. Tt7 only with the afterburner on */
+  when?: (i: Inputs) => boolean;
 }
 
 export interface Scene {
@@ -55,7 +59,12 @@ export interface Item {
   body?: Rich;
   kv?: (r: CycleResult, i: Inputs) => Row[];
   scene: Scene;
+  /** shown only when this holds, e.g. the afterburner items only with it on */
+  when?: (i: Inputs) => boolean;
 }
+
+/** Whether a control or an item applies to the current inputs. */
+export const shown = (x: { when?: (i: Inputs) => boolean }, i: Inputs): boolean => !x.when || x.when(i);
 
 export interface Lens {
   id: LensId;
@@ -78,10 +87,8 @@ export interface Engine {
   cycle: Cycle;
   controls: Control[];
   defaults: Inputs;
-  /** parts in physical order along the axis */
+  /** every part any configuration can show; the 3D model says which ones it built */
   parts: Record<string, PartInfo>;
-  /** modules that line up along the axis when exploded */
-  axis: string[];
   lenses: Lens[];
 }
 

@@ -19,7 +19,6 @@ export const ramjet: Engine = {
     nozzle: { name: 'Nozzle', short: 'Nozzle', stations: [4, 9], text: 'The [[cdnozzle:converging–diverging nozzle]] accelerates the hot gas past the speed of sound, to [[V9]].' },
     casing: { name: 'Casing', short: 'Casing', text: 'Holds the combustion pressure and carries the [[manifold:fuel manifold]], the [[igniter]] and the [[mount:mounts]].' },
   },
-  axis: ['inlet', 'burner', 'nozzle'],
   lenses: [
     { id: 'anatomy', name: 'Anatomy', items: [
       { id: 'overview', chip: 'Overview', title: 'Ramjet', body: 'The simplest jet engine, with no moving parts. Flight speed alone compresses the air, so it only works once it is already flying fast.', kv: (r) => [kV(r)], scene: {} },

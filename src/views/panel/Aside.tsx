@@ -1,4 +1,4 @@
-import { GLOSSARY } from '../../content';
+import { GLOSSARY, shown } from '../../content';
 import { engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
@@ -26,9 +26,10 @@ function Chips() {
   const item = useApp((s) => s.item);
   const picked = useApp((s) => s.picked);
   const goItem = useApp((s) => s.goItem);
+  const inputs = useApp(inputsOf);
   return (
     <nav className="items" aria-label={t.items}>
-      {lens.items.map((it, i) => (
+      {lens.items.map((it, i) => shown(it, inputs) && (
         <button key={it.id} aria-current={i === item && !picked} onClick={() => goItem(lensIdx, i)}>
           {it.chip ?? (it.part ? engine.parts[it.part]!.name : it.title)}
         </button>
@@ -40,8 +41,10 @@ function Chips() {
 function Card() {
   const engine = useApp(engineOf);
   const it = useApp(itemOf);
-  const n = useApp((s) => lensOf(s).items.length);
   const idx = useApp((s) => s.item);
+  // the first and last items the current options show
+  const first = useApp((s) => lensOf(s).items.findIndex((x) => shown(x, inputsOf(s))));
+  const last = useApp((s) => lensOf(s).items.findLastIndex((x) => shown(x, inputsOf(s))));
   const picked = useApp((s) => s.picked);
   const pickedTag = useApp((s) => s.pickedTag);
   const results = useApp((s) => s.results);
@@ -55,8 +58,8 @@ function Card() {
   return (
     <div className="card" aria-live="polite">
       <div className="cardnav">
-        <button className="ib" aria-label={t.previous} disabled={idx === 0} onClick={() => step(-1)}>←</button>
-        <button className="ib" aria-label={t.next} disabled={idx === n - 1} onClick={() => step(1)}>→</button>
+        <button className="ib" aria-label={t.previous} disabled={idx <= first} onClick={() => step(-1)}>←</button>
+        <button className="ib" aria-label={t.next} disabled={idx >= last} onClick={() => step(1)}>→</button>
       </div>
       <h3>{title}</h3>
       {body && <p><Rich text={body} /></p>}
@@ -83,7 +86,20 @@ function Controls() {
     <div className="group">
       <div className="h">{t.parameters}</div>
       {engine.controls.map((c) => {
+        if (!shown(c, inputs)) return null;
         const v = inputs[c.k] ?? c.min;
+        if (c.toggle) {
+          return (
+            <div className="ctl opt" key={c.k}>
+              <label htmlFor={`in-${c.k}`}>
+                <span><Rich text={c.label} /></span>
+                <button id={`in-${c.k}`} role="switch" className="opt-switch" aria-checked={v === 1} onClick={() => setInput(c.k, v === 1 ? 0 : 1)}>
+                  <span>{v === 1 ? t.on : t.off}</span>
+                </button>
+              </label>
+            </div>
+          );
+        }
         return (
           <div className="ctl" key={c.k}>
             <label htmlFor={`in-${c.k}`}>

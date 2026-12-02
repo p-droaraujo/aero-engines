@@ -11,7 +11,7 @@ const DICTS: Record<Lang, Strings> = { en, pt };
 
 /**
  * The live UI strings. One object, swapped in place when the language changes, so modules can
- * import `t` once; the Shell re-renders the tree after a change. English is the default (F8.1).
+ * import `t` once; the Shell re-renders the tree after a change. English is the default.
  */
 export const t: Strings = { ...en };
 

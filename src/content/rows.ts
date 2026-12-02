@@ -1,4 +1,4 @@
-import { CP, optimumPic, optimumRamjetMach, type CycleResult, type Station } from '../physics';
+import { CP, optimumPic, optimumPicAB, optimumRamjetMach, type CycleResult, type Station } from '../physics';
 import { fmt, NB } from '../lib/format';
 import { t } from '../i18n';
 import type { Control, Row, Scene } from './types';
@@ -6,6 +6,7 @@ import type { Control, Row, Scene } from './types';
 /** Shared key–value rows. Values read '—' when there is no valid cycle. */
 const dash = (r: CycleResult, v: () => string) => (r.ok ? v() : '—');
 const Tlabel = (s: Station) => (s === 0 ? 'T0' : `Tt${s}`);
+const both = (a: CycleResult, b: CycleResult, v: (r: CycleResult) => string) => `${a.ok ? v(a) : '—'} → ${b.ok ? v(b) : '—'}`;
 
 export const kT = (r: CycleResult, a: Station, b: Station): Row => [
   `[[stations:${Tlabel(a)} → Tt${b}]]`,
@@ -18,10 +19,17 @@ export const kf = (r: CycleResult): Row => ['[[f]]', dash(r, () => fmt(r.f, 4))]
 export const kEtaT = (r: CycleResult): Row => ['[[etaT:ηT]]', dash(r, () => `${fmt(r.etaT * 100, 1)}${NB}%`)];
 export const kEtaP = (r: CycleResult): Row => ['[[etaP:ηP]]', dash(r, () => `${fmt(r.etaP * 100, 1)}${NB}%`)];
 export const kOptM0 = (r: CycleResult): Row => [t.rows.peakM0, fmt(optimumRamjetMach(r.tl), 2)];
-export const kOptPic = (r: CycleResult): Row => [t.rows.peakPic, fmt(optimumPic(r.tr, r.tl), 1)];
+export const kOptPic = (r: CycleResult): Row => [t.rows.peakPic, fmt(r.tlAB === null ? optimumPic(r.tr, r.tl) : optimumPicAB(r.tr, r.tl), 1)];
 /** Total temperature at a station; station 0 shows Tt0 = τr·T0. */
 export const kTt = (r: CycleResult, s: Station): Row => [`Tt${s}`, `${fmt(s === 0 ? r.T0 * r.tr : (r.T[s] ?? 0))}${NB}K`];
 export const kHeat = (r: CycleResult, from: Station): Row => ['q', dash(r, () => `${fmt((CP * ((r.T[4] ?? 0) - (r.T[from] ?? 0))) / 1000)}${NB}kJ/kg`)];
+
+/** The same quantity with the afterburner off → on. */
+export const kOffOn = (off: CycleResult, on: CycleResult): Row[] => [
+  [`[[F:F/ṁ0]] ${t.rows.offOn}`, `${both(off, on, (r) => fmt(r.F))}${NB}N·s/kg`],
+  [`[[S]] ${t.rows.offOn}`, `${both(off, on, (r) => fmt(r.S, 1))}${NB}mg/(N·s)`],
+  [`[[etaT:ηT]] ${t.rows.offOn}`, `${both(off, on, (r) => fmt(r.etaT * 100, 1))}${NB}%`],
+];
 
 /** A part view: center the part, explode the core a little, hide the casing. */
 export const core = (focus: string): Scene => ({ focus, explode: 0.55, hide: ['casing'] });

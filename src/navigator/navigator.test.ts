@@ -1,23 +1,23 @@
 /** Navigator invariants: URL round trip, robust parsing, results = cycle(inputs). */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { ENGINES, ENGINE_ORDER, type EngineId, type Inputs } from '../content';
+import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Inputs } from '../content';
 import { format, parse, type Route } from './route';
 import { compute, inputsOf, useApp } from './store';
 import { toCsv } from './csv';
 
-/** any state the UI can reach: an engine, a lens, an item, every slider on one of its steps */
+/**
+ * any state the UI can reach: an engine, a lens, every control on one of its steps, and an item the
+ * options show; controls an option hides are not in the URL, so they are left out
+ */
 const reachable: fc.Arbitrary<Route> = fc.constantFrom(...ENGINE_ORDER).chain((engine: EngineId) => {
   const e = ENGINES[engine];
-  return fc.integer({ min: 0, max: e.lenses.length - 1 }).chain((lens) =>
-    fc.record({
-      mode: fc.constant('engine' as const),
-      engine: fc.constant(engine),
-      lens: fc.constant(lens),
-      item: fc.integer({ min: 0, max: e.lenses[lens]!.items.length - 1 }),
-      inputs: fc.record(Object.fromEntries(e.controls.map((c) => [c.k, fc.integer({ min: 0, max: Math.round((c.max - c.min) / c.step) }).map((n) => +(c.min + n * c.step).toFixed(6))]))) as fc.Arbitrary<Partial<Inputs>>,
-    }),
-  );
+  const values = fc.record(Object.fromEntries(e.controls.map((c) => [c.k, fc.integer({ min: 0, max: Math.round((c.max - c.min) / c.step) }).map((n) => +(c.min + n * c.step).toFixed(6))]))) as fc.Arbitrary<Inputs>;
+  return fc.tuple(fc.integer({ min: 0, max: e.lenses.length - 1 }), values).chain(([lens, all]) => {
+    const inputs = Object.fromEntries(e.controls.filter((c) => shown(c, all)).map((c) => [c.k, all[c.k]])) as Partial<Inputs>;
+    const items = e.lenses[lens]!.items.flatMap((it, i) => (shown(it, all) ? [i] : []));
+    return fc.constantFrom(...items).map((item) => ({ mode: 'engine' as const, engine, lens, item, inputs }));
+  });
 });
 
 describe('route', () => {
@@ -60,12 +60,19 @@ describe('store', () => {
       fc.constantFrom(1, -1).map((d) => () => useApp.getState().step(d as 1 | -1)),
       fc.constant(() => useApp.getState().pickStation(4)),
       fc.constant(() => useApp.getState().pickPart('burner', null)),
+      fc.constant(() => useApp.getState().pickPart('ab', null)),
+      fc.constantFrom(0, 1).map((v) => () => {
+        const s = useApp.getState();
+        if (ENGINES[s.engine].controls.some((c) => c.k === 'ab')) s.setInput('ab', v);
+      }),
     );
     fc.assert(fc.property(fc.array(action, { maxLength: 30 }), (acts) => {
       for (const a of acts) a();
       const s = useApp.getState();
       expect(s.results).toEqual(compute(ENGINES[s.engine], inputsOf(s)));
-      expect(ENGINES[s.engine].lenses[s.lens]?.items[s.item]).toBeDefined();
+      const it = ENGINES[s.engine].lenses[s.lens]?.items[s.item];
+      expect(it).toBeDefined();
+      expect(shown(it!, inputsOf(s)), it!.id).toBe(true);
     }), { numRuns: 500 });
   });
 
@@ -74,7 +81,21 @@ describe('store', () => {
     s.applyRoute(parse('#/turbojet/anatomy/exploded'));
     expect(useApp.getState().view.explode).toBe(1);
     useApp.getState().pickPart('shaft', 'bearing');
-    expect(useApp.getState()).toMatchObject({ item: 6, pickedTag: 'bearing' });
+    const shaft = ENGINES.turbojet.lenses[0]!.items.findIndex((it) => it.id === 'shaft');
+    expect(useApp.getState()).toMatchObject({ item: shaft, pickedTag: 'bearing' });
+  });
+
+  it('switching the afterburner off leaves its items for the first item of the lens', () => {
+    useApp.getState().applyRoute(parse('#/turbojet/cycle/reheat?ab=1'));
+    expect(useApp.getState().item).toBe(ENGINES.turbojet.lenses[1]!.items.findIndex((it) => it.id === 'reheat'));
+    useApp.getState().setInput('ab', 0);
+    expect(useApp.getState().item).toBe(0);
+    expect(useApp.getState().results.stations).not.toContain(7);
+  });
+
+  it('a link to an afterburner item with it off opens the first item instead', () => {
+    useApp.getState().applyRoute(parse('#/turbojet/perf/tt7?ab=0'));
+    expect(useApp.getState().item).toBe(0);
   });
 });
 

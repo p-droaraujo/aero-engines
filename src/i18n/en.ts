@@ -34,7 +34,7 @@ export const en = {
   csv: 'CSV',
   ts: { title: 'T–s diagram', units: 'T [K] · s − s0 [J/(kg·K)]', aria: 'Temperature–entropy diagram of the current cycle' },
   station: 'Station',
-  stationNames: { 0: 'free stream', 2: 'inlet exit', 3: 'compressor exit', 4: 'combustor exit', 5: 'turbine exit', 9: 'nozzle exit' } as Record<number, string>,
+  stationNames: { 0: 'free stream', 2: 'inlet exit', 3: 'compressor exit', 4: 'combustor exit', 5: 'turbine exit', 7: 'afterburner exit', 9: 'nozzle exit' } as Record<number, string>,
   charts: {
     F: { t: 'Specific thrust F/ṁ0', u: 'N·s/kg' },
     S: { t: 'Fuel consumption S', u: 'mg/(N·s)' },
@@ -44,14 +44,16 @@ export const en = {
   vs: 'vs',
   against: 'against',
   noCycle: 'no cycle',
-  axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', h: 'h' } as Record<string, string>,
+  axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', Tt7: 'Tt7', ab: 'AB', h: 'h' } as Record<string, string>,
   theory: { title: 'Theory', lede: 'Ideal cycle analysis of jet engines.', sections: 'Sections', symbols: 'Symbols', sources: 'Sources' },
   error: { title: 'Something went wrong.', reload: 'Reload' },
-  rows: { stages: 'Stages', stagesOnShaft: 'Stages on the shaft', peakM0: 'Peak at M0', peakPic: 'Peak at πc' },
+  rows: { stages: 'Stages', stagesOnShaft: 'Stages on the shaft', peakM0: 'Peak at M0', peakPic: 'Peak at πc', offOn: 'off → on' },
   notes: {
     noCompression: 'No compression · the compressor idles',
     stages: (n: number, nt: number) => `${n} compressor stage${n > 1 ? 's' : ''} · ${nt} turbine`,
   },
+  on: 'On',
+  off: 'Off',
   language: { title: 'Language', names: { en: 'English', pt: 'Portuguese' } as Record<string, string> },
 };
 

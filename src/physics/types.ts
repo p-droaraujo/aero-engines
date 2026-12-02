@@ -1,5 +1,5 @@
 /** Station numbers, the same in every textbook (Mattingly Sec. 5-2). */
-export type Station = 0 | 2 | 3 | 4 | 5 | 9;
+export type Station = 0 | 2 | 3 | 4 | 5 | 7 | 9;
 
 /**
  * Why a design has no cycle or no thrust. A code, never a sentence: the text lives in Content.
@@ -8,8 +8,9 @@ export type Station = 0 | 2 | 3 | 4 | 5 | 9;
  * - turbine-work: the turbine cannot drive the compressor.
  * - at-rest: no flight speed and no compressor, so nothing compresses the air.
  * - no-thrust: the jet is not faster than the flight.
+ * - afterburner-cold: Tt7 is not above the turbine exit, so the afterburner has nothing to heat.
  */
-export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust';
+export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust' | 'afterburner-cold';
 
 export type Status = 'ok' | 'no-cycle' | 'no-thrust';
 
@@ -23,6 +24,8 @@ export interface CycleInputs {
   T0: number;
   /** compressor pressure ratio */
   pic?: number;
+  /** afterburner exit total temperature, K; undefined when the afterburner is off */
+  Tt7?: number;
 }
 
 /** One result shape for every engine, so views draw any engine without knowing which one it is. */
@@ -32,18 +35,18 @@ export interface CycleResult {
   why: Reason | null;
   /** stations this engine uses, in flow order */
   stations: Station[];
-  /** temperature per station, K: static at 0, total elsewhere */
+  /** temperature per station, K: static at 0, total elsewhere; may hold stations the cycle skips (dry Tt7 = Tt5) */
   T: Partial<Record<Station, number>>;
   /** T–s points: [station, s − s0 in J/(kg·K), T in K]; static temperature at 0 and 9 */
   ts: [Station, number, number][];
-  /** station where heat addition starts (2 for the ramjet, 3 for the turbojet) */
-  heatFrom: Station;
   T0: number;
   a0: number;
   /** ram temperature ratio τr = Tt0/T0 */
   tr: number;
   /** τλ = Tt4/T0 */
   tl: number;
+  /** τλAB = Tt7/T0, or null without an afterburner */
+  tlAB: number | null;
   /** compressor temperature ratio τc (1 without a compressor) */
   tc: number;
   /** turbine temperature ratio τt (1 without a turbine) */

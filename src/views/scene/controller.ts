@@ -30,8 +30,8 @@ const interp = (tbl: [number, number][], x: number): number => {
   return tbl[tbl.length - 1]![1];
 };
 
-const build = (id: EngineId, s: AppState): BuiltEngine => (id === 'turbojet' ? buildTurbojet(drawnStages(inputsOf(s).pic ?? 1)) : buildRamjet());
-const shapeKey = (s: AppState) => `${s.engine}:${s.engine === 'turbojet' ? drawnStages(inputsOf(s).pic ?? 1) : ''}`;
+const build = (id: EngineId, s: AppState): BuiltEngine => (id === 'turbojet' ? buildTurbojet(drawnStages(inputsOf(s).pic ?? 1), inputsOf(s).ab === 1) : buildRamjet());
+const shapeKey = (s: AppState) => `${s.engine}:${s.engine === 'turbojet' ? `${drawnStages(inputsOf(s).pic ?? 1)}:${inputsOf(s).ab ?? 0}` : ''}`;
 
 interface Label { el: HTMLDivElement; v: HTMLSpanElement; line: SVGPathElement; dot: SVGCircleElement }
 
@@ -194,7 +194,7 @@ export class SceneController {
   }
 
   private offsets(e: number) {
-    return explodeOffsets(this.E.parts, this.C.axis, e);
+    return explodeOffsets(this.E.parts, this.E.axis, e);
   }
 
   private shown(id: string, s: AppState) {
@@ -219,7 +219,7 @@ export class SceneController {
     const o = this.offsets(target), sc = itemOf(s).scene;
     const id = target > 0 || s.picked ? (s.picked ?? sc.focus ?? null) : null;
     const visible = Object.keys(this.E.parts).filter((p) => this.shown(p, s));
-    const AX = this.C.axis, i = id ? AX.indexOf(id) : -1;
+    const AX = this.E.axis, i = id ? AX.indexOf(id) : -1;
     const f = this.fit(id ? (i < 0 ? visible : AX.slice(Math.max(0, i - 1), i + 2)) : visible, o);
     // module items center on the module; shaft and casing frame the whole set
     if (id && i >= 0) {

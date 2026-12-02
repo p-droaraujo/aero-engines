@@ -98,6 +98,34 @@ await set('in-M0', 0); await set('in-pic', 1);
 await page.waitForTimeout(200);
 check((await page.locator('.status').textContent()).includes('at rest'), 'at rest with πc = 1: the status explains it');
 
+// afterburner: an option on the turbojet page, not a new tab
+await page.goto(`${BASE}/#/turbojet/cycle/compression?M0=2&pic=10&Tt4=1670&h=11`);
+await page.waitForTimeout(800);
+const chipNames = () => page.locator('nav.items button').allTextContents();
+check(!(await chipNames()).includes('Afterburning') && (await page.locator('#in-Tt7').count()) === 0, 'afterburner off: no afterburner item, no Tt7 slider');
+await page.locator('.opt-switch').click();
+await page.waitForTimeout(400);
+check((await hash()).includes('ab=1') && (await hash()).includes('Tt7=2200') && (await chipNames()).includes('Afterburning'), 'switching it on adds the Tt7 slider, its items and its URL fields');
+check((await page.locator('.inset circle[data-st="7"]').count()) === 1, 'the T–s gains station 7');
+await page.locator('.inset circle[data-st="7"]').click();
+await page.waitForTimeout(300);
+check((await title()) === 'Afterburning', 'clicking station 7 opens Afterburning');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/afterburning.png` });
+await set('in-Tt4', 2000); await set('in-Tt7', 1400);
+await page.waitForTimeout(200);
+check((await page.locator('.status').textContent()).includes('nothing to heat'), 'Tt7 below the turbine exit: the status explains it');
+await set('in-Tt4', 1670); await set('in-Tt7', 2200);
+await page.locator('.opt-switch').click();
+await page.waitForTimeout(400);
+check((await title()) === 'Compression' && !(await hash()).includes('Tt7') && (await hash()).includes('ab=0'), 'switching it off on its item returns to the first item and drops Tt7 from the URL');
+await page.goto(`${BASE}/#/turbojet/anatomy/exploded?ab=1`);
+await page.waitForTimeout(1200);
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/afterburner-exploded.png` });
+await page.goto(`${BASE}/#/turbojet/anatomy/ab?ab=1`);
+await page.waitForTimeout(1200);
+check((await title()) === 'Afterburner', 'the afterburner part has its anatomy item');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/afterburner-part.png` });
+
 // glossary hover lights the tooltip
 await page.goto(`${BASE}/#/turbojet/anatomy/comp`);
 await page.waitForTimeout(800);

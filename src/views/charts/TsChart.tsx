@@ -12,19 +12,25 @@ import { Axes, PADL, PADR, plotH, useChartBox } from './axes';
  */
 export function TsChart() {
   const box = useChartBox(), W = box.w, H = plotH(170, box);
-  const sx = (s: number) => PADL + (s / 2000) * (W - PADL - PADR);
-  const sy = (T: number) => H - (T / 2200) * (H - 6);
+  const sx = (s: number) => PADL + (s / 2400) * (W - PADL - PADR);
+  const sy = (T: number) => H - (T / 2600) * (H - 6);
   const r = useApp((s) => s.results);
   const lit: Station[] = useApp((s) => itemOf(s).scene.lit) ?? [];
   const pickStation = useApp((s) => s.pickStation);
-  const drawn = r.why !== 'compressor-too-hot' && r.why !== 'ram-too-hot' && r.why !== 'at-rest';
+  const drawn = r.why !== 'compressor-too-hot' && r.why !== 'ram-too-hot' && r.why !== 'at-rest' && r.why !== 'afterburner-cold';
   let d = '';
   if (drawn) {
-    const s4 = r.ts.find((p) => p[0] === 4)![1], Th = r.T[r.heatFrom]!, T9 = r.ts.at(-1)![2];
-    const p: string[] = [`M${sx(0)} ${sy(r.T0)} L${sx(0)} ${sy(Th)}`];
-    for (let i = 0; i <= 24; i++) { const s = (s4 * i) / 24; p.push(`L${sx(s)} ${sy(Th * Math.exp(s / CP))}`); }
-    p.push(`L${sx(s4)} ${sy(T9)}`);
-    for (let i = 24; i >= 0; i--) { const s = (s4 * i) / 24; p.push(`L${sx(s)} ${sy(r.T0 * Math.exp(s / CP))}`); }
+    // walk the stations: equal entropy is a vertical (isentropic) step, rising entropy is a heating at
+    // constant pressure, T = Ta·e^((s − sa)/cp); then close along the p0 isobar from 9 back to 0
+    const p: string[] = [`M${sx(0)} ${sy(r.T0)}`];
+    r.ts.forEach(([, s, T], i) => {
+      if (i === 0) return;
+      const [, sa, Ta] = r.ts[i - 1]!;
+      if (s > sa + 1e-9) for (let k = 1; k <= 24; k++) { const sk = sa + ((s - sa) * k) / 24; p.push(`L${sx(sk)} ${sy(Ta * Math.exp((sk - sa) / CP))}`); }
+      else p.push(`L${sx(s)} ${sy(T)}`);
+    });
+    const s9 = r.ts.at(-1)![1];
+    for (let k = 23; k >= 0; k--) { const sk = (s9 * k) / 24; p.push(`L${sx(sk)} ${sy(r.T0 * Math.exp(sk / CP))}`); }
     d = p.join(' ');
   }
   const tip = (st: Station, T: number, e: React.PointerEvent) =>

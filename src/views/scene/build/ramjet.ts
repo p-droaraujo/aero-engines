@@ -86,6 +86,6 @@ export function buildRamjet(): BuiltEngine {
         [x.b1, 0.2 * speedOfSound(T[4])], [x.th, speedOfSound(T[4] / 1.2)], [L, V9], [L + DNS, V9]],
     };
   };
-  return { id: 'ramjet', engine, parts: P, L, annulus, tables, rotors: [], tags: K.tags };
+  return { id: 'ramjet', engine, parts: P, axis: ['inlet', 'burner', 'nozzle'], L, annulus, tables, rotors: [], tags: K.tags };
 }
 
