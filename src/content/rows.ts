@@ -21,7 +21,7 @@ export const kEtaP = (r: CycleResult): Row => ['[[etaP:ηP]]', dash(r, () => `${
 export const kOptM0 = (r: CycleResult): Row => [t.rows.peakM0, fmt(optimumRamjetMach(r.tl), 2)];
 export const kOptPic = (r: CycleResult): Row => [t.rows.peakPic, fmt(r.tlAB === null ? optimumPic(r.tr, r.tl) : optimumPicAB(r.tr, r.tl), 1)];
 export const kV19 = (r: CycleResult): Row => ['[[V19]]', dash(r, () => `${fmt(r.fan?.V19 ?? 0)}${NB}m/s`)];
-export const kShare = (r: CycleResult): Row => [t.rows.bypassShare, dash(r, () => `${fmt((r.fan?.share ?? 0) * 100, 0)}${NB}%`)];
+export const kShare = (r: CycleResult): Row => [t.rows.bypassShare, dash(r, () => (r.fan?.share == null ? '—' : `${fmt(r.fan.share * 100, 0)}${NB}%`))];
 export const kOptPif = (r: CycleResult): Row => [t.rows.peakPif, fmt(optimumPif(r.tr, r.tl, r.tc, r.fan?.alpha ?? 0), 2)];
 export const kOptAlpha = (r: CycleResult): Row => {
   const a = optimumAlpha(r.V0 / r.a0, r.tr, r.tl, r.tc, r.fan?.tf ?? 1);

@@ -1,7 +1,7 @@
 /**
  * Physics tests, grouped by kind of reference:
  * A = ISA table, B = closed forms (Mattingly 1996), C = consistency (properties over many inputs),
- * D = graph points read from Mattingly Example 5-2 (±5 %), E = the afterburner, F = the turbofan (closed forms and consistency).
+ * D = graph points read from Mattingly Example 5-2 (±5 %), E = the afterburner, F = the turbofan, G = the mixed-flow turbofan (closed forms and consistency).
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
@@ -282,4 +282,51 @@ describe('F. turbofan, separate exhausts', () => {
       const r = fan(m, c, f, a, t);
       return !r.ok || near(r.f, (CP * r.T0 * (r.tl - r.tr * r.tc)) / HPR, 1e-9, 1e-12);
     }), RUNS));
+});
+
+describe('G. turbofan, mixed exhausts (and afterburner)', () => {
+  const pif = fc.double({ min: 1.05, max: 4, noNaN: true });
+  const Tt7 = fc.double({ min: 1400, max: 2600, noNaN: true });
+  const mix = (m: number, c: number, f: number, t: number, t7?: number) => turbofan({ M0: m, pic: c, pif: f, Tt4: t, T0: 216.65, mixed: true, Tt7: t7 });
+
+  it('G1 the α it finds closes the turbine balance, at equal pressures in the mixer (τt = τf/τc)', () =>
+    fc.assert(fc.property(M0, pic, pif, Tt4, (m, c, f, t) => {
+      const r = mix(m, c, f, t);
+      if (!r.ok) return true;
+      const a = r.fan!.alpha;
+      return near(r.tt, r.fan!.tf / r.tc, 1e-12) && near(r.T[4]! - r.T[5]!, r.T[3]! - r.T[2]! + a * (r.T[13]! - r.T[2]!), 1e-9, 1e-6);
+    }), RUNS));
+  it('G2 mixing keeps the enthalpy: (1 + α)·Tt6 = Tt5 + α·Tt13', () =>
+    fc.assert(fc.property(M0, pic, pif, Tt4, (m, c, f, t) => {
+      const r = mix(m, c, f, t), a = r.fan!.alpha;
+      return !r.ok || near((1 + a) * r.T[6]!, r.T[5]! + a * r.T[13]!, 1e-12, 1e-9);
+    }), RUNS));
+  it('G3 mixing only creates entropy: (1 + α)·s6 ≥ s5 + α·s13', () =>
+    fc.assert(fc.property(M0, pic, pif, Tt4, (m, c, f, t) => {
+      const r = mix(m, c, f, t);
+      if (!r.ok) return true;
+      const s = (st: number) => r.ts.find((p) => p[0] === st)![1], a = r.fan!.alpha;
+      return (1 + a) * s(6) >= s(5) + a * 0 - 1e-9;
+    }), RUNS));
+  it('G4 with the afterburner, all the fuel per kg of air: f/(1 + α) = cp·T0·(τλAB − τr)/hPR', () =>
+    fc.assert(fc.property(M0, pic, pif, Tt4, Tt7, (m, c, f, t, t7) => {
+      const r = mix(m, c, f, t, t7);
+      return !r.ok || near(r.f / (1 + r.fan!.alpha), (CP * r.T0 * (r.tlAB! - r.tr)) / HPR, 1e-9, 1e-12);
+    }), RUNS));
+  it('G5 overall efficiency factors, η0 = ηT·ηP, with and without the afterburner', () =>
+    fc.assert(fc.property(M0, pic, pif, Tt4, fc.option(Tt7, { nil: undefined }), (m, c, f, t, t7) => {
+      const r = mix(m, c, f, t, t7);
+      return !r.ok || near((r.F * (1 + r.fan!.alpha) * r.V0) / (r.f * HPR), r.eta0, 1e-7, 1e-7);
+    }), RUNS));
+  it('G6 lighting the afterburner raises thrust and fuel per newton', () =>
+    fc.assert(fc.property(M0, pic, pif, Tt4, Tt7, (m, c, f, t, t7) => {
+      const dry = mix(m, c, f, t), wet = mix(m, c, f, t, t7);
+      return !dry.ok || !wet.ok || (wet.F > dry.F && wet.S > dry.S);
+    }), RUNS));
+  it('G7 πf = 1 cannot mix, and a cold afterburner is reported', () => {
+    expect(turbofan({ M0: 0.8, pic: 24, pif: 1, Tt4: 1670, T0: 216.65, mixed: true }).why).toBe('mixer-pressure');
+    const r = mix(0.8, 24, 3, 1670);
+    expect(r.ok).toBe(true);
+    expect(mix(0.8, 24, 3, 1670, r.T[6]! - 10).why).toBe('afterburner-cold');
+  });
 });

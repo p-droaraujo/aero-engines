@@ -7,7 +7,7 @@ import type { Cycle, CycleResult, Reason, Station } from '../physics';
 export type Rich = string;
 
 export type EngineId = 'ramjet' | 'turbojet' | 'turbofan';
-export type InputKey = 'M0' | 'pic' | 'pif' | 'alpha' | 'Tt4' | 'h' | 'ab' | 'Tt7';
+export type InputKey = 'M0' | 'pic' | 'pif' | 'alpha' | 'Tt4' | 'h' | 'ab' | 'Tt7' | 'mix';
 /** Control values. h is the altitude in km; ab is an option switch, 0 off or 1 on. */
 export type Inputs = Partial<Record<InputKey, number>> & { M0: number; Tt4: number; h: number };
 
@@ -28,6 +28,8 @@ export interface Control {
   note?: (i: Inputs) => string;
   /** an optional component (min 0, max 1): added and removed from the item chips, not a slider */
   toggle?: true;
+  /** a component this one needs: adding it adds that one, removing that one removes it (afterburner → mixer) */
+  requires?: InputKey;
   /** shown only when this holds */
   when?: (i: Inputs) => boolean;
   /** the option that adds this control, e.g. Tt7 comes with the afterburner */

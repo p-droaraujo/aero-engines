@@ -32,6 +32,11 @@ describe('content integrity', () => {
     expect(missing).toEqual([]);
   });
 
+  it('no text holds a control character (a LaTeX "\\frac" written with one backslash becomes a form feed)', () => {
+    // eslint-disable-next-line no-control-regex
+    for (const t of all) expect(/[\u0000-\u001f]/.test(t), JSON.stringify(t.slice(0, 60))).toBe(false);
+  });
+
   it('every $…$ is balanced', () => {
     for (const t of all) expect(t.replace(/\$\$/g, '').split('$').length % 2, t).toBe(1);
   });

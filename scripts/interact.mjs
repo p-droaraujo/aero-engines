@@ -128,6 +128,19 @@ await page.waitForTimeout(1200);
 check((await title()) === 'Afterburner', 'the afterburner part has its anatomy item');
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/afterburner-part.png` });
 
+// turbofan: the mixer sets α (its slider goes), the afterburner brings the mixer along
+await page.goto(`${BASE}/#/turbofan/anatomy/overview?M0=0.8&pic=24&pif=1.8&alpha=5&Tt4=1670&h=11`);
+await page.waitForTimeout(900);
+await page.locator('nav.items button.add', { hasText: 'Afterburner' }).click();
+await page.waitForTimeout(500);
+check((await hash()).includes('mix=1') && (await hash()).includes('ab=1') && (await page.locator('#in-alpha').count()) === 0 && (await page.locator('#in-Tt7').count()) === 1,
+  'turbofan: adding the afterburner adds the mixer, hides the α slider and shows Tt7');
+await page.locator('nav.items button', { hasText: 'Mixer' }).first().click();
+await page.waitForTimeout(300);
+await page.locator('nav.items .opt button.remove').first().click();
+await page.waitForTimeout(500);
+check((await hash()).includes('mix=0') && (await hash()).includes('ab=0') && (await page.locator('#in-alpha').count()) === 1, 'removing the mixer removes the afterburner and brings α back');
+
 // glossary hover lights the tooltip
 await page.goto(`${BASE}/#/turbojet/anatomy/comp`);
 await page.waitForTimeout(800);

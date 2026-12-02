@@ -1,6 +1,6 @@
 /** Station numbers, the same in every textbook (Mattingly Sec. 5-2). */
-/** 13 fan exit and 19 fan nozzle exit carry the bypass stream of a turbofan. */
-export type Station = 0 | 2 | 3 | 4 | 5 | 7 | 9 | 13 | 19;
+/** 13 fan exit and 19 fan nozzle exit carry the bypass stream of a turbofan; 6 is the mixer exit (Mattingly's 6A). */
+export type Station = 0 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 13 | 19;
 
 /**
  * Why a design has no cycle or no thrust. A code, never a sentence: the text lives in Content.
@@ -9,9 +9,10 @@ export type Station = 0 | 2 | 3 | 4 | 5 | 7 | 9 | 13 | 19;
  * - turbine-work: the turbine cannot drive the compressor.
  * - at-rest: no flight speed and no compressor, so nothing compresses the air.
  * - no-thrust: the jet is not faster than the flight.
- * - afterburner-cold: Tt7 is not above the turbine exit, so the afterburner has nothing to heat.
+ * - afterburner-cold: Tt7 is not above the gas entering the afterburner, so it has nothing to heat.
+ * - mixer-pressure: the bypass air cannot reach the core's exit pressure, so the streams cannot mix (α would be negative).
  */
-export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust' | 'afterburner-cold';
+export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust' | 'afterburner-cold' | 'mixer-pressure';
 
 export type Status = 'ok' | 'no-cycle' | 'no-thrust';
 
@@ -29,8 +30,10 @@ export interface CycleInputs {
   Tt7?: number;
   /** fan pressure ratio (turbofan) */
   pif?: number;
-  /** bypass ratio α = ṁ bypass / ṁ core (turbofan) */
+  /** bypass ratio α = ṁ bypass / ṁ core (turbofan); ignored when the exhausts mix, where it follows from the pressures */
   alpha?: number;
+  /** turbofan with the two streams mixed before one nozzle */
+  mixed?: boolean;
 }
 
 /** The bypass stream of a turbofan. */
@@ -40,8 +43,10 @@ export interface FanResult {
   tf: number;
   /** fan jet speed, m/s */
   V19: number;
-  /** share of the thrust from the bypass stream, 0 … 1 */
-  share: number;
+  /** share of the thrust from the bypass stream, 0 … 1 (null when the streams mix into one jet) */
+  share: number | null;
+  /** the streams mix before one nozzle; α then follows from matching pressures */
+  mixed: boolean;
   /** T–s of the bypass stream: isentropic up to 13 and back down to p0 at 19 */
   ts: [Station, number, number][];
 }

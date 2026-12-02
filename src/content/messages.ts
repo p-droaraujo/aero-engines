@@ -7,5 +7,6 @@ export const MESSAGES: Messages = {
   'turbine-work': 'No cycle: the turbine cannot supply the work the compression needs. Lower πc or M0 (in a turbofan, also πf or α).',
   'no-thrust': 'No thrust: the jet is not faster than the flight (V9 ≤ V0).',
   'afterburner-cold': 'No cycle: Tt7 is not above the turbine exit temperature, so the afterburner has nothing to heat. Raise Tt7.',
+  'mixer-pressure': 'No cycle: the bypass air cannot reach the pressure of the core gas, so the streams cannot mix. Raise πf or lower πc.',
   'at-rest': 'No thrust: at rest and with no compressor, nothing compresses the air.',
 };
