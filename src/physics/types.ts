@@ -11,8 +11,10 @@ export type Station = 0 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 13 | 19;
  * - no-thrust: the jet is not faster than the flight.
  * - afterburner-cold: Tt7 is not above the gas entering the afterburner, so it has nothing to heat.
  * - mixer-pressure: the bypass air cannot reach the core's exit pressure, so the streams cannot mix (α would be negative).
+ * - no-shaft-power: the turbine stops at or above what the compressor needs, so nothing is left for the propeller.
+ * - exhaust-pressure: the turbine expands the gas below ambient pressure, so it cannot leave the nozzle.
  */
-export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust' | 'afterburner-cold' | 'mixer-pressure';
+export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust' | 'afterburner-cold' | 'mixer-pressure' | 'no-shaft-power' | 'exhaust-pressure';
 
 export type Status = 'ok' | 'no-cycle' | 'no-thrust';
 
@@ -34,6 +36,24 @@ export interface CycleInputs {
   alpha?: number;
   /** turbofan with the two streams mixed before one nozzle */
   mixed?: boolean;
+  /** turboprop: total turbine temperature ratio τt = τtH·τtL (how far the turbines expand the gas) */
+  tt?: number;
+  /** turboprop: propeller efficiency, shaft power to thrust power */
+  etaProp?: number;
+}
+
+/** The propeller of a turboprop. */
+export interface PropResult {
+  /** work coefficients C = F·V0/(ṁ0·cp·T0) of the propeller and of the core jet */
+  Cprop: number;
+  Ccore: number;
+  /** share of the thrust from the propeller, 0 … 1 */
+  share: number;
+  /** shaft power to the propeller per kg/s of air, kW/(kg/s) */
+  power: number;
+  /** temperature ratios of the gas generator turbine (drives the compressor) and of the power turbine */
+  ttH: number;
+  ttL: number;
 }
 
 /** The bypass stream of a turbofan. */
@@ -90,6 +110,8 @@ export interface CycleResult {
   V9: number;
   /** the bypass stream, or null for engines without a fan */
   fan: FanResult | null;
+  /** the propeller, or null for engines without one */
+  prop: PropResult | null;
 }
 
 export type Cycle = (inputs: CycleInputs) => CycleResult;

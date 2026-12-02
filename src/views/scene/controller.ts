@@ -7,6 +7,7 @@ import { fmt, NB } from '../../lib/format';
 import { buildRamjet } from './build/ramjet';
 import { buildTurbojet } from './build/turbojet';
 import { buildTurbofan } from './build/turbofan';
+import { buildTurboprop } from './build/turboprop';
 import type { Part } from './build/kit';
 import { explodeOffsets } from './build/explode';
 import { DNS, UPS, type BuiltEngine } from './build/types';
@@ -43,6 +44,7 @@ const turbofanShape = (i: Inputs) => {
 const MODELS: Record<EngineId, { build: (i: Inputs) => BuiltEngine; key: (i: Inputs) => string }> = {
   ramjet: { build: () => buildRamjet(), key: () => '' },
   turbojet: { build: (i) => buildTurbojet(drawnStages(i.pic ?? 1), i.ab === 1), key: (i) => `${drawnStages(i.pic ?? 1)}:${i.ab ?? 0}` },
+  turboprop: { build: (i) => buildTurboprop(drawnStages(i.pic ?? 1)), key: (i) => `${drawnStages(i.pic ?? 1)}` },
   turbofan: { build: (i) => buildTurbofan(coreStagesOf(i), turbofanShape(i)), key: (i) => { const t = turbofanShape(i); return `${coreStagesOf(i)}:${t.alpha}:${t.mix}:${t.ab}`; } },
 };
 const build = (id: EngineId, s: AppState): BuiltEngine => MODELS[id].build(inputsOf(s));

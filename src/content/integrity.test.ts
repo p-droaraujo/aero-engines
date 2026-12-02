@@ -77,7 +77,7 @@ describe('content integrity', () => {
   });
 
   it('every physics reason has a message', () => {
-    const reasons: Reason[] = ['ram-too-hot', 'compressor-too-hot', 'turbine-work', 'at-rest', 'no-thrust', 'afterburner-cold'];
+    const reasons: Reason[] = ['ram-too-hot', 'compressor-too-hot', 'turbine-work', 'at-rest', 'no-thrust', 'afterburner-cold', 'mixer-pressure', 'no-shaft-power', 'exhaust-pressure'];
     for (const k of reasons) expect(MESSAGES[k]).toBeTruthy();
   });
 

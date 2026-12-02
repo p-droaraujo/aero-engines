@@ -1,4 +1,4 @@
-import { CP, optimumAlpha, optimumPic, optimumPicAB, optimumPif, optimumRamjetMach, type CycleResult, type Station } from '../physics';
+import { CP, optimumAlpha, optimumTt, optimumPic, optimumPicAB, optimumPif, optimumRamjetMach, type CycleResult, type Station } from '../physics';
 import { fmt, NB } from '../lib/format';
 import { t } from '../i18n';
 import type { Control, Row, Scene } from './types';
@@ -27,6 +27,10 @@ export const kOptAlpha = (r: CycleResult): Row => {
   const a = optimumAlpha(r.V0 / r.a0, r.tr, r.tl, r.tc, r.fan?.tf ?? 1);
   return [t.rows.bestAlpha, Number.isFinite(a) && a > 0 ? fmt(a, 1) : '—'];
 };
+export const kPropShare = (r: CycleResult): Row => [t.rows.propShare, dash(r, () => `${fmt((r.prop?.share ?? 0) * 100, 0)}${NB}%`)];
+export const kPower = (r: CycleResult): Row => [t.rows.shaftPower, dash(r, () => `${fmt(r.prop?.power ?? 0)}${NB}kW/(kg/s)`)];
+export const kOptTt = (r: CycleResult, etaProp: number): Row => [t.rows.peakTt, fmt(optimumTt(r.V0 / r.a0, r.tr, r.tl, r.tc, etaProp), 3)];
+export const kEta0 = (r: CycleResult): Row => ['[[eta0:η0]]', dash(r, () => `${fmt(r.eta0 * 100, 1)}${NB}%`)];
 /** Total temperature at a station; station 0 shows Tt0 = τr·T0. */
 export const kTt = (r: CycleResult, s: Station): Row => [`Tt${s}`, `${fmt(s === 0 ? r.T0 * r.tr : (r.T[s] ?? 0))}${NB}K`];
 export const kHeat = (r: CycleResult, from: Station): Row => ['q', dash(r, () => `${fmt((CP * ((r.T[4] ?? 0) - (r.T[from] ?? 0))) / 1000)}${NB}kJ/kg`)];

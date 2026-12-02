@@ -1,12 +1,13 @@
 /**
  * Physics tests, grouped by kind of reference:
  * A = ISA table, B = closed forms (Mattingly 1996), C = consistency (properties over many inputs),
- * D = graph points read from Mattingly Example 5-2 (±5 %), E = the afterburner, F = the turbofan, G = the mixed-flow turbofan (closed forms and consistency).
+ * D = graph points read from Mattingly Example 5-2 (±5 %), E = the afterburner, F = the turbofan, G = the mixed-flow turbofan,
+ * H = the turboprop (closed forms and consistency).
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  CP, GAMMA, HPR, PI_EXP, R, compressorStages, drawnStages, isa, optimumAlpha, optimumPic, optimumPicAB, optimumPif, optimumRamjetMach, ramjet, turbofan, turbojet,
+  CP, GAMMA, HPR, PI_EXP, R, compressorStages, drawnStages, isa, optimumAlpha, optimumPic, optimumPicAB, optimumPif, optimumRamjetMach, optimumTt, ramjet, turbofan, turbojet, turboprop,
 } from './index';
 
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(1e-12, Math.abs(b));
@@ -328,5 +329,49 @@ describe('G. turbofan, mixed exhausts (and afterburner)', () => {
     const r = mix(0.8, 24, 3, 1670);
     expect(r.ok).toBe(true);
     expect(mix(0.8, 24, 3, 1670, r.T[6]! - 10).why).toBe('afterburner-cold');
+  });
+});
+
+describe('H. turboprop', () => {
+  const M0p = fc.double({ min: 0.05, max: 0.9, noNaN: true });
+  const tt = fc.double({ min: 0.2, max: 0.99, noNaN: true });
+  const eta = fc.double({ min: 0.6, max: 0.95, noNaN: true });
+  const prop = (m: number, c: number, t: number, x: number, e: number) => turboprop({ M0: m, pic: c, Tt4: t, T0: 216.65, tt: x, etaProp: e });
+
+  it('H1 the core coefficient is the core jet thrust: Ccore·cp·T0/V0 = a0·(V9/a0 − M0)', () =>
+    fc.assert(fc.property(M0p, pic, Tt4, tt, eta, (m, c, t, x, e) => {
+      const r = prop(m, c, t, x, e);
+      return !r.ok || near((r.prop!.Ccore * CP * r.T0) / r.V0, r.V9 - r.V0, 1e-9, 1e-6);
+    }), RUNS));
+  it('H2 the gas generator turbine pays the compressor; the power turbine gives the propeller cp·(Tt45 − Tt5)', () =>
+    fc.assert(fc.property(M0p, pic, Tt4, tt, eta, (m, c, t, x, e) => {
+      const r = prop(m, c, t, x, e);
+      if (!r.ok) return true;
+      const Tt45 = r.T[4]! * r.prop!.ttH;
+      return near(r.T[4]! - Tt45, r.T[3]! - r.T[2]!, 1e-9, 1e-6) && near(r.prop!.power * 1000, CP * (Tt45 - r.T[5]!), 1e-9, 1e-6);
+    }), RUNS));
+  it('H3 thrust peaks at τt* = 1/(τr·τc) + (γ−1)·M0²/(2·τλ·ηprop²), where the core jet leaves at V9 = V0/ηprop', () => {
+    for (const [m, c, t, e] of [[0.6, 20, 1600, 0.83], [0.3, 12, 1400, 0.9], [0.8, 30, 1800, 0.75]] as const) {
+      const T0 = 216.65, tr = 1 + 0.2 * m * m, best = optimumTt(m, tr, t / T0, c ** (1 / PI_EXP), e);
+      const r = prop(m, c, t, best, e);
+      expect(r.ok).toBe(true);
+      expect(rel(r.V9, r.V0 / e)).toBeLessThan(1e-9);
+      for (const k of [0.98, 1.02]) { const o = prop(m, c, t, best * k, e); if (o.ok) expect(r.F).toBeGreaterThan(o.F); }
+    }
+  });
+  it('H4 fuel depends on the core only: f = cp·T0·(τλ − τr·τc)/hPR, whatever τt and ηprop', () =>
+    fc.assert(fc.property(M0p, pic, Tt4, tt, eta, (m, c, t, x, e) => {
+      const r = prop(m, c, t, x, e);
+      return !r.ok || near(r.f, (CP * r.T0 * (r.tl - r.tr * r.tc)) / HPR, 1e-9, 1e-12);
+    }), RUNS));
+  it('H5 overall efficiency η0 = F·V0/(f·hPR) never exceeds ηprop·ηT plus the core jet share, and stays in 0 … 1', () =>
+    fc.assert(fc.property(M0p, pic, Tt4, tt, eta, (m, c, t, x, e) => {
+      const r = prop(m, c, t, x, e);
+      return !r.ok || (r.eta0 > 0 && r.eta0 < 1 && r.eta0 <= r.etaT + 1e-12);
+    }), RUNS));
+  it('H6 τt at or above τtH leaves nothing for the propeller; too low a τt cannot exhaust', () => {
+    const r = prop(0.6, 20, 1600, 0.5, 0.83);
+    expect(prop(0.6, 20, 1600, r.prop!.ttH, 0.83).why).toBe('no-shaft-power');
+    expect(prop(0.6, 20, 1600, 0.9 / (r.tr * r.tc), 0.83).why).toBe('exhaust-pressure');
   });
 });
