@@ -1,12 +1,12 @@
 /**
  * Physics tests, grouped by kind of reference:
  * A = ISA table, B = closed forms (Mattingly 1996), C = consistency (properties over many inputs),
- * D = graph points read from Mattingly Example 5-2 (±5 %), E = the afterburner (closed forms and consistency).
+ * D = graph points read from Mattingly Example 5-2 (±5 %), E = the afterburner, F = the turbofan (closed forms and consistency).
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  CP, GAMMA, HPR, PI_EXP, R, compressorStages, drawnStages, isa, optimumPic, optimumPicAB, optimumRamjetMach, ramjet, turbojet,
+  CP, GAMMA, HPR, PI_EXP, R, compressorStages, drawnStages, isa, optimumAlpha, optimumPic, optimumPicAB, optimumPif, optimumRamjetMach, ramjet, turbofan, turbojet,
 } from './index';
 
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(1e-12, Math.abs(b));
@@ -222,4 +222,64 @@ describe('E. afterburner', () => {
     expect(wet(2, 10, 1670, dry.T[5]!).why).toBe('afterburner-cold');
     expect(wet(2, 10, 1670, dry.T[5]! - 100).status).toBe('no-cycle');
   });
+});
+
+describe('F. turbofan, separate exhausts', () => {
+  const pif = fc.double({ min: 1, max: 4, noNaN: true });
+  const alpha = fc.double({ min: 0, max: 12, noNaN: true });
+  const fan = (m: number, c: number, f: number, a: number, t: number) => turbofan({ M0: m, pic: c, pif: f, alpha: a, Tt4: t, T0: 216.65 });
+
+  it('F1 with α = 0 it is the turbojet', () =>
+    fc.assert(fc.property(M0, pic, pif, Tt4, (m, c, f, t) => {
+      const a = fan(m, c, f, 0, t), b = turbojet({ M0: m, pic: c, Tt4: t, T0: 216.65 });
+      return a.why === b.why && (!a.ok || (near(a.F, b.F, 1e-9, 1e-6) && near(a.S, b.S, 1e-9, 1e-9) && near(a.etaP, b.etaP, 1e-9, 1e-9)));
+    }), RUNS));
+  it('F2 with πf = 1 the bypass air leaves at V0: the core makes all the thrust, shared by 1 + α', () =>
+    fc.assert(fc.property(M0, pic, alpha, Tt4, (m, c, a, t) => {
+      const r = fan(m, c, 1, a, t), b = turbojet({ M0: m, pic: c, Tt4: t, T0: 216.65 });
+      return !r.ok || !b.ok || (near(r.F * (1 + a), b.F, 1e-9, 1e-4) && near(r.fan!.V19, r.V0, 1e-9, 1e-4));
+    }), RUNS));
+  it('F3 turbine work = compressor work + fan work', () =>
+    fc.assert(fc.property(M0, pic, pif, alpha, Tt4, (m, c, f, a, t) => {
+      const r = fan(m, c, f, a, t);
+      return !r.ok || near(r.T[4]! - r.T[5]!, r.T[3]! - r.T[2]! + a * (r.T[13]! - r.T[2]!), 1e-9, 1e-6);
+    }), RUNS));
+  it('F4 overall efficiency: F·(1 + α)·V0/(f·hPR) = ηT·ηP', () =>
+    fc.assert(fc.property(M0, pic, pif, alpha, Tt4, (m, c, f, a, t) => {
+      const r = fan(m, c, f, a, t);
+      return !r.ok || near((r.F * (1 + a) * r.V0) / (r.f * HPR), r.eta0, 1e-7, 1e-7);
+    }), RUNS));
+  it('F5 ηT = 1 − 1/(τr·τc) equals the kinetic energy of both jets over the fuel energy', () =>
+    fc.assert(fc.property(M0, pic, pif, alpha, Tt4, (m, c, f, a, t) => {
+      const r = fan(m, c, f, a, t);
+      if (!r.ok) return true;
+      const ke = (r.V9 ** 2 - r.V0 ** 2 + a * (r.fan!.V19 ** 2 - r.V0 ** 2)) / 2;
+      return near(ke / (r.f * HPR), r.etaT, 1e-7, 1e-7);
+    }), RUNS));
+  it('F6 at the optimum πf both jets leave at the same speed, and thrust peaks there', () => {
+    for (const [m, c, a, t] of [[0.8, 24, 5, 1670], [0, 30, 8, 1600], [1.5, 16, 1, 1800]] as const) {
+      const T0 = 216.65, tr = 1 + 0.2 * m * m, best = optimumPif(tr, t / T0, c ** (1 / PI_EXP), a);
+      const r = fan(m, c, best, a, t);
+      expect(r.ok).toBe(true);
+      expect(rel(r.V9, r.fan!.V19)).toBeLessThan(1e-9);
+      for (const k of [0.97, 1.03]) expect(r.F).toBeGreaterThan(fan(m, c, best * k, a, t).F);
+    }
+  });
+  it('F7 at the optimum α the core jet is the mean of the fan jet and the flight, and S is at its minimum', () => {
+    for (const [m, c, f, t] of [[0.8, 24, 1.8, 1670], [0.5, 30, 1.5, 1600], [1.2, 20, 2.5, 1800]] as const) {
+      const T0 = 216.65, tr = 1 + 0.2 * m * m, best = optimumAlpha(m, tr, t / T0, c ** (1 / PI_EXP), f ** (1 / PI_EXP));
+      const r = fan(m, c, f, best, t);
+      expect(r.ok).toBe(true);
+      expect(rel(r.V9, (r.fan!.V19 + r.V0) / 2)).toBeLessThan(1e-9);
+      // just above α* the turbine may no longer drive the fan: compare with valid neighbours only
+      const around = [0.95, 1.05].map((k) => fan(m, c, f, best * k, t)).filter((o) => o.ok);
+      expect(around.length).toBeGreaterThan(0);
+      for (const o of around) expect(r.S).toBeLessThan(o.S);
+    }
+  });
+  it('F8 fuel depends only on the core: f = cp·T0·(τλ − τr·τc)/hPR for every α and πf', () =>
+    fc.assert(fc.property(M0, pic, pif, alpha, Tt4, (m, c, f, a, t) => {
+      const r = fan(m, c, f, a, t);
+      return !r.ok || near(r.f, (CP * r.T0 * (r.tl - r.tr * r.tc)) / HPR, 1e-9, 1e-12);
+    }), RUNS));
 });

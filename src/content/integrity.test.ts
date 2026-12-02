@@ -63,7 +63,8 @@ describe('content integrity', () => {
         else expect(it.title, it.id).toBeTruthy();
         if (it.scene.focus) expect(e.parts[it.scene.focus], it.id).toBeDefined();
         for (const h of it.scene.hide ?? []) expect(e.parts[h]).toBeDefined();
-        for (const s of it.scene.lit ?? []) expect(r.stations).toContain(s);
+        // lit stations live on the core cycle or, for a turbofan, on the bypass stream
+        for (const s of it.scene.lit ?? []) expect([...r.stations, ...(r.fan?.ts.map((p) => p[0]) ?? [])]).toContain(s);
         if (it.scene.inset === 'sweep') expect(e.controls.map((c) => c.k)).toContain(it.scene.sweep);
       }
     }

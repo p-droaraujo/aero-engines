@@ -1,5 +1,6 @@
 /** Station numbers, the same in every textbook (Mattingly Sec. 5-2). */
-export type Station = 0 | 2 | 3 | 4 | 5 | 7 | 9;
+/** 13 fan exit and 19 fan nozzle exit carry the bypass stream of a turbofan. */
+export type Station = 0 | 2 | 3 | 4 | 5 | 7 | 9 | 13 | 19;
 
 /**
  * Why a design has no cycle or no thrust. A code, never a sentence: the text lives in Content.
@@ -26,6 +27,23 @@ export interface CycleInputs {
   pic?: number;
   /** afterburner exit total temperature, K; undefined when the afterburner is off */
   Tt7?: number;
+  /** fan pressure ratio (turbofan) */
+  pif?: number;
+  /** bypass ratio α = ṁ bypass / ṁ core (turbofan) */
+  alpha?: number;
+}
+
+/** The bypass stream of a turbofan. */
+export interface FanResult {
+  alpha: number;
+  /** fan temperature ratio τf */
+  tf: number;
+  /** fan jet speed, m/s */
+  V19: number;
+  /** share of the thrust from the bypass stream, 0 … 1 */
+  share: number;
+  /** T–s of the bypass stream: isentropic up to 13 and back down to p0 at 19 */
+  ts: [Station, number, number][];
 }
 
 /** One result shape for every engine, so views draw any engine without knowing which one it is. */
@@ -51,9 +69,9 @@ export interface CycleResult {
   tc: number;
   /** turbine temperature ratio τt (1 without a turbine) */
   tt: number;
-  /** specific thrust F/ṁ0, N·s/kg */
+  /** specific thrust F/ṁ0, N·s/kg (per kg/s of all the air, core and bypass) */
   F: number;
-  /** fuel–air ratio */
+  /** fuel–air ratio of the core stream */
   f: number;
   /** thrust-specific fuel consumption, mg/(N·s) */
   S: number;
@@ -65,6 +83,8 @@ export interface CycleResult {
   V0: number;
   /** jet speed, m/s */
   V9: number;
+  /** the bypass stream, or null for engines without a fan */
+  fan: FanResult | null;
 }
 
 export type Cycle = (inputs: CycleInputs) => CycleResult;

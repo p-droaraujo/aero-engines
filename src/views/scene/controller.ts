@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ENGINES, type Engine, type EngineId } from '../../content';
+import { ENGINES, type Engine, type EngineId, type Inputs } from '../../content';
 import { drawnStages, type CycleResult } from '../../physics';
 import { inputsOf, itemOf, useApp, type AppState } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { buildRamjet } from './build/ramjet';
 import { buildTurbojet } from './build/turbojet';
+import { buildTurbofan } from './build/turbofan';
 import type { Part } from './build/kit';
 import { explodeOffsets } from './build/explode';
 import { DNS, UPS, type BuiltEngine } from './build/types';
@@ -30,8 +31,16 @@ const interp = (tbl: [number, number][], x: number): number => {
   return tbl[tbl.length - 1]![1];
 };
 
-const build = (id: EngineId, s: AppState): BuiltEngine => (id === 'turbojet' ? buildTurbojet(drawnStages(inputsOf(s).pic ?? 1), inputsOf(s).ab === 1) : buildRamjet());
-const shapeKey = (s: AppState) => `${s.engine}:${s.engine === 'turbojet' ? `${drawnStages(inputsOf(s).pic ?? 1)}:${inputsOf(s).ab ?? 0}` : ''}`;
+/** Turbofan core stages: the compression left after the fan root, πc/πf. */
+const coreStagesOf = (i: Inputs) => drawnStages(Math.max(1, (i.pic ?? 1) / (i.pif ?? 1)));
+/** Each engine's model, and the key that changes only when its geometry must be rebuilt. */
+const MODELS: Record<EngineId, { build: (i: Inputs) => BuiltEngine; key: (i: Inputs) => string }> = {
+  ramjet: { build: () => buildRamjet(), key: () => '' },
+  turbojet: { build: (i) => buildTurbojet(drawnStages(i.pic ?? 1), i.ab === 1), key: (i) => `${drawnStages(i.pic ?? 1)}:${i.ab ?? 0}` },
+  turbofan: { build: (i) => buildTurbofan(coreStagesOf(i)), key: (i) => `${coreStagesOf(i)}` },
+};
+const build = (id: EngineId, s: AppState): BuiltEngine => MODELS[id].build(inputsOf(s));
+const shapeKey = (s: AppState) => `${s.engine}:${MODELS[s.engine].key(inputsOf(s))}`;
 
 interface Label { el: HTMLDivElement; v: HTMLSpanElement; line: SVGPathElement; dot: SVGCircleElement }
 
@@ -54,7 +63,7 @@ export class SceneController {
   private litTag: string | null = null;
   private HI = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   private HIedge = new THREE.LineBasicMaterial();
-  private flow = { pts: null as THREE.Points | null, s: new Float32Array(NPART), th: new Float32Array(NPART), f: new Float32Array(NPART), lut: [] as THREE.Color[], temps: [] as [number, number][], speed: [] as [number, number][] };
+  private flow = { pts: null as THREE.Points | null, s: new Float32Array(NPART), th: new Float32Array(NPART), f: new Float32Array(NPART), lut: [] as THREE.Color[], temps: [] as [number, number][], speed: [] as [number, number][], btemps: [] as [number, number][], bspeed: [] as [number, number][] };
   private labels = new Map<string, Label>();
   private size = { w: 1, h: 1 };
   private reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -186,6 +195,7 @@ export class SceneController {
   private applyResults(r: CycleResult) {
     this.results = r;
     Object.assign(this.flow, this.E.tables(r));
+    if (this.E.bypass) { const b = this.E.bypass.tables(r); this.flow.btemps = b.temps; this.flow.bspeed = b.speed; }
     for (const [id, l] of this.labels) {
       const st = this.C.parts[id]?.stations;
       l.v.textContent = st ? `${fmt(r.T[st[0]] ?? 0)} → ${fmt(r.T[st[1]] ?? 0)}${NB}K` : '';
@@ -272,16 +282,23 @@ export class SceneController {
     pts.visible = opacity > 0.02;
     if (!pts.visible) return;
     const pos = pts.geometry.attributes.position as THREE.BufferAttribute, col = pts.geometry.attributes.color as THREE.BufferAttribute;
-    const L = this.E.L, r0 = this.E.annulus(0)[1], rJ = this.E.annulus(L)[1];
+    const L = this.E.L, r0 = this.E.annulus(0)[1], rJ = this.E.annulus(L)[1], B = this.E.bypass;
+    // particle fractions run 0.12 … 0.88: the top `share` of that range takes the bypass stream
+    const cut = B ? 0.88 - 0.76 * B.share : 2;
     for (let i = 0; i < NPART; i++) {
-      if (!this.reduce) { f.s[i]! += interp(f.speed, f.s[i]!) * VIS * dt; if (f.s[i]! > L + DNS) f.s[i] = -UPS; }
+      const bp = f.f[i]! > cut;
+      if (!this.reduce) { f.s[i]! += interp(bp ? f.bspeed : f.speed, f.s[i]!) * VIS * dt; if (f.s[i]! > L + DNS) f.s[i] = -UPS; }
       const x = f.s[i]!, th = f.th[i]!;
       let r: number;
-      if (x < 0) r = r0 * f.f[i]!;
-      else if (x > L) r = rJ * f.f[i]!;
-      else { const [h, t] = this.E.annulus(x); r = h + (t - h) * f.f[i]!; }
+      if (bp) { const [h, t] = B!.annulus(x); r = h + ((t - h) * (f.f[i]! - cut)) / (0.88 - cut); }
+      else {
+        const u = B ? 0.12 + ((f.f[i]! - 0.12) * 0.76) / (cut - 0.12) : f.f[i]!;
+        if (x < 0) r = r0 * u;
+        else if (x > L) r = rJ * u;
+        else { const [h, t] = this.E.annulus(x); r = h + (t - h) * u; }
+      }
       pos.setXYZ(i, x, r * Math.cos(th), r * Math.sin(th));
-      const c = f.lut[Math.max(0, Math.min(64, Math.round(((interp(f.temps, x) - 200) / 1800) * 64)))]!;
+      const c = f.lut[Math.max(0, Math.min(64, Math.round(((interp(bp ? f.btemps : f.temps, x) - 200) / 1800) * 64)))]!;
       col.setXYZ(i, c.r, c.g, c.b);
     }
     pos.needsUpdate = true;
