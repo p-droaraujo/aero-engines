@@ -70,6 +70,14 @@ The physics is checked against J. D. Mattingly, *Elements of Gas Turbine Propuls
 
 Issues and pull requests are welcome: a physics error, a confusing explanation, a translation, a new engine. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Support
+
+Propulsion Lab is free and stays free. If it helped you study, teach or design, you can help it grow:
+
+- star the repository and share the app with your class or team;
+- open an issue when something is wrong or unclear;
+- or [buy me a coffee](https://buymeacoffee.com/p_dro).
+
 ## License
 
 [MIT](LICENSE): use it, change it, teach with it; keep the copyright notice.
