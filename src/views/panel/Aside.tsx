@@ -37,6 +37,16 @@ function Chips() {
   const inputs = useApp(inputsOf);
   const seen = new Set<string>();
   const name = (k: InputKey) => plain(engine.controls.find((c) => c.k === k)?.label ?? k);
+  // a component brings what it requires, and takes away what requires it
+  const add = (k: InputKey) => {
+    const req = engine.controls.find((c) => c.k === k)?.requires;
+    if (req) setInput(req, 1);
+    setInput(k, 1);
+  };
+  const remove = (k: InputKey) => {
+    for (const c of engine.controls) if (c.requires === k) setInput(c.k, 0);
+    setInput(k, 0);
+  };
   return (
     <nav className="items" aria-label={t.items}>
       {lens.items.map((it, i) => {
@@ -46,7 +56,7 @@ function Chips() {
         if (it.adds && !shown(it, inputs)) {
           const k = it.adds;
           return first && (
-            <button key={it.id} className="add" onClick={() => { setInput(k, 1); goItem(lensIdx, i); }}>
+            <button key={it.id} className="add" onClick={() => { add(k); goItem(lensIdx, i); }}>
               <span aria-hidden="true">+</span> {name(k)}
             </button>
           );
@@ -60,7 +70,7 @@ function Chips() {
         return (
           <span key={it.id} className="opt">
             {chip}
-            <button className="remove" aria-label={`${t.remove} ${name(k)}`} title={`${t.remove} ${name(k)}`} onClick={() => setInput(k, 0)}>×</button>
+            <button className="remove" aria-label={`${t.remove} ${name(k)}`} title={`${t.remove} ${name(k)}`} onClick={() => remove(k)}>×</button>
           </span>
         );
       })}

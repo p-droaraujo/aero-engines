@@ -33,7 +33,7 @@ export const pt: Strings = {
   csv: 'CSV',
   ts: { title: 'Diagrama T–s', units: 'T [K] · s − s0 [J/(kg·K)]', aria: 'Diagrama temperatura–entropia do ciclo atual' },
   station: 'Estação',
-  stationNames: { 0: 'escoamento livre', 2: 'saída da entrada de ar', 3: 'saída do compressor', 4: 'saída da câmara', 5: 'saída da turbina', 7: 'saída do pós-combustor', 9: 'saída do bocal', 13: 'saída do fan', 19: 'saída do bocal do fan' },
+  stationNames: { 0: 'escoamento livre', 2: 'saída da entrada de ar', 3: 'saída do compressor', 4: 'saída da câmara', 5: 'saída da turbina', 6: 'saída do misturador', 7: 'saída do pós-combustor', 9: 'saída do bocal', 13: 'saída do fan', 19: 'saída do bocal do fan' },
   charts: {
     F: { t: 'Empuxo específico F/ṁ0', u: 'N·s/kg' },
     S: { t: 'Consumo específico S', u: 'mg/(N·s)' },
@@ -43,7 +43,7 @@ export const pt: Strings = {
   vs: 'vs',
   against: 'em função de',
   noCycle: 'sem ciclo',
-  axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', Tt7: 'Tt7', ab: 'AB', pif: 'πf', alpha: 'α', h: 'h' },
+  axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', Tt7: 'Tt7', ab: 'AB', pif: 'πf', alpha: 'α', mix: 'MIX', h: 'h' },
   theory: { title: 'Teoria', lede: 'Análise do ciclo ideal de motores a jato.', sections: 'Seções', symbols: 'Símbolos', sources: 'Fontes' },
   error: { title: 'Algo deu errado.', reload: 'Recarregar' },
   rows: { stages: 'Estágios', stagesOnShaft: 'Estágios no eixo', peakM0: 'Pico em M0', peakPic: 'Pico em πc', offOn: 'desligado → ligado', peakPif: 'Pico em πf', bestAlpha: 'Menor S em α', bypassShare: 'Empuxo do bypass' },

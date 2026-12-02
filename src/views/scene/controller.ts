@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ENGINES, type Engine, type EngineId, type Inputs } from '../../content';
 import { drawnStages, type CycleResult } from '../../physics';
-import { inputsOf, itemOf, useApp, type AppState } from '../../navigator';
+import { compute, inputsOf, itemOf, useApp, type AppState } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { buildRamjet } from './build/ramjet';
 import { buildTurbojet } from './build/turbojet';
@@ -33,14 +33,23 @@ const interp = (tbl: [number, number][], x: number): number => {
 
 /** Turbofan core stages: the compression left after the fan root, πc/πf. */
 const coreStagesOf = (i: Inputs) => drawnStages(Math.max(1, (i.pic ?? 1) / (i.pif ?? 1)));
+/** The fan's size follows the bypass ratio (the slider's, or the one the mixer sets), in steps of 0.25. */
+const turbofanShape = (i: Inputs) => {
+  const mix = i.mix === 1, ab = mix && i.ab === 1;
+  const a = mix ? (compute(ENGINES.turbofan, i).fan?.alpha ?? 1) : (i.alpha ?? 0);
+  return { alpha: Math.round(Math.min(12, Math.max(0, a)) * 4) / 4, mix, ab };
+};
 /** Each engine's model, and the key that changes only when its geometry must be rebuilt. */
 const MODELS: Record<EngineId, { build: (i: Inputs) => BuiltEngine; key: (i: Inputs) => string }> = {
   ramjet: { build: () => buildRamjet(), key: () => '' },
   turbojet: { build: (i) => buildTurbojet(drawnStages(i.pic ?? 1), i.ab === 1), key: (i) => `${drawnStages(i.pic ?? 1)}:${i.ab ?? 0}` },
-  turbofan: { build: (i) => buildTurbofan(coreStagesOf(i)), key: (i) => `${coreStagesOf(i)}` },
+  turbofan: { build: (i) => buildTurbofan(coreStagesOf(i), turbofanShape(i)), key: (i) => { const t = turbofanShape(i); return `${coreStagesOf(i)}:${t.alpha}:${t.mix}:${t.ab}`; } },
 };
 const build = (id: EngineId, s: AppState): BuiltEngine => MODELS[id].build(inputsOf(s));
 const shapeKey = (s: AppState) => `${s.engine}:${MODELS[s.engine].key(inputsOf(s))}`;
+
+/** ms a new model shape must hold before the geometry is rebuilt */
+const SETTLE = 140;
 
 interface Label { el: HTMLDivElement; v: HTMLSpanElement; line: SVGPathElement; dot: SVGCircleElement }
 
@@ -48,6 +57,8 @@ export class SceneController {
   private E!: BuiltEngine;
   private C!: Engine;
   private key = '';
+  /** a shape change waiting for the sliders to settle: rebuilding costs several frames */
+  private pending: { key: string; at: number } | null = null;
   private tok!: Tokens;
   private dark = false;
   private controls: OrbitControls;
@@ -132,7 +143,15 @@ export class SceneController {
   /* ---------- engine (re)build: only when the shape changes ---------- */
   private ensureEngine(s: AppState) {
     const key = shapeKey(s);
-    if (key === this.key) return;
+    if (key === this.key) { this.pending = null; return; }
+    // a new engine builds at once; a new shape of the same engine waits until the key holds for
+    // SETTLE ms, so dragging a slider never rebuilds the model on every step
+    const now = performance.now();
+    if (this.E && this.E.id === s.engine) {
+      if (this.pending?.key !== key) { this.pending = { key, at: now }; return; }
+      if (now - this.pending.at < SETTLE) return;
+    }
+    this.pending = null;
     this.key = key;
     if (this.E) {
       this.scene.remove(this.E.engine);

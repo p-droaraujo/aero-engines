@@ -1,8 +1,15 @@
-import { compressorStages, drawnStages, turbineStages, turbofan as cycle } from '../../physics';
+import { compressorStages, drawnStages, turbineStages, turbofan as cycle, type CycleInputs } from '../../physics';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine, Inputs } from '../types';
-import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOptAlpha, kOptPif, kS, kShare, kT, kV, kV19, kf, sweep } from '../rows';
+import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOffOn, kOptAlpha, kOptPif, kS, kShare, kT, kV, kV19, kf, sweep } from '../rows';
+
+const sep = (i: Inputs) => i.mix !== 1;
+/** The mixer and the afterburner reach the cycle only together: the afterburner burns the mixed stream. */
+const run = (x: CycleInputs & { mix?: number; ab?: number }) =>
+  cycle({ ...x, mixed: x.mix === 1, Tt7: x.mix === 1 && x.ab === 1 ? x.Tt7 : undefined });
+/** α: the slider's, or the one the mixer's pressure match sets. */
+const kAlpha = (r: Parameters<typeof kV>[0], i: Inputs): [string, string] => ['[[alpha:α]]', fmt(i.mix === 1 ? (r.fan?.alpha ?? 0) : (i.alpha ?? 0), 2)];
 
 /** The core compressor does what the fan root has not: πc/πf (the fan's inner part compresses by πf). */
 const corePR = (i: Inputs) => Math.max(1, (i.pic ?? 1) / (i.pif ?? 1));
@@ -13,34 +20,41 @@ export const LPT_STAGES = 4;
 export const turbofan: Engine = {
   id: 'turbofan',
   name: 'Turbofan',
-  cycle,
+  cycle: run,
   controls: [
     { k: 'M0', label: M0_LABEL, min: 0, max: 2, step: 0.05, digits: 2 },
     { k: 'pic', label: '[[pic:Overall pressure ratio πc]]', min: 1, max: 40, step: 0.5, digits: 1, note: (i) => t.notes.coreStages(coreStages(i)) },
     { k: 'pif', label: '[[pif:Fan pressure ratio πf]]', min: 1, max: 4, step: 0.05, digits: 2 },
-    { k: 'alpha', label: '[[alpha:Bypass ratio α]]', min: 0, max: 12, step: 0.1, digits: 1 },
+    { k: 'alpha', label: '[[alpha:Bypass ratio α]]', min: 0, max: 12, step: 0.1, digits: 1, when: sep },
     { k: 'Tt4', label: '[[Tt4]], turbine entry', min: 1200, max: 2000, step: 10, digits: 0, unit: 'K' },
+    { k: 'mix', label: '[[mixer:Mixer]]', min: 0, max: 1, step: 1, digits: 0, toggle: true },
+    { k: 'ab', label: '[[afterburner:Afterburner]]', min: 0, max: 1, step: 1, digits: 0, toggle: true, requires: 'mix' },
+    { k: 'Tt7', label: '[[Tt7]], afterburner exit', min: 1400, max: 2400, step: 10, digits: 0, unit: 'K', adds: 'ab' },
     altitude,
   ],
-  defaults: { M0: 0.8, pic: 24, pif: 1.8, alpha: 5, Tt4: 1670, h: 11 },
+  defaults: { M0: 0.8, pic: 24, pif: 1.8, alpha: 5, Tt4: 1670, mix: 0, ab: 0, Tt7: 2200, h: 11 },
   parts: {
     fan: { name: 'Fan', short: 'Fan', stations: [2, 13], text: 'A single row of wide [[fanblade:fan blades]] behind the [[spinner]]. It compresses all the air a little; the [[splitter]] then sends most of it around the core.' },
     comp: { name: 'Compressor', short: 'Compressor', stations: [2, 3], text: 'Only the core air goes through it. Each stage pairs a [[rotor]] and a [[stator]], as in the turbojet, up to the [[pic:overall pressure ratio πc]].' },
     burner: { name: 'Combustor', short: 'Combustor', stations: [3, 4], text: 'Burns fuel in the core air at nearly constant pressure. [[swirler:Swirlers]] hold the flame; [[dilution:dilution holes]] cool the gas before the turbine.' },
     turb: { name: 'Turbine', short: 'Turbine', stations: [4, 5], text: 'The high-pressure stages ([[ngv:guide vanes]] and [[turbrotor:rotor]]) drive the compressor; the [[lpt:low-pressure turbine]] behind them drives the fan.' },
-    exhaust: { name: 'Core nozzle', short: 'Core nozzle', stations: [5, 9], text: 'Turns what is left in the hot gas into the core jet, around a [[cone:tail cone]].' },
+    mixer: { name: 'Mixer', short: 'Mixer', stations: [5, 6], text: 'Lobes that fold the hot core gas and the cool bypass air into each other, so they leave as one jet. They can only meet at the same pressure, which fixes the [[alpha:bypass ratio]].' },
+    ab: { name: 'Afterburner', short: 'Afterburner', stations: [6, 7], text: 'Burns fuel in the mixed stream, which still holds most of its oxygen: [[fuelinjector:spray bars]], [[flameholder:flameholders]] and a [[abliner:cooling liner]], as in the turbojet.' },
+    exhaust: { name: 'Nozzle', short: 'Nozzle', stations: [7, 9], text: 'Turns what is left in the gas into the jet, around a [[cone:tail cone]]. With separate exhausts it carries the core gas only; after a mixer, both streams. With an afterburner it is a [[varnozzle:variable nozzle]].' },
     casing: { name: 'Fan case, bypass duct and accessories', short: 'Fan case', stations: [13, 19], text: 'The fan case holds the fan and forms the outside of the bypass duct. Behind the fan, [[ogv:outlet guide vanes]] straighten the bypass air, the [[splitter]] wall forms its inside, and the [[fannozzle:fan nozzle]] at its end makes the bypass jet. The core has its own cases. The accessories hang on the outside.' },
     shaft: { name: 'Shafts', short: 'Shafts', text: 'Two shafts, one inside the other: the inner one links the fan to the low-pressure turbine, the outer one links the compressor to the high-pressure turbine. Each turns at its own speed. [[bearing:Bearings]] carry both.' },
   },
   lenses: [
     { id: 'anatomy', name: 'Anatomy', items: [
-      { id: 'overview', chip: 'Overview', title: 'Turbofan', body: 'A turbojet core that also drives a large fan. Most of the air goes around the core: a big, slow jet beside a small, fast one. Moving more air more slowly is what makes airliners efficient.', kv: (r) => [kV(r), kV19(r), kShare(r)], scene: {} },
+      { id: 'overview', chip: 'Overview', title: 'Turbofan', body: 'A turbojet core that also drives a fan. Part of the air goes around the core, and the [[alpha:bypass ratio]] says how much: airliners send five to twelve times the core\'s air around it, for a big, slow, efficient jet; fighters less than once, for a small, fast one.', kv: (r, i) => (i.mix === 1 ? [kV(r), kAlpha(r, i)] : [kV(r), kV19(r), kShare(r)]), scene: {} },
       { id: 'fan', part: 'fan', kv: (r, i) => [kT(r, 2, 13), ['[[pif:πf]]', fmt(i.pif ?? 1, 2)]], scene: core('fan') },
       { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, String(coreStages(i))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
       { id: 'burner', part: 'burner', kv: (r) => [kT(r, 3, 4), kf(r)], scene: core('burner') },
       { id: 'turb', part: 'turb', kv: (r, i) => [kT(r, 4, 5), [t.rows.stages, `${turbineStages(drawnStages(corePR(i)))} + ${LPT_STAGES}`]], scene: core('turb') },
+      { id: 'mixer', part: 'mixer', kv: (r, i) => [kT(r, 5, 6), kAlpha(r, i)], scene: core('mixer'), adds: 'mix' },
+      { id: 'ab', part: 'ab', kv: (r) => [kT(r, 6, 7), kf(r)], scene: core('ab'), adds: 'ab' },
       { id: 'exhaust', part: 'exhaust', kv: (r) => [kV(r)], scene: core('exhaust') },
-      { id: 'casing', part: 'casing', chip: 'Bypass duct', kv: (r, i) => [['[[alpha:α]]', fmt(i.alpha ?? 0, 1)], kV19(r)], scene: { focus: 'casing', explode: 0.6 } },
+      { id: 'casing', part: 'casing', chip: 'Bypass duct', kv: (r, i) => (i.mix === 1 ? [kAlpha(r, i)] : [kAlpha(r, i), kV19(r)]), scene: { focus: 'casing', explode: 0.6 } },
       { id: 'accessories', chip: 'Accessories', title: 'Accessories', body: 'The engine runs its own systems. A radial shaft takes power from the core to the [[gearbox:accessory gearbox]] on the fan case, which turns the fuel and oil pumps, the [[generator]] and, at start, the [[starter]]. The [[fadec:FADEC]] commands the fuel; the [[oiltank:oil tank]] feeds the bearings; [[bleed:bleed ducts]] take compressed air to the aircraft; [[harness:harnesses]] carry the signals; [[fueltube:fuel lines]] feed the [[manifold:fuel manifold]]; and the [[acc:clearance-control rings]] cool the turbine case so the blade tips run close to it.', scene: { focus: 'casing', explode: 0, view: 'below' } },
       { id: 'shaft', part: 'shaft', chip: 'Shafts', scene: { focus: 'shaft', explode: 0.6, hide: ['casing'] } },
       { id: 'exploded', chip: 'Exploded', title: 'Exploded view', scene: { explode: 1 } },
@@ -49,13 +63,18 @@ export const turbofan: Engine = {
       { id: 'compression', title: 'Compression', body: 'The fan compresses all the air by [[pif:πf]]. The core air goes on through the compressor, up to [[pic:πc]] overall: $$\\tau_f = \\pi_f^{(\\gamma-1)/\\gamma} \\qquad \\tau_c = \\pi_c^{(\\gamma-1)/\\gamma}$$', kv: (r) => [kT(r, 2, 3), ['τc', fmt(r.tc, 3)], ['τf', fmt(r.fan?.tf ?? 1, 3)]], scene: { focus: 'comp', inset: 'ts', lit: [2, 3] } },
       { id: 'combustion', title: 'Combustion', body: 'Only the core air burns fuel, so [[f]] counts kilograms of fuel per kilogram of core air: $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$', kv: (r) => [kT(r, 3, 4), kf(r)], scene: { focus: 'burner', inset: 'ts', lit: [3, 4] } },
       { id: 'turbine', title: 'Turbine', body: 'The turbine pays for the compressor and for the fan, which moves [[alpha:α]] times more air: $$T_{t4}-T_{t5} = (T_{t3}-T_{t2}) + \\alpha\\,(T_{t13}-T_{t2})$$', kv: (r) => [kT(r, 4, 5), ['ΔTt', `${fmt((r.T[4] ?? 0) - (r.T[5] ?? 0))}${NB}K`]], scene: { focus: 'turb', inset: 'ts', lit: [4, 5] } },
-      { id: 'jets', title: 'Two jets', body: 'The core gas leaves hot and fast at [[V9]]; the bypass air leaves cool and slower at [[V19]]. Thrust adds both, per kilogram of all the air: $$\\frac{F}{\\dot m_0} = \\frac{a_0}{1+\\alpha}\\left[\\left(\\frac{V_9}{a_0}-M_0\\right) + \\alpha\\left(\\frac{V_{19}}{a_0}-M_0\\right)\\right]$$', kv: (r) => [kV(r), kV19(r), kShare(r)], scene: { focus: 'exhaust', inset: 'ts', lit: [5, 9] } },
+      { id: 'mixing', title: 'Mixing', body: 'Hot core gas and cool bypass air meet at the same total pressure. The turbine must bring the core down to the fan\'s pressure, $$\\pi_t = \\frac{\\pi_f}{\\pi_c}$$ and its work balance then sets the [[alpha:bypass ratio]]. The mixed stream takes the mean temperature, weighted by mass: $$T_{t6} = \\frac{T_{t5} + \\alpha\\,T_{t13}}{1+\\alpha}$$', kv: (r, i) => [kT(r, 5, 6), kAlpha(r, i)], scene: { focus: 'mixer', inset: 'ts', lit: [5, 6] }, adds: 'mix' },
+      { id: 'reheat', title: 'Afterburning', body: 'The [[afterburner]] heats all of the mixed stream, core and bypass air, at constant pressure up to [[Tt7]]. Fuel for the whole engine, per kilogram of all the air: $$\\frac{f}{1+\\alpha} = \\frac{c_p\\,T_0\\,(\\tau_{\\lambda AB}-\\tau_r)}{h_{PR}}$$', kv: (r) => [kT(r, 6, 7), kf(r)], scene: { focus: 'ab', inset: 'ts', lit: [6, 7] }, adds: 'ab' },
+      { id: 'jets', when: sep, title: 'Two jets', body: 'The core gas leaves hot and fast at [[V9]]; the bypass air leaves cool and slower at [[V19]]. Thrust adds both, per kilogram of all the air: $$\\frac{F}{\\dot m_0} = \\frac{a_0}{1+\\alpha}\\left[\\left(\\frac{V_9}{a_0}-M_0\\right) + \\alpha\\left(\\frac{V_{19}}{a_0}-M_0\\right)\\right]$$', kv: (r) => [kV(r), kV19(r), kShare(r)], scene: { focus: 'exhaust', inset: 'ts', lit: [5, 9] } },
       { id: 'bypass', title: 'Bypass stream', body: 'The bypass air is compressed by the fan and expanded back to ambient pressure with no heat added. On the [[ts:T–s diagram]] it climbs to 13 and comes straight back down: it takes work from the turbine and returns it as jet speed.', kv: (r) => [kT(r, 2, 13), kV19(r)], scene: { focus: 'casing', inset: 'ts', lit: [2, 13] } },
-      { id: 'efficiency', title: 'Efficiency', body: 'Thermal efficiency belongs to the core, as in the turbojet: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$ The fan raises [[etaP:propulsive efficiency]]: the same energy pushes more air, more slowly, closer to the flight speed.', kv: (r) => [kEtaT(r), kEtaP(r)], scene: { inset: 'ts' } },
+      { id: 'efficiency', when: sep, title: 'Efficiency', body: 'Thermal efficiency belongs to the core, as in the turbojet: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$ The fan raises [[etaP:propulsive efficiency]]: the same energy pushes more air, more slowly, closer to the flight speed.', kv: (r) => [kEtaT(r), kEtaP(r)], scene: { inset: 'ts' } },
     ] },
     { id: 'perf', name: 'Performance', items: [
-      { id: 'alpha', title: 'Bypass ratio', body: 'More bypass air spreads the core\'s energy over more mass: specific thrust falls, and so does fuel per newton, down to a minimum where the core jet is the mean of the fan jet and the flight: $$V_9 = \\frac{V_{19}+V_0}{2}$$', kv: (r) => [kOptAlpha(r), kF(r), kS(r)], scene: sweep('alpha') },
-      { id: 'pif', title: 'Fan pressure ratio', body: 'For a given bypass ratio, thrust peaks, and fuel per newton bottoms, when both jets leave at the same speed, [[V9]] = [[V19]]. Fuel per kilogram of core air does not depend on the fan.', kv: (r) => [kOptPif(r), kF(r), kS(r)], scene: sweep('pif') },
+      { id: 'alpha', when: sep, title: 'Bypass ratio', body: 'More bypass air spreads the core\'s energy over more mass: specific thrust falls, and so does fuel per newton, down to a minimum where the core jet is the mean of the fan jet and the flight: $$V_9 = \\frac{V_{19}+V_0}{2}$$', kv: (r) => [kOptAlpha(r), kF(r), kS(r)], scene: sweep('alpha') },
+      { id: 'pifmix', title: 'Fan pressure ratio, mixed', body: 'With a mixer, [[pif:πf]] sets the bypass ratio: a higher fan pressure leaves the turbine less to give, so less air can go around the core. Low πf gives an airliner\'s high bypass; high πf a fighter\'s low bypass and a faster jet.', kv: (r, i) => [kAlpha(r, i), kF(r), kS(r)], scene: sweep('pif'), adds: 'mix' },
+      { id: 'tt7', title: 'Afterburner temperature', body: 'A hotter [[Tt7]] speeds up the single jet. With all the air passing the flame, the gain is large, and so is the fuel per newton.', kv: (r) => [kF(r), kS(r), kEtaT(r)], scene: sweep('Tt7'), adds: 'ab' },
+      { id: 'abcost', title: 'Thrust for fuel', body: 'Lighting the afterburner on a mixed turbofan multiplies the thrust of the same engine, at a far higher fuel use: for takeoff, climb and supersonic dash, as on fighters.', kv: (r, i) => kOffOn(run({ ...i, T0: r.T0, ab: 0 }), r), scene: sweep('Tt7', ['F', 'S']), adds: 'ab' },
+      { id: 'pif', when: sep, title: 'Fan pressure ratio', body: 'For a given bypass ratio, thrust peaks, and fuel per newton bottoms, when both jets leave at the same speed, [[V9]] = [[V19]]. Fuel per kilogram of core air does not depend on the fan.', kv: (r) => [kOptPif(r), kF(r), kS(r)], scene: sweep('pif') },
       { id: 'pic', title: 'Pressure ratio', body: 'As in the turbojet, more compression raises thermal efficiency and lowers fuel per newton, until the air leaves the compressor too hot to add much fuel.', kv: (r) => [kEtaT(r), kF(r), kS(r)], scene: sweep('pic', ['S', 'etaT']) },
       { id: 'mach', title: 'Flight Mach', body: 'A turbofan loses thrust fast as flight speed rises: the slow bypass jet has little margin over [[V0]]. This is why airliners cruise near Mach 0.8, and why fighters use small bypass ratios.', kv: (r) => [kF(r), kS(r), kEtaP(r)], scene: sweep('M0', ['F', 'etaP']) },
     ] },
