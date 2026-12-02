@@ -42,7 +42,7 @@ export function format(r: Route): string {
   const e = ENGINES[r.engine];
   const l = e.lenses[r.lens]!;
   const q = e.controls
-    .filter((c) => r.inputs[c.k] !== undefined && (!c.when || shown(c, r.inputs as Inputs)))
+    .filter((c) => r.inputs[c.k] !== undefined && shown(c, r.inputs as Inputs))
     .map((c) => `${c.k}=${r.inputs[c.k]}`)
     .join('&');
   return `#/${e.id}/${l.id}/${l.items[r.item]!.id}${q ? `?${q}` : ''}`;

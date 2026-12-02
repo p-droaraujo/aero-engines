@@ -51,7 +51,6 @@ export const pt: Strings = {
     noCompression: 'Sem compressão · o compressor gira em vazio',
     stages: (n: number, nt: number) => `${n} ${n > 1 ? 'estágios' : 'estágio'} de compressor · ${nt} de turbina`,
   },
-  on: 'Ligado',
-  off: 'Desligado',
+  remove: 'Remover',
   language: { title: 'Idioma', names: { en: 'Inglês', pt: 'Português' } },
 };

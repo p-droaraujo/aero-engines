@@ -52,8 +52,7 @@ export const en = {
     noCompression: 'No compression · the compressor idles',
     stages: (n: number, nt: number) => `${n} compressor stage${n > 1 ? 's' : ''} · ${nt} turbine`,
   },
-  on: 'On',
-  off: 'Off',
+  remove: 'Remove',
   language: { title: 'Language', names: { en: 'English', pt: 'Portuguese' } as Record<string, string> },
 };
 

@@ -26,10 +26,12 @@ export interface Control {
   unit?: string;
   /** a short line under the slider, from the current inputs */
   note?: (i: Inputs) => string;
-  /** an on/off option of the engine (min 0, max 1) instead of a slider */
+  /** an optional component (min 0, max 1): added and removed from the item chips, not a slider */
   toggle?: true;
-  /** shown only when this holds, e.g. Tt7 only with the afterburner on */
+  /** shown only when this holds */
   when?: (i: Inputs) => boolean;
+  /** the option that adds this control, e.g. Tt7 comes with the afterburner */
+  adds?: InputKey;
 }
 
 export interface Scene {
@@ -59,12 +61,15 @@ export interface Item {
   body?: Rich;
   kv?: (r: CycleResult, i: Inputs) => Row[];
   scene: Scene;
-  /** shown only when this holds, e.g. the afterburner items only with it on */
+  /** shown only when this holds, e.g. the dry Brayton item only with the afterburner off */
   when?: (i: Inputs) => boolean;
+  /** the option (a toggle control) that adds this item: hidden until that component is added */
+  adds?: InputKey;
 }
 
 /** Whether a control or an item applies to the current inputs. */
-export const shown = (x: { when?: (i: Inputs) => boolean }, i: Inputs): boolean => !x.when || x.when(i);
+export const shown = (x: { when?: (i: Inputs) => boolean; adds?: InputKey }, i: Inputs): boolean =>
+  (!x.adds || i[x.adds] === 1) && (!x.when || x.when(i));
 
 export interface Lens {
   id: LensId;

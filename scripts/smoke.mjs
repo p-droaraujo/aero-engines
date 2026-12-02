@@ -1,5 +1,5 @@
 /**
- * Browser smoke test: opens every item of every lens (with the engine's options off, then all on)
+ * Browser smoke test: opens every item of every lens (without optional components, then with all of them)
  * and every Theory section, and fails on any console error or page error. Screenshots go to SHOTS if set.
  * Usage: BASE=http://127.0.0.1:5173 CHROME=/path/to/chrome node scripts/smoke.mjs
  */
@@ -27,18 +27,19 @@ for (const href of engines.filter((h) => !h.startsWith('#/theory'))) {
   for (const options of [false, true]) {
     await page.evaluate((h) => { location.hash = h; }, href);
     await page.waitForTimeout(300);
-    const off = page.locator('.opt-switch[aria-checked="false"]');
+    const add = page.locator('nav.items button.add');
     if (options) {
-      if ((await off.count()) === 0) break; // this engine has no option to switch on
-      while ((await off.count()) > 0) await off.first().click();
+      if ((await add.count()) === 0) break; // this engine has no optional component
+      while ((await add.count()) > 0) await add.first().click();
     }
     const lenses = await page.locator('.lenses button').count();
     for (let l = 0; l < lenses; l++) {
       await page.locator('.lenses button').nth(l).click();
       await page.waitForTimeout(150);
-      const chips = await page.locator('nav.items button').count();
+      const items = page.locator('nav.items button:not(.add):not(.remove)');
+      const chips = await items.count();
       for (let c = 0; c < chips; c++) {
-        await page.locator('nav.items button').nth(c).click();
+        await items.nth(c).click();
         const h = await page.evaluate(() => location.hash);
         routes.push(options ? h : h.split('?')[0]);
       }
