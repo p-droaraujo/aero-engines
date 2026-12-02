@@ -17,7 +17,7 @@ export const ramjet: Engine = {
     inlet: { name: 'Inlet', short: 'Inlet', stations: [0, 2], text: 'Slows the air from flight speed to about Mach 0.2, and slowing down is what compresses it. At supersonic speed, shock waves off the [[spike]] do most of the work.' },
     burner: { name: 'Combustor', short: 'Combustor', stations: [2, 4], text: '[[fuelinjector:Spray bars]] inject fuel into the slow air. Behind the [[flameholder:flameholders]], a wake of recirculating gas keeps the flame lit.' },
     nozzle: { name: 'Nozzle', short: 'Nozzle', stations: [4, 9], text: 'The [[cdnozzle:converging–diverging nozzle]] accelerates the hot gas past the speed of sound, to [[V9]].' },
-    casing: { name: 'Casing', short: 'Casing', text: 'Holds the combustion pressure and carries the [[manifold:fuel manifold]], the [[igniter]] and the [[mount:mounts]].' },
+    casing: { name: 'Casing', short: 'Casing', text: 'Holds the combustion pressure and carries the [[manifold:fuel manifold]], the [[igniter]] and the [[mount:mounts]]. A fuel control unit underneath meters the fuel through a [[fueltube:fuel line]]; [[harness:leads]] run to the igniter and to the pressure and temperature probes.' },
   },
   lenses: [
     { id: 'anatomy', name: 'Anatomy', items: [

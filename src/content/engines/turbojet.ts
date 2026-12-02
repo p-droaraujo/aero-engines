@@ -49,6 +49,7 @@ export const turbojet: Engine = {
       { id: 'exhaust', part: 'exhaust', kv: (r) => [kV(r)], scene: core('exhaust') },
       { id: 'shaft', part: 'shaft', chip: 'Shaft', kv: (_r, i) => { const n = drawnStages(i.pic ?? 1); return [[t.rows.stagesOnShaft, `${n} + ${turbineStages(n)}`]]; }, scene: { focus: 'shaft', explode: 0.6, hide: ['casing'] } },
       { id: 'casing', part: 'casing', chip: 'Casing', scene: { focus: 'casing', explode: 0.6, view: 'below' } },
+      { id: 'accessories', chip: 'Accessories', title: 'Accessories', body: 'A tower shaft takes power from the compressor to the [[gearbox:accessory gearbox]] underneath, which turns the fuel and oil pumps, the [[generator]] and, at start, the [[starter]]. The [[oiltank:oil tank]] feeds the bearings, [[fueltube:fuel lines]] run to the [[manifold:fuel manifold]], a [[bleed:bleed duct]] takes hot air forward to keep the inlet free of ice, and [[harness:harnesses]] link the [[igniter:igniters]] and the [[egt:EGT probes]].', scene: { focus: 'casing', explode: 0, view: 'below' } },
       { id: 'exploded', chip: 'Exploded', title: 'Exploded view', scene: { explode: 1 } },
     ] },
     { id: 'cycle', name: 'Cycle', items: [
