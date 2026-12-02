@@ -9,8 +9,8 @@ export const THEORY: TheorySection[] = [
   ], see: [['ramjet/cycle/thrust', 'Thrust on the ramjet']] },
   { id: 'stations', title: 'Stations', body: [
     'Points along an engine are numbered the same way in every textbook, so a symbol means the same place in every engine. A subscript t marks a total quantity: $T_{t4}$ is the total temperature at station 4.',
-    { head: ['Station', 'Where'], table: [['0', 'Free stream, ahead of the engine'], ['2', 'Inlet exit, compressor entry'], ['3', 'Compressor exit, combustor entry'], ['4', 'Combustor exit, turbine entry'], ['5', 'Turbine exit'], ['9', 'Nozzle exit']] },
-    'A ramjet has no compressor and no turbine, so it skips 3 and 5.',
+    { head: ['Station', 'Where'], table: [['0', 'Free stream, ahead of the engine'], ['2', 'Inlet exit, compressor entry'], ['3', 'Compressor exit, combustor entry'], ['4', 'Combustor exit, turbine entry'], ['5', 'Turbine exit'], ['6', 'Mixer exit (mixed turbofan)'], ['7', 'Afterburner exit'], ['9', 'Nozzle exit'], ['13', 'Fan exit, bypass stream'], ['19', 'Fan nozzle exit']] },
+    'A ramjet has no compressor and no turbine, so it skips 3 and 5. Stations 6, 7, 13 and 19 appear only in engines that have a mixer, an afterburner or a fan.',
   ], see: [['ramjet/cycle/stations', 'Stations on the ramjet'], ['turbojet/anatomy/overview', 'Turbojet parts']] },
   { id: 'total', title: 'Total temperature and pressure', body: [
     'Moving air carries kinetic energy. Brought to rest without losses, that energy becomes heat: the [[Tt:total temperature]] is the temperature the gas reaches then. $$T_t = T\\left(1 + \\frac{\\gamma-1}{2}M^2\\right)$$',
@@ -38,6 +38,26 @@ export const THEORY: TheorySection[] = [
     'In a ramjet, all compression comes from flight speed. Specific thrust peaks at $$\\tau_r = \\tau_\\lambda^{1/3}$$ At low speed it makes almost no thrust, so something else has to get it moving.',
     'In a turbojet, the compressor adds what speed does not. For a given flight Mach, specific thrust peaks at $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$ As M0 rises, the best πc falls. When ram compression alone reaches $\\tau_r = \\sqrt{\\tau_\\lambda}$ (about Mach 3 for Tt4 = 1,670 K), the best πc is 1: any compressor only lowers specific thrust, and the ramjet is the better engine.',
   ], see: [['ramjet/perf/mach', 'Ramjet vs. Mach'], ['turbojet/perf/pic', 'Turbojet vs. πc']] },
+  { id: 'afterburner', title: 'Afterburning', body: [
+    'After the turbine the gas still holds most of its oxygen. An [[afterburner]] burns more fuel in it, at constant pressure, up to [[Tt7]], and the nozzle expands it from there. No turbine follows, so Tt7 can run far hotter than Tt4.',
+    'All the fuel of the engine, per kilogram of air, then depends only on the start and the end of the heating: $$f = \\frac{c_p\\,T_0\\,(\\tau_{\\lambda AB}-\\tau_r)}{h_{PR}} \\qquad \\tau_{\\lambda AB} = \\frac{T_{t7}}{T_0}$$',
+    'The heat goes in at the lowest pressure of the engine, so less of it becomes jet energy: thrust rises and [[etaT:thermal efficiency]] falls, so every newton costs more fuel. Lit, the turbojet makes the most thrust at a much higher compression, $$\\tau_c = \\frac{1}{2}\\left(\\frac{\\tau_\\lambda}{\\tau_r}+1\\right)$$',
+  ], see: [['turbojet/cycle/reheat?ab=1', 'Afterburning on the turbojet'], ['turbojet/perf/abcost?ab=1', 'Thrust for fuel']] },
+  { id: 'turbofan', title: 'Turbofan: more air, more slowly', body: [
+    'A turbofan sends part of the air around the core. The [[alpha:bypass ratio]] α counts the kilograms of bypass air per kilogram of core air. One turbine pays for the compressor and for the fan: $$\\tau_t = 1-\\frac{\\tau_r}{\\tau_\\lambda}\\left[(\\tau_c-1)+\\alpha(\\tau_f-1)\\right]$$',
+    'Two jets leave the engine, the hot core jet at [[V9]] and the cool fan jet at [[V19]]. Per kilogram of all the air, $$\\frac{F}{\\dot m_0} = \\frac{a_0}{1+\\alpha}\\left[\\left(\\frac{V_9}{a_0}-M_0\\right)+\\alpha\\left(\\frac{V_{19}}{a_0}-M_0\\right)\\right]$$',
+    'The fuel depends on the core only, so moving the same energy into more, slower air raises [[etaP:propulsive efficiency]] and lowers fuel per newton. Two optima follow: for a given α, the best fan pressure ratio makes both jets equal, $V_{19} = V_9$; for a given fan, the lowest fuel per newton comes at the bypass ratio where $V_9 = (V_{19}+V_0)/2$.',
+  ], see: [['turbofan/cycle/jets', 'Two jets'], ['turbofan/perf/alpha', 'Bypass ratio sweep']] },
+  { id: 'mixing', title: 'Mixed exhausts', body: [
+    'A mixer joins the two streams before one nozzle. They can only meet at the same total pressure, so the turbine must bring the core down to the fan\'s: $\\pi_t = \\pi_f/\\pi_c$. The turbine balance then fixes the bypass ratio instead of leaving it free.',
+    'The mixed stream takes the mass-weighted mean temperature, $$T_{t6} = \\frac{T_{t5}+\\alpha\\,T_{t13}}{1+\\alpha}$$ Mixing two streams at different temperatures creates entropy, even with no friction.',
+    'Since the streams meet behind the turbine, the bypass duct must wrap the whole core. That costs weight and drag on an airliner, which is why most keep separate exhausts; on a fighter the engine sits inside the fuselage anyway, and the afterburner burns the mixed stream.',
+  ], see: [['turbofan/cycle/mixing?mix=1', 'Mixing on the turbofan']] },
+  { id: 'turboprop', title: 'Turboprop: work coefficients', body: [
+    'A turboprop takes almost all the energy out of the gas as shaft power. The gas generator turbine pays the compressor; a free power turbine drives the propeller through a reduction gearbox. Thrust comes mostly from the propeller, so the cycle is written as work per kilogram of air, in units of cp·T0: $$C = \\frac{F\\,V_0}{\\dot m_0\\,c_p\\,T_0}$$',
+    'The propeller turns shaft power into thrust power with efficiency [[etaProp:ηprop]], and the core jet adds a little: $$C_{prop} = \\eta_{prop}\\,\\tau_\\lambda\\,\\tau_{tH}\\,(1-\\tau_{tL}) \\qquad C_{core} = (\\gamma-1)\\,M_0\\left(\\frac{V_9}{a_0}-M_0\\right)$$',
+    'Thrust is power over speed, $F/\\dot m_0 = (C_{prop}+C_{core})\\,c_p\\,T_0/V_0$, so a turboprop is strongest when slow. The best split of power leaves the core jet at $V_9 = V_0/\\eta_{prop}$.',
+  ], see: [['turboprop/cycle/propeller', 'Propeller'], ['turboprop/perf/tt', 'Power split sweep']] },
   { id: 'ideal', title: 'The ideal model', body: [
     'Every number in this app comes from the ideal cycle. It gets the trends and the limits of each engine right, and it overestimates real performance. Its assumptions:',
     { list: [
@@ -47,6 +67,7 @@ export const THEORY: TheorySection[] = [
       'The nozzle expands the gas to the outside pressure: $P_9 = P_0$.',
       'Flight in the standard atmosphere (ISA). The altitude sets $T_0$: at 11 km, $T_0 = 216.65$ K and $a_0 = 295$ m/s.',
       'Fuel heating value $h_{PR} = 42.8$ MJ/kg.',
+      'Streams mix completely at constant pressure, and the propeller efficiency ηprop is given, not computed.',
     ] },
     'Real engines lose some of this in every component. Component efficiencies and pressure losses turn the ideal cycle into the real one.',
   ] },

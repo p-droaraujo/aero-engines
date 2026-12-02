@@ -12,6 +12,7 @@ export const SOURCES: Source[] = [
       ['Assumptions of the ideal cycle', 'Sec. 5-5'],
       ['Ideal ramjet and its optimum Mach number', 'Sec. 5-6'],
       ['Ideal turbojet and its optimum compressor pressure ratio', 'Sec. 5-7'],
+      ['Ideal turbojet with afterburner, ideal turbofan with separate and mixed exhausts, ideal turboprop', 'ch. 5'],
       ['Engine components', 'Sec. 4-4, ch. 10'],
       ['Pressure ratio of one compressor stage', 'p. 357, Sec. 9-3'],
       ['Standard atmosphere', 'Sec. 1-3'],
