@@ -54,7 +54,7 @@ BASE=http://127.0.0.1:4173 CHROME=/path/to/chrome npm run measure   # lazy loadi
 
 ## How it is built
 
-Vite, React, TypeScript, Three.js and Zustand. No backend: a static site.
+Vite, TypeScript, Three.js and Zustand, with the UI written in React and shipped on Preact (the same API in about 4 kB). No backend: a static site.
 
 | Module | Folder | Does |
 |---|---|---|
