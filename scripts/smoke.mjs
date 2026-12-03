@@ -1,6 +1,7 @@
 /**
  * Browser smoke test: opens every item of every lens (without optional components, then with all of them)
- * and every Theory section, and fails on any console error or page error. Screenshots go to SHOTS if set.
+ * and every Theory section, then again on a 360 px phone, and fails on any console error or page error,
+ * or if the phone page is wider than its screen. Screenshots go to SHOTS if set.
  * Usage: BASE=http://127.0.0.1:5173 CHROME=/path/to/chrome node scripts/smoke.mjs
  */
 import { chromium } from 'playwright-core';
@@ -58,6 +59,19 @@ for (const r of routes) {
   if (!title) errors.push(`${r}: nothing rendered`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${r.replace(/[#/]/g, '_')}.png` });
   n++;
+}
+
+// phone pass: the same routes on a small touch screen must never be wider than the screen
+const phone = await (await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true })).newPage();
+phone.on('pageerror', (e) => errors.push(`phone pageerror: ${e.message}`));
+phone.on('console', (m) => m.type() === 'error' && errors.push(`phone console: ${m.text()}`));
+await phone.goto(`${BASE}/${routes[0]}`);
+await phone.waitForSelector('canvas', { timeout: 20000 });
+for (const r of routes) {
+  await phone.evaluate((h) => { location.hash = h; }, r);
+  await phone.waitForTimeout(150);
+  const w = await phone.evaluate(() => document.documentElement.scrollWidth);
+  if (w > 360) errors.push(`${r}: ${w} px wide on a 360 px phone`);
 }
 await browser.close();
 console.log(`${n} routes opened`);

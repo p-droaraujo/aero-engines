@@ -10,8 +10,16 @@ function Tabs() {
   const engine = useApp((s) => s.engine);
   const lens = useApp((s) => s.lens);
   const inputs = useApp((s) => s.inputs);
+  const nav = useRef<HTMLElement>(null);
+  // on a narrow screen the tabs scroll sideways: keep the current one in view
+  useEffect(() => {
+    const el = nav.current, a = el?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!el || !a) return;
+    const n = el.getBoundingClientRect(), r = a.getBoundingClientRect();
+    if (r.left < n.left || r.right > n.right) el.scrollLeft += r.left - n.left - (n.width - r.width) / 2;
+  }, [mode, engine]);
   return (
-    <nav className="engines" aria-label={t.tabs.engines}>
+    <nav className="engines" ref={nav} aria-label={t.tabs.engines}>
       <a href="#/theory" aria-current={mode === 'theory' ? 'page' : 'false'}>{t.tabs.theory}</a>
       {ENGINE_ORDER.map((id) => {
         // engine tabs keep the current lens; the engine's own inputs come along
@@ -98,7 +106,7 @@ export function Header() {
       <a className="madeby" href="https://x.com/p_droaraujo" target="_blank" rel="noopener" aria-label={t.xProfile}>
         <svg className="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
         <span className="sep" aria-hidden="true">|</span>
-        {t.madeBy} <span className="wordmark">P<i />dro</span>
+        <span className="by">{t.madeBy}</span> <span className="wordmark">P<i />dro</span>
       </a>
     </header>
   );

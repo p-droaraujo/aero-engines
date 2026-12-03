@@ -99,6 +99,8 @@ export class SceneController {
     camera.far = 200;
     const c = new OrbitControls(camera, dom);
     c.enablePan = true; c.screenSpacePanning = true; c.enableDamping = true; c.dampingFactor = 0.08; c.minZoom = 0.6; c.maxZoom = 4;
+    // touch: vertical swipes scroll the page (the stage is most of a phone screen); sideways swipes orbit, two fingers zoom
+    if (matchMedia('(pointer: coarse)').matches) dom.style.touchAction = 'pan-y';
     this.controls = c;
     const off = new THREE.Vector3();
     const onStart = () => { this.camGoal = null; this.dragging = true; };

@@ -265,7 +265,7 @@ footer .actions .btn { min-height: 32px; }
 
 /* ---------- narrow screens: columns stack so phones work. Last, so it wins. ---------- */
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto 62vh auto auto; height: auto; min-height: 0; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 62vh auto auto; height: auto; min-height: 0; }
   .app.mode-theory { height: 100vh; grid-template-rows: auto minmax(0, 1fr); }
   .stage { border-right: 0; border-bottom: 1px solid var(--line); }
   header { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px; }
@@ -281,4 +281,30 @@ footer .actions .btn { min-height: 32px; }
   .toc { position: static; flex-direction: row; flex-wrap: wrap; border-left: 0; }
   .toc a { border-left: 0; padding: 4px 8px; }
   .theory h1 { font-size: 32px; }
+  /* engine tabs: one row that scrolls sideways if it must, never wider than the screen */
+  nav.engines { overflow-x: auto; scrollbar-width: none; }
+  nav.engines::-webkit-scrollbar { display: none; }
+  nav.engines a { flex: none; white-space: nowrap; padding: 10px 8px; }
+  .madeby .sep, .madeby .by { display: none; }
+  .label .k { font-size: 10px; }
+  .inset .tick { font-size: 11px; }
+  .inset .u { font-size: 11px; }
+}
+@media (max-width: 380px) { .brand { font-size: 16px; gap: 8px; } header { gap: 8px; } }
+/* wide equations scroll inside their own line instead of running off the screen */
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+/* fingers: bigger targets */
+@media (pointer: coarse) {
+  .items button { min-height: 38px; }
+  .lenses button { min-height: 42px; }
+  .ib { width: 38px; height: 38px; }
+  .lang-btn, .switch, .gh { height: 36px; }
+  .gh { width: 36px; }
+  .switch .knob { height: 30px; }
+  .toc a { padding: 8px 10px; }
+}
+/* phone on its side: the stage takes the whole screen height, the chart keeps to one side */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 520px) {
+  .app { grid-template-rows: auto 100svh auto auto; }
+  .inset { max-width: 40%; }
 }
