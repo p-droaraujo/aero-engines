@@ -11,6 +11,8 @@ import { useLang } from './lang';
 
 /** Theory is its own chunk; it never pulls Three.js. */
 const TheoryPage = lazy(() => import('../views/theory/TheoryPage'));
+/** Compare is its own chunk too: SVG only, no Three.js. */
+const ComparePage = lazy(() => import('../views/compare/ComparePage'));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -54,15 +56,20 @@ export function App() {
   useEffect(() => useTip.getState().hide(), [mode]);
   return (
     <ErrorBoundary>
-      <div className={`app${mode === 'theory' ? ' mode-theory' : ''}`}>
+      <div className={`app${mode === 'engine' ? '' : ` mode-${mode}`}`}>
         <Header />
-        {/* the engine screen stays mounted in Theory (hidden by CSS), so returning is instant */}
+        {/* the engine screen stays mounted in Theory and Compare (hidden by CSS), so returning is instant */}
         <Stage />
         <Aside />
         <Footer />
         {mode === 'theory' && (
           <Suspense fallback={<main className="theory" />}>
             <TheoryPage />
+          </Suspense>
+        )}
+        {mode === 'compare' && (
+          <Suspense fallback={<main className="compare" />}>
+            <ComparePage />
           </Suspense>
         )}
       </div>

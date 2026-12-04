@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ENGINES, ENGINE_ORDER } from '../content';
-import { format, useApp } from '../navigator';
+import { format, routeOf, useApp } from '../navigator';
 import { LANGS, t } from '../i18n';
 import { useLang } from './lang';
 import { useTheme } from './theme';
@@ -10,6 +10,7 @@ function Tabs() {
   const engine = useApp((s) => s.engine);
   const lens = useApp((s) => s.lens);
   const inputs = useApp((s) => s.inputs);
+  const compare = useApp((s) => s.compare);
   const nav = useRef<HTMLElement>(null);
   // on a narrow screen the tabs scroll sideways: keep the current one in view
   useEffect(() => {
@@ -30,6 +31,7 @@ function Tabs() {
           </a>
         );
       })}
+      <a href={format(routeOf({ ...useApp.getState(), mode: 'compare', inputs, compare }))} aria-current={mode === 'compare' ? 'page' : 'false'}>{t.tabs.compare}</a>
     </nav>
   );
 }

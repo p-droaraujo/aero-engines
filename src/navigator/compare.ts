@@ -1,0 +1,95 @@
+import { ENGINES, ENGINE_ORDER, shown, type Control, type EngineId, type InputKey, type Inputs } from '../content';
+import { isa, type CycleResult } from '../physics';
+
+/**
+ * Compare: every engine on one chart, flown at one flight condition. Each engine keeps its own design
+ * (the inputs of its tab); the flight condition (M0, h, Tt4) belongs to the comparison.
+ */
+export type CmpLens = 'map' | 'mach' | 'eta';
+export const CMP_LENSES: CmpLens[] = ['map', 'mach', 'eta'];
+export const isCmpLens = (x: string | undefined): x is CmpLens => x !== undefined && (CMP_LENSES as string[]).includes(x);
+
+export type FlightKey = 'M0' | 'h' | 'Tt4';
+export type Flight = Record<FlightKey, number>;
+export const FLIGHT_KEYS: FlightKey[] = ['M0', 'h', 'Tt4'];
+export const FLIGHT_DEFAULT: Flight = { M0: 0.8, h: 11, Tt4: 1670 };
+/** the flight sliders: wide enough for every engine (each one shows where it flies) */
+export const FLIGHT_RANGE: Record<FlightKey, Pick<Control, 'min' | 'max' | 'step' | 'digits' | 'unit'>> = {
+  M0: { min: 0.1, max: 5, step: 0.05, digits: 2 },
+  h: { min: 0, max: 20, step: 0.5, digits: 1, unit: 'km' },
+  Tt4: { min: 1200, max: 2200, step: 10, digits: 0, unit: 'K' },
+};
+
+export interface CompareState {
+  lens: CmpLens;
+  flight: Flight;
+  hidden: EngineId[];
+  /** the engine whose row is open in the table */
+  open: EngineId | null;
+}
+export const COMPARE_DEFAULT: CompareState = { lens: 'map', flight: FLIGHT_DEFAULT, hidden: [], open: null };
+
+/** The parameter each engine's curve sweeps on the Map and η lenses (the ramjet has none: it is a point). */
+export const SWEEP: Record<EngineId, InputKey | null> = { ramjet: null, turbojet: 'pic', turbofan: 'alpha', turboprop: 'pic' };
+/** The turboprop's ṁ0 counts only its core air, not the air its propeller moves: its F/ṁ0 does not compare. */
+export const hasF = (id: EngineId): boolean => id !== 'turboprop';
+
+const ctl = (id: EngineId, k: InputKey) => ENGINES[id].controls.find((c) => c.k === k)!;
+export const machRange = (id: EngineId): [number, number] => [ctl(id, 'M0').min, ctl(id, 'M0').max];
+export const flies = (id: EngineId, M0: number): boolean => M0 >= machRange(id)[0] && M0 <= machRange(id)[1];
+
+/** The design controls of an engine that the comparison lets you change (not the flight condition). */
+export const designControls = (id: EngineId, i: Inputs): Control[] =>
+  ENGINES[id].controls.filter((c) => !(FLIGHT_KEYS as InputKey[]).includes(c.k) && (c.toggle || shown(c, i)));
+
+export const merged = (i: Inputs, f: Flight, over: Partial<Inputs> = {}): Inputs => ({ ...i, ...f, ...over });
+export const run = (id: EngineId, i: Inputs, f: Flight, over: Partial<Inputs> = {}): CycleResult => {
+  const m = merged(i, f, over);
+  return ENGINES[id].cycle({ ...m, T0: isa(m.h * 1000).T });
+};
+
+export interface Pt { v: number; r: CycleResult }
+const N = 80;
+/** A sweep of one input over [a, b]; points with no cycle drop out. */
+export function sweep(id: EngineId, i: Inputs, f: Flight, k: InputKey, a: number, b: number): Pt[] {
+  const out: Pt[] = [];
+  for (let n = 0; n <= N; n++) {
+    const v = a + ((b - a) * n) / N;
+    const r = run(id, i, f, { [k]: v });
+    if (r.ok) out.push({ v, r });
+  }
+  return out;
+}
+
+/** The design inputs worth writing to a link: those shown that differ from the engine's defaults. */
+export function designDiff(id: EngineId, i: Inputs): Partial<Inputs> {
+  const d = ENGINES[id].defaults, out: Partial<Inputs> = {};
+  for (const c of designControls(id, i)) if (i[c.k] !== undefined && i[c.k] !== d[c.k]) out[c.k] = i[c.k];
+  return out;
+}
+
+const DESIGN_COLS: InputKey[] = ['pic', 'pif', 'alpha', 'mix', 'ab', 'Tt7', 'tt', 'etaProp'];
+
+/**
+ * CSV of the comparison: one row per engine shown, its design, the flight condition and the results.
+ * '.' as the decimal mark and ',' as the separator, as the engine CSV.
+ */
+export function compareCsv(inputs: Record<EngineId, Inputs>, c: CompareState): string {
+  const head = ['engine', 'M0', 'h_km', 'Tt4_K', ...DESIGN_COLS, 'F/m0_N.s/kg', 'S_mg/(N.s)', 'etaT_%', 'etaP_%', 'eta0_%', 'status'];
+  const rows: (string | number)[][] = [head];
+  for (const id of ENGINE_ORDER) {
+    if (c.hidden.includes(id)) continue;
+    const i = inputs[id], m = merged(i, c.flight), on = flies(id, c.flight.M0), r = run(id, i, c.flight);
+    const keys = new Set(ENGINES[id].controls.filter((x) => shown(x, m)).map((x) => x.k));
+    const v = (x: number, d: number) => (on && r.ok ? x.toFixed(d) : '');
+    rows.push([
+      ENGINES[id].name, c.flight.M0, c.flight.h, c.flight.Tt4,
+      ...DESIGN_COLS.map((k) => (keys.has(k) ? (i[k] ?? '') : '')),
+      hasF(id) ? v(r.F, 1) : '', v(r.S, 2), v(r.etaT * 100, 2), v(r.etaP * 100, 2), v(r.eta0 * 100, 2),
+      on ? (r.why ?? 'ok') : 'out-of-range',
+    ]);
+  }
+  return rows.map((x) => x.join(',')).join('\n') + '\n';
+}
+
+export const compareCsvName = (f: Flight): string => `compare-M0${f.M0}_h${f.h}_Tt4${f.Tt4}.csv`;

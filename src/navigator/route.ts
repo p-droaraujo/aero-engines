@@ -1,12 +1,15 @@
-import { ENGINES, isEngineId, shown, type EngineId, type InputKey, type Inputs } from '../content';
+import { ENGINES, ENGINE_ORDER, isEngineId, shown, type EngineId, type InputKey, type Inputs } from '../content';
+import { FLIGHT_KEYS, FLIGHT_RANGE, isCmpLens, type CmpLens, type Flight, type FlightKey } from './compare';
 
 /**
  * The URL holds the screen. Two patterns:
  *   #/engine/lens/item?M0=…&pic=…&Tt4=…&h=…  (a control hidden by an option is left out)
  *   #/theory/section
+ *   #/compare/lens?M0=…&h=…&Tt4=…&hide=ramjet,…&turbojet.pic=…  (design inputs only where they differ from the defaults)
  */
 export type Route =
   | { mode: 'theory'; section: string | null }
+  | { mode: 'compare'; lens: CmpLens; flight: Partial<Flight>; hidden: EngineId[]; inputs: Partial<Record<EngineId, Partial<Inputs>>> }
   | { mode: 'engine'; engine: EngineId; lens: number; item: number; inputs: Partial<Inputs> };
 
 export const HOME = '#/ramjet/anatomy/overview';
@@ -14,17 +17,39 @@ export const HOME = '#/ramjet/anatomy/overview';
 /** Clamp a value into its slider range; null when the text is not a number. */
 function readInput(engine: EngineId, k: string, v: string): [InputKey, number] | null {
   const c = ENGINES[engine].controls.find((x) => x.k === k);
-  if (!c || v.trim() === '') return null;
+  if (!c) return null;
+  const n = clampTo(c, v);
+  return n === null ? null : [c.k, c.toggle ? Math.round(n) : n];
+}
+function clampTo(c: { min: number; max: number }, v: string): number | null {
+  if (v.trim() === '') return null;
   const n = Number(v);
-  if (!Number.isFinite(n)) return null;
-  const v2 = Math.min(c.max, Math.max(c.min, n));
-  return [c.k, c.toggle ? Math.round(v2) : v2];
+  return Number.isFinite(n) ? Math.min(c.max, Math.max(c.min, n)) : null;
+}
+
+function parseCompare(lens: string | undefined, query: string): Route {
+  const r: Extract<Route, { mode: 'compare' }> = { mode: 'compare', lens: isCmpLens(lens) ? lens : 'map', flight: {}, hidden: [], inputs: {} };
+  for (const [k, v] of new URLSearchParams(query)) {
+    if ((FLIGHT_KEYS as string[]).includes(k)) {
+      const n = clampTo(FLIGHT_RANGE[k as FlightKey], v);
+      if (n !== null) r.flight[k as FlightKey] = n;
+    } else if (k === 'hide') {
+      r.hidden = ENGINE_ORDER.filter((id) => v.split(',').includes(id));
+    } else {
+      const [id, key = ''] = k.split('.');
+      if (!isEngineId(id) || (FLIGHT_KEYS as string[]).includes(key)) continue;
+      const kv = readInput(id, key, v);
+      if (kv) (r.inputs[id] ??= {})[kv[0]] = kv[1];
+    }
+  }
+  return r;
 }
 
 export function parse(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
   const [, a, b, c] = path.split('/');
   if (a === 'theory') return { mode: 'theory', section: b || null };
+  if (a === 'compare') return parseCompare(b, query);
   const engine: EngineId = isEngineId(a) ? a : 'ramjet';
   const lenses = ENGINES[engine].lenses;
   const lens = Math.max(0, lenses.findIndex((l) => l.id === b));
@@ -39,6 +64,14 @@ export function parse(hash: string): Route {
 
 export function format(r: Route): string {
   if (r.mode === 'theory') return r.section ? `#/theory/${r.section}` : '#/theory';
+  if (r.mode === 'compare') {
+    const q = [
+      ...FLIGHT_KEYS.filter((k) => r.flight[k] !== undefined).map((k) => `${k}=${r.flight[k]}`),
+      ...(r.hidden.length ? [`hide=${r.hidden.join(',')}`] : []),
+      ...ENGINE_ORDER.flatMap((id) => ENGINES[id].controls.filter((c) => r.inputs[id]?.[c.k] !== undefined).map((c) => `${id}.${c.k}=${r.inputs[id]![c.k]}`)),
+    ].join('&');
+    return `#/compare/${r.lens}${q ? `?${q}` : ''}`;
+  }
   const e = ENGINES[r.engine];
   const l = e.lenses[r.lens]!;
   const q = e.controls

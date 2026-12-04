@@ -24,7 +24,7 @@ await page.waitForTimeout(800);
 // walk the UI itself (works on the dev server and on the production build): engine tabs → lens tabs → chips
 const routes = [];
 const engines = await page.locator('nav.engines a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-for (const href of engines.filter((h) => !h.startsWith('#/theory'))) {
+for (const href of engines.filter((h) => !h.startsWith('#/theory') && !h.startsWith('#/compare'))) {
   for (const options of [false, true]) {
     await page.evaluate((h) => { location.hash = h; }, href);
     await page.waitForTimeout(300);
@@ -50,12 +50,14 @@ for (const href of engines.filter((h) => !h.startsWith('#/theory'))) {
 await page.evaluate(() => { location.hash = '#/theory'; });
 await page.waitForSelector('.toc a');
 routes.push(...(await page.locator('.toc a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))));
+// Compare: each lens, with every engine and with the afterburners on
+for (const l of ['map', 'mach', 'eta']) routes.push(`#/compare/${l}`, `#/compare/${l}?M0=2.5&turbojet.ab=1&turbofan.mix=1&turbofan.ab=1`);
 
 let n = 0;
 for (const r of routes) {
   await page.evaluate((h) => { location.hash = h; }, r);
-  await page.waitForTimeout(r.includes('theory') ? 250 : 350);
-  const title = await page.evaluate(() => document.querySelector('.card h3')?.textContent ?? document.querySelector('.theory h1')?.textContent);
+  await page.waitForTimeout(r.includes('theory') || r.includes('compare') ? 250 : 350);
+  const title = await page.evaluate(() => (location.hash.startsWith('#/compare') ? document.querySelector('.compare h2')?.textContent && document.querySelector('.chart svg path') && 'ok' : document.querySelector('.card h3')?.textContent ?? document.querySelector('.theory h1')?.textContent));
   if (!title) errors.push(`${r}: nothing rendered`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${r.replace(/[#/]/g, '_')}.png` });
   n++;

@@ -167,6 +167,48 @@ await page.mouse.move(c.x + 400, c.y + 400); await page.mouse.down(); await page
 await page.locator('.tool[aria-label="Recenter"]').click();
 await page.waitForTimeout(800);
 
+// Compare: the tab, lenses, the table as legend, a click on a curve, a design shared with the engine tab, CSV
+await page.locator('nav.engines a', { hasText: 'Compare' }).click();
+await page.waitForSelector('.compare .chart svg path');
+check((await hash()).startsWith('#/compare/map'), 'the Compare tab opens the Map lens');
+check((await page.locator('.chart .curve').count()) >= 2, 'Map draws the engine curves');
+await page.locator('.cbar .lenses button', { hasText: 'Mach' }).click();
+check((await hash()).startsWith('#/compare/mach') && (await page.locator('.compare h2').textContent()) === 'Flight Mach', 'Mach lens: title and URL follow');
+await page.locator('tr.row').first().locator('.eye').click();
+await page.waitForTimeout(200);
+check((await hash()).includes('hide=ramjet') && (await page.locator('tr.row.off').count()) === 1, 'the eye hides an engine and the link keeps it');
+await page.locator('tr.row').first().locator('.eye').click();
+await page.locator('.cbar .lenses button', { hasText: 'Map' }).click();
+await page.locator('tr.row', { hasText: 'Turbojet' }).click();
+const tj = page.locator('tr.detail input[type=range]').first();
+await tj.focus(); for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowRight');
+await page.waitForTimeout(300);
+const picCmp = new URLSearchParams((await hash()).split('?')[1]).get('turbojet.pic');
+check(picCmp !== null, `a design slider in Compare writes the link (turbojet.pic=${picCmp})`);
+const curve = await page.locator('.chart .curve').evaluateAll((ps) => ps.map((p) => p.getAttribute('d')));
+const wrapBox = await page.locator('.chartwrap').boundingBox();
+const tf = curve[0]; // the open engine draws last: take another one
+const [, cx, cy] = /M([\d.]+) ([\d.]+)/.exec(tf);
+await page.mouse.move(wrapBox.x + +cx, wrapBox.y + +cy);
+await page.waitForTimeout(200);
+check(await page.locator('.ctip').isVisible(), 'hovering a curve shows its numbers');
+await page.mouse.click(wrapBox.x + +cx, wrapBox.y + +cy);
+await page.waitForTimeout(300);
+check((await page.locator('tr.row.open').count()) === 1, 'clicking a curve opens that engine in the table');
+await page.locator('.q').hover();
+await page.waitForTimeout(250);
+check((await page.locator('.tip.on b').textContent()) === 'Thrust and fuel', 'the "?" explains the chart');
+const [cdl] = await Promise.all([page.waitForEvent('download'), page.locator('.compare .btn', { hasText: 'CSV' }).click()]);
+const ctext = await (await import('node:fs')).promises.readFile(await cdl.path(), 'utf8');
+check(cdl.suggestedFilename().startsWith('compare-') && ctext.trim().split('\n').length === 5, `Compare CSV downloads (${cdl.suggestedFilename()})`);
+await page.locator('nav.engines a', { hasText: 'Turbojet' }).click();
+await page.waitForSelector('.card h3');
+check(new URLSearchParams((await hash()).split('?')[1]).get('pic') === picCmp, 'the turbojet tab has the πc set in Compare');
+await page.goBack(); await page.waitForTimeout(400);
+check((await hash()).startsWith('#/compare/map'), 'back returns to Compare');
+await page.locator('nav.engines a', { hasText: 'Turbojet' }).click();
+await page.waitForSelector('.card h3');
+
 // language: Portuguese on request, English back; the choice is remembered
 await page.locator('.lang-btn').click();
 await page.locator('.lang-menu button', { hasText: 'Português' }).click();

@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Inputs } from '../content';
 import { format, parse, type Route } from './route';
-import { compute, inputsOf, useApp } from './store';
+import { compute, inputsOf, routeOf, useApp } from './store';
 import { toCsv } from './csv';
+import { CMP_LENSES, COMPARE_DEFAULT, FLIGHT_RANGE, compareCsv, run } from './compare';
 
 /**
  * any state the UI can reach: an engine, a lens, every control on one of its steps, and an item the
@@ -31,7 +32,7 @@ describe('route', () => {
   it('any text parses to a valid route with inputs inside their ranges', () =>
     fc.assert(fc.property(fc.string(), fc.string(), fc.string(), fc.string(), (a, b, c, q) => {
       const r = parse(`#/${a}/${b}/${c}?${q}&M0=${a}&Tt4=${q}`);
-      if (r.mode === 'theory') return true;
+      if (r.mode !== 'engine') return true;
       const e = ENGINES[r.engine];
       expect(e.lenses[r.lens]?.items[r.item]).toBeDefined();
       for (const ctl of e.controls) {
@@ -109,5 +110,67 @@ describe('csv', () => {
       expect(row.split(',').length, row).toBe(3); // no thousands separators splitting a number
       if (unit === 'K') expect(Number.isFinite(Number(value)), row).toBe(true);
     }
+  });
+});
+
+describe('compare', () => {
+  /** any comparison the UI can reach: a lens, flight values on their steps, hidden engines, design inputs that differ */
+  const step = (min: number, max: number, s: number) => fc.integer({ min: 0, max: Math.round((max - min) / s) }).map((n) => +(min + n * s).toFixed(6));
+  const reachableCompare: fc.Arbitrary<Route> = fc.record({
+    lens: fc.constantFrom(...CMP_LENSES),
+    M0: step(FLIGHT_RANGE.M0.min, FLIGHT_RANGE.M0.max, FLIGHT_RANGE.M0.step),
+    h: step(FLIGHT_RANGE.h.min, FLIGHT_RANGE.h.max, FLIGHT_RANGE.h.step),
+    Tt4: step(FLIGHT_RANGE.Tt4.min, FLIGHT_RANGE.Tt4.max, FLIGHT_RANGE.Tt4.step),
+    hidden: fc.subarray(ENGINE_ORDER),
+    pic: step(ENGINES.turbojet.controls.find((c) => c.k === 'pic')!.min, 40, 1),
+    alpha: fc.option(step(1, 10, 0.5), { nil: undefined }),
+  }).map((x) => ({
+    mode: 'compare' as const, lens: x.lens, flight: { M0: x.M0, h: x.h, Tt4: x.Tt4 }, hidden: x.hidden,
+    inputs: { turbojet: { pic: x.pic }, ...(x.alpha !== undefined ? { turbofan: { alpha: x.alpha } } : {}) },
+  }));
+
+  it('parse(format(route)) = route for compare routes', () =>
+    fc.assert(fc.property(reachableCompare, (r) => { expect(parse(format(r))).toEqual(r); }), { numRuns: 1000 }));
+
+  it('junk is ignored and values are clamped', () => {
+    const r = parse('#/compare/nope?M0=99&h=abc&hide=ramjet,x&turbojet.pic=999&turbojet.M0=2&x.pic=3');
+    expect(r).toEqual({ mode: 'compare', lens: 'map', flight: { M0: FLIGHT_RANGE.M0.max }, hidden: ['ramjet'], inputs: { turbojet: { pic: 40 } } });
+  });
+
+  it('the link carries the comparison and the designs that differ from the defaults', () => {
+    useApp.getState().applyRoute(parse('#/compare/eta?M0=1.2&hide=turboprop&turbofan.alpha=8'));
+    useApp.getState().setInputOf('turbojet', 'ab', 1);
+    const s = useApp.getState();
+    expect(s.mode).toBe('compare');
+    expect(s.compare).toMatchObject({ lens: 'eta', flight: { M0: 1.2 }, hidden: ['turboprop'] });
+    expect(format(routeOf(s))).toContain('turbofan.alpha=8');
+    expect(format(routeOf(s))).toContain('turbojet.ab=1');
+    expect(format(routeOf(s))).not.toContain('ramjet.');
+  });
+
+  it('an input changed in Compare is the input of the engine tab, and its results follow', () => {
+    useApp.getState().applyRoute(parse('#/turbojet/anatomy/overview'));
+    useApp.getState().applyRoute(parse('#/compare/map'));
+    useApp.getState().setInputOf('turbojet', 'pic', 17);
+    const s = useApp.getState();
+    expect(s.inputs.turbojet.pic).toBe(17);
+    expect(s.results).toEqual(compute(ENGINES.turbojet, s.inputs.turbojet));
+  });
+
+  it('the CSV has one row per engine shown, with "." decimals', () => {
+    const inputs = Object.fromEntries(ENGINE_ORDER.map((id) => [id, { ...ENGINES[id].defaults }])) as Record<EngineId, Inputs>;
+    const text = compareCsv(inputs, { ...COMPARE_DEFAULT, hidden: ['ramjet'] });
+    const rows = text.trim().split('\n');
+    expect(rows).toHaveLength(4);
+    const n = rows[0]!.split(',').length;
+    for (const row of rows) expect(row.split(',').length, row).toBe(n);
+    expect(rows.find((r) => r.startsWith('Turboprop'))).toMatch(/,,[\d.]+,/); // no F/ṁ0 for the turboprop
+  });
+
+  it('the ramjet equals the turbojet at πc = 1', () => {
+    const f = COMPARE_DEFAULT.flight;
+    const a = run('ramjet', ENGINES.ramjet.defaults, { ...f, M0: 2 }), b = run('turbojet', { ...ENGINES.turbojet.defaults, pic: 1, ab: 0 }, { ...f, M0: 2 });
+    expect(a.F).toBeCloseTo(b.F, 6);
+    expect(a.S).toBeCloseTo(b.S, 6);
   });
 });
