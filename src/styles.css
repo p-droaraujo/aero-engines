@@ -97,6 +97,11 @@ aside { padding: 18px 18px; overflow: auto; display: flex; flex-direction: colum
 .btn:active:not(:disabled) { transform: scale(0.97); transition: transform 120ms var(--ease-out); }
 .ctl label { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
 .ctl output { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* a slider's value: a quiet button that becomes a text box to type the exact number */
+.val { font: inherit; font-weight: 500; color: var(--ink); background: transparent; border: 1px solid transparent; padding: 0 4px; margin: -1px -5px -1px 0; cursor: text; white-space: nowrap; }
+.val:hover { border-color: var(--line-2); background: var(--card); }
+.val-edit { display: inline-flex; align-items: baseline; gap: 4px; color: var(--ink-3); white-space: nowrap; }
+.val-edit input { width: 8ch; font: inherit; font-weight: 500; color: var(--ink); background: var(--card); border: 1px solid var(--signal); padding: 0 4px; text-align: right; }
 input[type=range] { width: 100%; height: 32px; accent-color: var(--signal); touch-action: manipulation; }
 footer { grid-column: 1 / -1; display: flex; gap: 0; border-top: 1px solid var(--line); }
 footer div { flex: 1; padding: 8px 16px; border-right: 1px solid var(--line); }

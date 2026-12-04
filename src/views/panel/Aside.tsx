@@ -1,8 +1,8 @@
 import { GLOSSARY, shown, type InputKey } from '../../content';
 import { engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
-import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
+import { ValueEdit } from '../common/ValueEdit';
 
 function LensTabs() {
   const engine = useApp(engineOf);
@@ -129,7 +129,7 @@ function Controls() {
         return (
           <div className="ctl" key={c.k}>
             <label htmlFor={`in-${c.k}`}>
-              <span><Rich text={c.label} /></span> <output>{fmt(v, c.digits) + (c.unit ? NB + c.unit : '')}</output>
+              <span><Rich text={c.label} /></span> <ValueEdit v={v} digits={c.digits} unit={c.unit} min={c.min} max={c.max} label={plain(c.label)} onCommit={(x) => setInput(c.k, x)} />
             </label>
             <input id={`in-${c.k}`} type="range" min={c.min} max={c.max} step={c.step} value={v} onChange={(e) => setInput(c.k, Number(e.target.value))} />
             {c.note && <div className="hint2 num">{c.note(inputs)}</div>}

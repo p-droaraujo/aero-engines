@@ -154,6 +154,18 @@ const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('foo
 const text = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
 check(dl.suggestedFilename().startsWith('turbojet-') && text.startsWith('quantity,value,unit') && text.split('\n').filter(Boolean).every((l) => l.split(',').length === 3 || l.includes('"')), `CSV downloads (${dl.suggestedFilename()})`);
 
+// exact entry: click a slider's value, type a textbook number (off the slider's step), Enter
+const picVal = page.locator('aside .ctl', { hasText: 'Pressure ratio' }).locator('.val');
+const picBox = page.locator('aside .ctl', { hasText: 'Pressure ratio' }).locator('.val-edit input');
+await picVal.click(); await picBox.fill('12.3'); await picBox.press('Enter');
+await page.waitForTimeout(300);
+check((await picVal.textContent()) === '12.3' && new URLSearchParams((await hash()).split('?')[1]).get('pic') === '12.3', `typing 12.3 sets πc exactly (shows "${await picVal.textContent()}")`);
+await picVal.click(); await picBox.fill('999'); await picBox.press('Escape');
+check((await picVal.textContent()) === '12.3', 'Escape keeps the value');
+await picVal.click(); await picBox.fill('999'); await picBox.press('Enter');
+await page.waitForTimeout(300);
+check((await picVal.textContent()) === '40.0', 'a value past the range is clamped to its end');
+
 // theme
 await page.locator('.switch').click();
 await page.waitForTimeout(600);
