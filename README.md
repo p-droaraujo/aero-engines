@@ -84,6 +84,6 @@ Propulsion Lab is free and stays free. If it helped you study, teach or design, 
 ## License
 
 [MIT](LICENSE): use it, change it, teach with it; keep the copyright notice.
-The name "Propulsion Lab" and the P-dro orbit mark identify the original project and are not covered by the license.
+The name "Propulsion Lab" and its logo identify the original project and are not covered by the license.
 
 Format inspired by Dilum Sanjaya's interactive primers ([dilum.dev](https://dilum.dev)). Made by [P-dro](https://x.com/p_droaraujo).
