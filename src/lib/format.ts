@@ -19,3 +19,22 @@ export function fmt(v: number, digits = 0): string {
 
 /** Non-breaking space between a number and its unit. */
 export const NB = ' ';
+
+/**
+ * Read a typed number. The UI locale's decimal mark is the decimal; the other mark groups thousands,
+ * unless it appears once and is not followed by exactly three digits (12.5 typed in Portuguese).
+ */
+export function readNumber(text: string, decimal: string): number | null {
+  const s = text.trim().replace(/\s/g, '');
+  if (!s) return null;
+  const other = decimal === ',' ? '.' : ',';
+  const parts = s.split(other);
+  let clean: string;
+  if (s.includes(decimal)) clean = parts.join('').replace(decimal, '.');
+  else if (parts.length === 2 && !/^\d{3}$/.test(parts[1]!)) clean = parts.join('.');
+  else clean = parts.join('');
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(clean)) return null;
+  const n = Number(clean);
+  return Number.isFinite(n) ? n : null;
+}
+

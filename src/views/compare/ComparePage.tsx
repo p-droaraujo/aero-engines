@@ -9,6 +9,7 @@ import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { useTip } from '../common/tip';
 import { CompareChart, optionsOf } from './CompareChart';
+import { ValueEdit } from '../common/ValueEdit';
 
 /** A slider in the comparison: the same label and value line as the engine panel, smaller. */
 function Mini({ c, v, onChange }: { c: Pick<Control, 'k' | 'label' | 'min' | 'max' | 'step' | 'digits' | 'unit'>; v: number; onChange: (v: number) => void }) {
@@ -16,7 +17,7 @@ function Mini({ c, v, onChange }: { c: Pick<Control, 'k' | 'label' | 'min' | 'ma
   return (
     <div className="ctl mini">
       <label htmlFor={id}>
-        <span><Rich text={c.label} /></span> <output>{fmt(v, c.digits) + (c.unit ? NB + c.unit : '')}</output>
+        <span><Rich text={c.label} /></span> <ValueEdit v={v} digits={c.digits} unit={c.unit} min={c.min} max={c.max} label={plain(c.label)} onCommit={onChange} />
       </label>
       <input id={id} type="range" min={c.min} max={c.max} step={c.step} value={v} onChange={(e) => onChange(Number(e.target.value))} />
     </div>
