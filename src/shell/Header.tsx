@@ -50,13 +50,15 @@ function ThemeSwitch() {
   );
 }
 
-/** P-dro's orbit mark: the P inside a tilted orbit with its satellite (also the favicon). */
-export function OrbitP() {
+/** Propulsion Lab mark: a de Laval lip and a shock-diamond plume (also the favicon).
+ *  Thermal palette from the design system's temp ramp: --cold, --mid, --hot.
+ *  Nozzle uses currentColor (ink); sized by `.brand .plume-mark` (30x30). */
+export function PlumeMark() {
   return (
-    <svg className="orbit-p" viewBox="0 0 32 32" aria-hidden="true">
-      <ellipse cx="16" cy="17" rx="14.2" ry="5.8" fill="none" stroke="var(--signal)" strokeWidth="2.2" transform="rotate(-18 16 17)" />
-      <path fill="currentColor" fillRule="evenodd" d="M9 4h8.5a7 7 0 0 1 0 14H14.2v10H9zM14.2 8.6h3.1a2.4 2.4 0 0 1 0 4.8h-3.1z" />
-      <circle cx="28.6" cy="11.4" r="2.6" fill="var(--signal)" />
+    <svg className="plume-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path fill="currentColor" d="M1.6,6.8 L7.4,6.8 L9.4,9.6 L13.6,6.2 L13.6,9.4 L9.4,12.6 L7.4,9.9 L4.6,9.9 L4.6,22.1 L7.4,22.1 L9.4,19.4 L13.6,22.6 L13.6,25.8 L9.4,22.4 L7.4,25.2 L1.6,25.2 Z" />
+      <polygon fill="var(--cold, #3a63d8)" points="18.0,12.3 23.0,16 18.0,19.7 13.0,16" />
+      <polygon fill="var(--hot, #d9481c)" points="26.9,13.5 30.3,16 26.9,18.5 23.5,16" />
     </svg>
   );
 }
@@ -99,7 +101,7 @@ export function Header() {
   return (
     <header>
       <a className="brand" href="#/" aria-label={t.brandHome}>
-        <OrbitP />
+        <PlumeMark />
         {t.brand}
       </a>
       <Tabs />

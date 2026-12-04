@@ -2,7 +2,7 @@ import { compressorStages, drawnStages, turbineStages, turbojet as cycle } from 
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine } from '../types';
-import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOffOn, kOptPic, kS, kT, kV, kf, sweep } from '../rows';
+import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOffOn, kOptPic, kS, kT, kV, kf, stagesRow, sweep } from '../rows';
 import type { CycleInputs } from '../../physics';
 import type { Inputs } from '../types';
 
@@ -42,7 +42,7 @@ export const turbojet: Engine = {
     { id: 'anatomy', name: 'Anatomy', items: [
       { id: 'overview', chip: 'Overview', title: 'Turbojet', body: 'A ramjet with a compressor in front, driven by a turbine behind. It compresses the air even standing still.', kv: (r) => [kV(r)], scene: {} },
       { id: 'inlet', part: 'inlet', kv: (r) => [kT(r, 0, 2)], scene: core('inlet') },
-      { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, String(compressorStages(i.pic ?? 1))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
+      { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, stagesRow(compressorStages(i.pic ?? 1))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
       { id: 'burner', part: 'burner', kv: (r) => [kT(r, 3, 4), kf(r)], scene: core('burner') },
       { id: 'turb', part: 'turb', kv: (r, i) => [kT(r, 4, 5), [t.rows.stages, String(turbineStages(drawnStages(i.pic ?? 1)))]], scene: core('turb') },
       { id: 'ab', part: 'ab', kv: (r) => [kT(r, 5, 7), kf(r)], scene: core('ab'), adds: 'ab' },

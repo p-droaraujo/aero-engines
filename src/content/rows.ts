@@ -46,5 +46,8 @@ export const kOffOn = (off: CycleResult, on: CycleResult): Row[] => [
 export const core = (focus: string): Scene => ({ focus, explode: 0.55, hide: ['casing'] });
 export const sweep = (k: Scene['sweep'], charts: Scene['charts'] = ['F', 'S']): Scene => ({ inset: 'sweep', sweep: k, charts });
 
+/** The compressor's stage row: with no compression the model still draws one stage, turning idle. */
+export const stagesRow = (n: number): string => (n === 0 ? t.rows.idleStage : String(n));
+
 export const M0_LABEL = 'Flight Mach [[M0]]';
 export const altitude: Control = { k: 'h', label: '[[h:Altitude]]', min: 0, max: 20, step: 0.5, digits: 1, unit: 'km' };
