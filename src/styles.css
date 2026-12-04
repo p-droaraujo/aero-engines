@@ -113,6 +113,7 @@ nav.engines { display: flex; gap: 0; margin-left: 12px; flex: 1; }
 nav.engines a { font: 500 13px "IBM Plex Mono"; color: var(--ink-3); text-decoration: none; padding: 6px 12px; border-bottom: 2px solid transparent; }
 nav.engines a:hover { color: var(--ink); }
 nav.engines a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--signal); }
+nav.engines .sep { flex: none; width: 1px; height: 16px; background: var(--line-2); align-self: center; margin: 0 10px; }
 .lenses { display: flex; border: 1px solid var(--line-2); }
 .lenses button { flex: 1; font: 500 12px "IBM Plex Mono"; min-height: 34px; border: 0; border-right: 1px solid var(--line-2); background: transparent; color: var(--ink-3); cursor: pointer; }
 .lenses button:last-child { border-right: 0; }
@@ -376,6 +377,7 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; font-varian
   nav.engines { overflow-x: auto; scrollbar-width: none; }
   nav.engines::-webkit-scrollbar { display: none; }
   nav.engines a { flex: none; white-space: nowrap; padding: 10px 8px; }
+  nav.engines .sep { margin: 0 4px; }
   .madeby .sep, .madeby .by { display: none; }
   .label .k { font-size: 10px; }
   .inset .tick { font-size: 11px; }

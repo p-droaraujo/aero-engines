@@ -138,6 +138,8 @@ describe('compare', () => {
   });
 
   it('the link carries the comparison and the designs that differ from the defaults', () => {
+    // start from the defaults: the property tests above leave random designs in the store
+    useApp.setState({ inputs: Object.fromEntries(ENGINE_ORDER.map((id) => [id, { ...ENGINES[id].defaults }])) as Record<EngineId, Inputs> });
     useApp.getState().applyRoute(parse('#/compare/eta?M0=1.2&hide=turboprop&turbofan.alpha=8'));
     useApp.getState().setInputOf('turbojet', 'ab', 1);
     const s = useApp.getState();
