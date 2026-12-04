@@ -1,7 +1,7 @@
 # Propulsion Lab
 
 **See how a jet engine works, from parts to performance.**
-An open-source, interactive lab for jet engine cycles. Pick an engine, read it through three lenses (**Anatomy**, **Cycle**, **Performance**) and move the parameters: the 3D engine, the T–s diagram and the performance curves follow every move.
+An open-source, interactive lab for jet engine cycles. Pick an engine, read it through three lenses (**Anatomy**, **Cycle**, **Performance**) and move the parameters: the 3D engine, the T–s diagram and the performance curves follow every move. Then put every engine on one chart and see where each one wins.
 
 **[Open the lab → aero-engines.vercel.app](https://aero-engines.vercel.app)**
 
@@ -32,9 +32,11 @@ It is made for:
 |---|---|
 | ![Specific thrust and fuel consumption against the compressor pressure ratio](docs/images/perf.jpg) | ![The ramjet cycle on a T–s diagram, heat addition highlighted](docs/images/ts.jpg) |
 
+![Compare: fuel consumption against specific thrust for the ramjet, turbojet and turbofan at Mach 0.8 and 11 km, with a table of their efficiencies below](docs/images/compare.jpg)
+
 ## Roadmap
 
-Real cycles with component efficiencies and pressure losses; absolute thrust; rocket engines.
+Next: pin a reference design to compare against, absolute thrust, SI or imperial units, a projector mode for class, and exact numeric entry. Then real cycles with component efficiencies and pressure losses, off-design performance, and rocket engines.
 
 ## Run it locally
 
