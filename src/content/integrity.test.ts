@@ -1,6 +1,7 @@
 /** Content integrity: the compiler checks shapes, these tests check meaning. */
 import { describe, expect, it } from 'vitest';
-import { isa, type Reason } from '../physics';
+import { drawnStages, isa, type Reason } from '../physics';
+import { t } from '../i18n';
 import { ENGINES, ENGINE_ORDER, GLOSSARY, MESSAGES, THEORY, shown, type Block, type Engine, type Inputs } from './index';
 
 const TERM = /\[\[(\w+)(?::[^\]]+)?\]\]/g;
@@ -91,6 +92,18 @@ describe('content integrity', () => {
       expect(it, route).toBeDefined();
       const inputs = { ...e.defaults, ...Object.fromEntries([...new URLSearchParams(query)].map(([k, v]) => [k, Number(v)])) } as Inputs;
       expect(shown(it!, inputs), route).toBe(true);
+    }
+  });
+
+  it('the compressor item counts the stages the 3D model draws, also with no compression', () => {
+    for (const id of ['turbojet', 'turbofan'] as const) {
+      const e = ENGINES[id], comp = e.lenses.flatMap((l) => l.items).find((it) => it.id === 'comp')!;
+      for (const pic of [1, 1.5, 10, 40]) {
+        const i = { ...e.defaults, pic, ...(id === 'turbofan' ? { pif: 1.5 } : {}) };
+        const corePR = id === 'turbofan' ? Math.max(1, pic / 1.5) : pic;
+        const row = comp.kv!(run(e, i), i).find(([k]) => k === t.rows.stages)![1];
+        expect(parseInt(row, 10), `${id} πc ${pic}: "${row}"`).toBe(drawnStages(corePR));
+      }
     }
   });
 
