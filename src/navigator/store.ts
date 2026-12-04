@@ -3,6 +3,7 @@ import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Engine, type InputKey
 import { isa, type CycleResult, type Station } from '../physics';
 import { format, parse, type Route } from './route';
 import { writeLast } from './last';
+import { COMPARE_DEFAULT, designDiff, type CompareState } from './compare';
 
 /**
  * The app state. One Zustand store: components read slices with selectors,
@@ -19,7 +20,7 @@ export interface ViewOptions {
 }
 
 export interface AppState {
-  mode: 'engine' | 'theory';
+  mode: 'engine' | 'theory' | 'compare';
   engine: EngineId;
   lens: number;
   item: number;
@@ -35,6 +36,7 @@ export interface AppState {
   hoverTag: string | null;
   /** bumped to ask the camera to return to its framed view */
   recenter: number;
+  compare: CompareState;
 
   applyRoute: (r: Route) => void;
   goItem: (lens: number, item: number, tag?: string | null) => void;
@@ -46,6 +48,10 @@ export interface AppState {
   setView: (v: Partial<ViewOptions>) => void;
   doRecenter: () => void;
   setHoverTag: (t: string | null) => void;
+  /** a change to the comparison; push for a new screen (a lens), else the URL is replaced */
+  setCompare: (c: Partial<CompareState>, push?: boolean) => void;
+  /** an input of any engine (the comparison edits engines other than the current one) */
+  setInputOf: (id: EngineId, k: InputKey, v: number) => void;
 }
 
 const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,10 +83,18 @@ function writeUrl(hash: string, push: boolean): void {
   });
 }
 
-export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 'section' | 'inputs'>): Route =>
-  s.mode === 'theory'
-    ? { mode: 'theory', section: s.section }
-    : { mode: 'engine', engine: s.engine, lens: s.lens, item: s.item, inputs: s.inputs[s.engine] };
+export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 'section' | 'inputs' | 'compare'>): Route => {
+  if (s.mode === 'theory') return { mode: 'theory', section: s.section };
+  if (s.mode === 'compare') {
+    const inputs: Partial<Record<EngineId, Partial<Inputs>>> = {};
+    for (const id of ENGINE_ORDER) {
+      const d = designDiff(id, s.inputs[id]);
+      if (Object.keys(d).length) inputs[id] = d;
+    }
+    return { mode: 'compare', lens: s.compare.lens, flight: s.compare.flight, hidden: s.compare.hidden, inputs };
+  }
+  return { mode: 'engine', engine: s.engine, lens: s.lens, item: s.item, inputs: s.inputs[s.engine] };
+};
 
 export const useApp = create<AppState>()((set, get) => {
   /** state for a new item: its scene sets explode; picks and pan reset */
@@ -102,11 +116,23 @@ export const useApp = create<AppState>()((set, get) => {
     pickedTag: null,
     hoverTag: null,
     recenter: 0,
+    compare: COMPARE_DEFAULT,
 
     applyRoute: (r) => {
       if (r.mode === 'theory') {
         set({ mode: 'theory', section: r.section, hoverTag: null });
         writeLast(format(r));
+        return;
+      }
+      if (r.mode === 'compare') {
+        const s = get();
+        const inputs = { ...s.inputs };
+        for (const id of ENGINE_ORDER) if (r.inputs[id]) inputs[id] = { ...inputs[id], ...r.inputs[id] };
+        set({
+          mode: 'compare', hoverTag: null, inputs, results: compute(ENGINES[s.engine], inputs[s.engine]),
+          compare: { ...s.compare, lens: r.lens, flight: { ...s.compare.flight, ...r.flight }, hidden: r.hidden },
+        });
+        writeLast(format(routeOf(get())));
         return;
       }
       const s = get();
@@ -160,6 +186,19 @@ export const useApp = create<AppState>()((set, get) => {
     setView: (v) => set({ view: { ...get().view, ...v } }),
     doRecenter: () => set({ recenter: get().recenter + 1 }),
     setHoverTag: (t) => set({ hoverTag: t }),
+
+    setCompare: (c, push = false) => {
+      set({ compare: { ...get().compare, ...c } });
+      writeUrl(format(routeOf(get())), push);
+    },
+
+    setInputOf: (id, k, v) => {
+      const s = get();
+      if (s.mode === 'engine' && id === s.engine) return s.setInput(k, v);
+      const inputs = { ...s.inputs, [id]: { ...s.inputs[id], [k]: v } };
+      set({ inputs, ...(id === s.engine ? { results: compute(ENGINES[id], inputs[id]) } : {}) });
+      writeUrl(format(routeOf(get())), false);
+    },
   };
 });
 

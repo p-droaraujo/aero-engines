@@ -2,7 +2,7 @@ import { GLOSSARY, shown, type InputKey } from '../../content';
 import { engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
-import { Rich } from '../common/Rich';
+import { plain, Rich } from '../common/Rich';
 
 function LensTabs() {
   const engine = useApp(engineOf);
@@ -18,9 +18,6 @@ function LensTabs() {
     </div>
   );
 }
-
-/** Plain text of a rich label: [[k:shown]] → shown, [[k]] → the term's name. */
-const plain = (rich: string) => rich.replace(/\[\[(\w+)(?::([^\]]+))?\]\]/g, (_m, k: string, shownText?: string) => shownText ?? GLOSSARY[k]?.name ?? k);
 
 /**
  * Item chips in physical order. An optional component sits where it belongs: "+ Name" while it is

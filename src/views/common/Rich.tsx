@@ -23,6 +23,9 @@ export function Term({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
+/** Plain text of a rich label: [[k:shown]] → shown, [[k]] → the term's name. */
+export const plain = (rich: string): string => rich.replace(/\[\[(\w+)(?::([^\]]+))?\]\]/g, (_m, k: string, shownText?: string) => shownText ?? GLOSSARY[k]?.name ?? k);
+
 const MARK = /\$\$([\s\S]+?)\$\$|\$([^$]+?)\$|\[\[(\w+)(?::([^\]]+))?\]\]/g;
 
 /** Renders the Content markup: [[term]], [[term:text]], $inline$ and $$display$$ math. */

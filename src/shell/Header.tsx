@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ENGINES, ENGINE_ORDER } from '../content';
-import { format, useApp } from '../navigator';
+import { format, routeOf, useApp } from '../navigator';
 import { LANGS, t } from '../i18n';
 import { useLang } from './lang';
 import { useTheme } from './theme';
@@ -10,6 +10,7 @@ function Tabs() {
   const engine = useApp((s) => s.engine);
   const lens = useApp((s) => s.lens);
   const inputs = useApp((s) => s.inputs);
+  const compare = useApp((s) => s.compare);
   const nav = useRef<HTMLElement>(null);
   // on a narrow screen the tabs scroll sideways: keep the current one in view
   useEffect(() => {
@@ -20,7 +21,6 @@ function Tabs() {
   }, [mode, engine]);
   return (
     <nav className="engines" ref={nav} aria-label={t.tabs.engines}>
-      <a href="#/theory" aria-current={mode === 'theory' ? 'page' : 'false'}>{t.tabs.theory}</a>
       {ENGINE_ORDER.map((id) => {
         // engine tabs keep the current lens; the engine's own inputs come along
         const l = Math.min(lens, ENGINES[id].lenses.length - 1);
@@ -30,6 +30,11 @@ function Tabs() {
           </a>
         );
       })}
+      {/* three kinds of page: the engines (the lab), Compare (all of them together), Theory (reference) */}
+      <span className="sep" aria-hidden="true" />
+      <a href={format(routeOf({ ...useApp.getState(), mode: 'compare', inputs, compare }))} aria-current={mode === 'compare' ? 'page' : 'false'}>{t.tabs.compare}</a>
+      <span className="sep" aria-hidden="true" />
+      <a href="#/theory" aria-current={mode === 'theory' ? 'page' : 'false'}>{t.tabs.theory}</a>
     </nav>
   );
 }

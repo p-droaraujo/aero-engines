@@ -3,6 +3,8 @@
   --ink:#13161a; --ink-2:#4f483d; --ink-3:#6b6355; --on-ink:#f4efe6;
   --signal:#2f5bd3; --cold:#3a63d8; --mid:#efe6d4; --hot:#d9481c;
   --m-static:#f7f2e9; --m-stator:#e9e1d3; --m-rotor:#d8cebd; --m-dark:#4f483d;
+  /* one hue per engine on the Compare chart (validated for colour-blind separation on paper and card) */
+  --e-turbojet:#2f5bd3; --e-ramjet:#c2410c; --e-turbofan:#00a383; --e-turboprop:#8b3fa8;
   color-scheme: light;
 }
 /* Engine palettes. Only the hidden token probe carries data-engine, so these never touch the UI.
@@ -16,6 +18,7 @@
   --paper:#171614; --card:#1f1d1a; --line:#322f2a; --line-2:#45413a;
   --ink:#ece6da; --ink-2:#c4bba9; --ink-3:#9d9482; --on-ink:#171614;
   --signal:#7b97f2; --cold:#3a63d8; --mid:#efe6d4; --hot:#d9481c;
+  --e-turbojet:#7b97f2; --e-ramjet:#e8773d; --e-turbofan:#21b08e; --e-turboprop:#b479d6;
   color-scheme: dark;
 }
 :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
@@ -110,6 +113,7 @@ nav.engines { display: flex; gap: 0; margin-left: 12px; flex: 1; }
 nav.engines a { font: 500 13px "IBM Plex Mono"; color: var(--ink-3); text-decoration: none; padding: 6px 12px; border-bottom: 2px solid transparent; }
 nav.engines a:hover { color: var(--ink); }
 nav.engines a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--signal); }
+nav.engines .sep { flex: none; width: 1px; height: 16px; background: var(--line-2); align-self: center; margin: 0 10px; }
 .lenses { display: flex; border: 1px solid var(--line-2); }
 .lenses button { flex: 1; font: 500 12px "IBM Plex Mono"; min-height: 34px; border: 0; border-right: 1px solid var(--line-2); background: transparent; color: var(--ink-3); cursor: pointer; }
 .lenses button:last-child { border-right: 0; }
@@ -263,10 +267,98 @@ footer .actions .btn { min-height: 32px; }
 .items .opt button.remove:hover, .items .opt button.remove:focus-visible { color: var(--hot); border-color: currentColor; }
 .items .opt > button[aria-current="true"] + button.remove { border-color: var(--signal); }
 
+/* ---------- Compare: every engine on one chart ---------- */
+.app.mode-compare { grid-template-rows: auto minmax(0, 1fr); }
+.app.mode-compare .stage, .app.mode-compare aside, .app.mode-compare footer { display: none; }
+.compare { grid-column: 1 / -1; grid-row: 2; overflow: auto; padding: 0 24px 48px; }
+.compare > * { max-width: 1280px; margin-left: auto; margin-right: auto; }
+.cbar { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.cbar .lenses { flex: 0 0 auto; }
+.cbar .lenses button { padding: 0 18px; }
+.flight { display: flex; gap: 20px; flex: 1; flex-wrap: wrap; justify-content: flex-end; }
+.flight .h { font-size: 11px; color: var(--ink-3); letter-spacing: 1px; text-transform: uppercase; align-self: center; }
+.compare .mini { width: 200px; }
+.compare .mini label { gap: 8px; white-space: nowrap; }
+.compare .mini label > span { overflow: hidden; text-overflow: ellipsis; }
+.compare .mini input { width: 100%; height: 24px; }
+.ctitle { display: flex; align-items: center; gap: 8px; padding: 18px 0 0; }
+.ctitle h2 { font-size: 20px; letter-spacing: -0.4px; }
+.q { width: 20px; height: 20px; display: grid; place-items: center; border: 1px dotted var(--signal); border-radius: 50%; color: var(--signal); font: 500 11px "IBM Plex Mono"; cursor: help; }
+.q:hover, .q:focus-visible { background: var(--signal); color: var(--on-ink); outline: none; }
+.chartwrap { position: relative; height: clamp(320px, 54vh, 580px); margin-top: 10px; margin-bottom: 20px; }
+.chartwrap .chart, .chartwrap .hover { position: absolute; inset: 0; }
+.chartwrap .bracket { z-index: 1; pointer-events: none; }
+.chart svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.chart .ax { stroke: var(--line-2); stroke-width: 1; fill: none; }
+.chart .gr { stroke: var(--line); stroke-width: 1; }
+.chart .tick { fill: var(--ink-3); font: 11px "IBM Plex Mono"; }
+.chart .atitle { fill: var(--ink-2); font: 500 12px "IBM Plex Mono"; }
+.chart .ptitle { fill: var(--ink); font: 700 13px "Space Grotesk"; }
+.chart .curve { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; transition: opacity 160ms var(--ease-out); }
+.chart .curve.dim { opacity: .35; }
+.chart .iso { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 4; fill: none; opacity: .7; }
+.chart .isol { fill: var(--ink-3); font: 10px "IBM Plex Mono"; }
+.chart .now { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+.chart .pt { stroke: var(--paper); stroke-width: 2; }
+.chart .ring { fill: none; stroke-width: 2; }
+.chart .dl { font: 500 12px "IBM Plex Mono"; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.ctip { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--line-2); padding: 6px 9px; font-size: 12px; line-height: 1.5; color: var(--ink-2); white-space: nowrap; z-index: 5; }
+.ctip b { color: var(--ink); font: 700 13px "Space Grotesk"; display: flex; align-items: center; gap: 6px; }
+.ctip .num { color: var(--ink); }
+.sw { width: 10px; height: 10px; flex: none; display: inline-block; }
+/* the table is the legend and the controls */
+table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); }
+.cmp th { font: 400 11px "IBM Plex Mono"; color: var(--ink-3); text-align: right; padding: 10px 14px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cmp td { text-align: right; padding: 0 14px; height: 46px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cmp th.l, .cmp td.l { text-align: left; }
+.cmp td.eyec, .cmp th.eyec { width: 44px; padding: 0 0 0 4px; }
+.cmp tr.row { cursor: pointer; }
+.cmp tr.row:hover td { background: var(--card); }
+.cmp .nm { all: unset; display: inline-flex; align-items: baseline; flex-wrap: wrap; font-weight: 500; color: var(--ink); cursor: pointer; }
+.cmp .nm:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.cmp .nm1 { white-space: nowrap; display: inline-flex; align-items: center; }
+.cmp .nm .sw { margin-right: 10px; }
+.cmp .nm .opts { color: var(--ink-3); font-weight: 400; margin-left: 6px; }
+.cmp .nm .caret { display: inline-block; width: 14px; color: var(--ink-3); transition: transform 160ms var(--ease-out); margin-left: 8px; }
+.cmp tr.row.open td { background: var(--card); border-bottom-color: transparent; }
+.cmp tr.row.open .caret { transform: rotate(90deg); color: var(--signal); }
+.cmp tr.row.open td:first-child { box-shadow: inset 2px 0 0 var(--signal); }
+.cmp tr.row.off td:not(.eyec), .cmp tr.row.off .nm { color: var(--ink-3); }
+.cmp tr.row.off .nm { text-decoration: line-through; }
+.cmp tr.row.off .sw { opacity: .3; }
+.cmp .na { color: var(--ink-3); }
+.cmp tr.detail td { background: var(--card); text-align: left; padding: 4px 14px 16px 62px; box-shadow: inset 2px 0 0 var(--signal); }
+.detail .in { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; white-space: normal; }
+.detail .chips { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+.detail .chips button { font: 500 12px "IBM Plex Mono"; min-height: 30px; padding: 2px 10px; border: 1px dashed var(--signal); background: transparent; color: var(--signal); cursor: pointer; }
+.detail .chips button.on { border-style: solid; border-color: var(--line-2); color: var(--ink); }
+.detail .chips button.on span { color: var(--ink-3); }
+.detail .chips button.on:hover span { color: var(--hot); }
+.detail .none { font-size: 12px; color: var(--ink-3); }
+.eye { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line-2); background: transparent; color: var(--ink-3); cursor: pointer; padding: 0; }
+.eye:hover { color: var(--ink); }
+.eye svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.compare .actions { display: flex; gap: 8px; justify-content: flex-end; padding: 14px 0; }
+
 /* ---------- narrow screens: columns stack so phones work. Last, so it wins. ---------- */
 @media (max-width: 900px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 62vh auto auto; height: auto; min-height: 0; }
   .app.mode-theory { height: 100vh; grid-template-rows: auto minmax(0, 1fr); }
+  .app.mode-compare { height: 100vh; grid-template-rows: auto minmax(0, 1fr); }
+  .compare { padding: 0 12px 48px; }
+  .cbar { gap: 12px; }
+  .cbar .lenses { width: 100%; }
+  .flight { justify-content: flex-start; gap: 10px 16px; }
+  .flight .h { width: 100%; }
+  .compare .mini { width: calc(50% - 8px); }
+  .chartwrap { height: 380px; }
+  .cmp .wide { display: none; }
+  .cmp td { padding: 0 8px; }
+  .cmp th { padding: 10px 8px 6px; white-space: normal; }
+  .cmp td.name { white-space: normal; }
+  .cmp tr.detail td { padding: 4px 10px 16px 14px; }
+  .detail .mini { width: 100%; }
+  .cmp .nm .opts { display: block; width: 100%; margin: 0 0 0 20px; font-size: 11px; }
   .stage { border-right: 0; border-bottom: 1px solid var(--line); }
   header { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px; }
   .madeby { white-space: nowrap; }
@@ -285,6 +377,7 @@ footer .actions .btn { min-height: 32px; }
   nav.engines { overflow-x: auto; scrollbar-width: none; }
   nav.engines::-webkit-scrollbar { display: none; }
   nav.engines a { flex: none; white-space: nowrap; padding: 10px 8px; }
+  nav.engines .sep { margin: 0 4px; }
   .madeby .sep, .madeby .by { display: none; }
   .label .k { font-size: 10px; }
   .inset .tick { font-size: 11px; }

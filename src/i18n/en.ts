@@ -7,7 +7,7 @@ export const en = {
   lang: 'en',
   brand: 'Propulsion Lab',
   brandHome: 'Propulsion Lab, home',
-  tabs: { theory: 'Theory', engines: 'Engines' },
+  tabs: { theory: 'Theory', engines: 'Engines', compare: 'Compare' },
   madeBy: 'made by',
   darkTheme: 'Dark theme',
   lens: 'Lens',
@@ -54,6 +54,27 @@ export const en = {
     coreStages: (n: number) => (n === 0 ? 'The fan does all the compression' : `${n} core compressor stage${n > 1 ? 's' : ''} after the fan`),
   },
   remove: 'Remove',
+  compare: {
+    flight: 'Flight',
+    lenses: {
+      map: { name: 'Map', title: 'Thrust and fuel', body: 'More thrust from each kilogram of air costs more fuel for each newton: a small, fast engine sits right and up, a large, frugal one left and down. Each curve sweeps an engine over πc, or α for the turbofan. The turboprop is left out: its ṁ0 counts only the core air, not the air its propeller moves.' },
+      mach: { name: 'Mach', title: 'Flight Mach', body: 'The faster the flight, the more the inlet compresses. The turboprop stops at Mach 0.9, where its propeller loses efficiency; past Mach 2–3 the turbojet fades and the ramjet takes over. The turboprop appears only in fuel consumption, which counts newtons, whatever moves the air.' },
+      eta: { name: 'η', title: 'Where efficiency comes from', body: 'η0 = ηT·ηP; each dashed curve joins equal η0. The same core gives the turbofan the same ηT as the turbojet: it wins on ηP, by pushing more air more slowly.' },
+    },
+    about: 'About this chart',
+    axes: {
+      F: 'F/ṁ0, specific thrust [N·s/kg] →', S: '↑ S, fuel consumption [mg/(N·s)]',
+      etaP: 'ηP, propulsive →', etaT: '↑ ηT, thermal',
+      M0: 'M0, flight Mach →', Fm: '↑ F/ṁ0 [N·s/kg]', Sm: '↑ S [mg/(N·s)]', Ft: 'Specific thrust', St: 'Fuel consumption',
+    },
+    engine: 'Engine',
+    show: 'Show', hide: 'Hide',
+    flies: (a: string, b: string) => `flies from M0 ${a} to ${b}`,
+    meet: 'Ramjet = turbojet at πc 1',
+    asSet: 'as set',
+    none: 'No design choices of its own: the flight condition sets it all.',
+    aria: 'Comparison of the engines',
+  },
   language: { title: 'Language', names: { en: 'English', pt: 'Portuguese' } as Record<string, string> },
 };
 
