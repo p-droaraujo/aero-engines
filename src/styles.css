@@ -229,8 +229,8 @@ footer .actions .btn { min-height: 32px; }
 .stage { --inset-lift: 84px; } /* toolbar (44 px) + its 28 px margin + 12 px gap */
 .inset { transition: bottom 160ms var(--ease-out); }
 
-/* brand: P-dro's orbit P */
-.brand .orbit-p { width: 30px; height: 30px; flex: none; }
+/* brand: Propulsion Lab plume mark */
+.brand .plume-mark { width: 30px; height: 30px; flex: none; }
 
 /* language picker: globe + code; a short menu */
 .langs { position: relative; align-self: center; }
