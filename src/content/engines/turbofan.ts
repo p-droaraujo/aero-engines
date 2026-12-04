@@ -2,7 +2,7 @@ import { compressorStages, drawnStages, turbineStages, turbofan as cycle, type C
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine, Inputs } from '../types';
-import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOffOn, kOptAlpha, kOptPif, kS, kShare, kT, kV, kV19, kf, sweep } from '../rows';
+import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOffOn, kOptAlpha, kOptPif, kS, kShare, kT, kV, kV19, kf, stagesRow, sweep } from '../rows';
 
 const sep = (i: Inputs) => i.mix !== 1;
 /** The mixer and the afterburner reach the cycle only together: the afterburner burns the mixed stream. */
@@ -48,7 +48,7 @@ export const turbofan: Engine = {
     { id: 'anatomy', name: 'Anatomy', items: [
       { id: 'overview', chip: 'Overview', title: 'Turbofan', body: 'A turbojet core that also drives a fan. Part of the air goes around the core, and the [[alpha:bypass ratio]] says how much: airliners send five to twelve times the core\'s air around it, for a big, slow, efficient jet; fighters less than once, for a small, fast one.', kv: (r, i) => (i.mix === 1 ? [kV(r), kAlpha(r, i)] : [kV(r), kV19(r), kShare(r)]), scene: {} },
       { id: 'fan', part: 'fan', kv: (r, i) => [kT(r, 2, 13), ['[[pif:πf]]', fmt(i.pif ?? 1, 2)]], scene: core('fan') },
-      { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, String(coreStages(i))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
+      { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, stagesRow(coreStages(i))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
       { id: 'burner', part: 'burner', kv: (r) => [kT(r, 3, 4), kf(r)], scene: core('burner') },
       { id: 'turb', part: 'turb', kv: (r, i) => [kT(r, 4, 5), [t.rows.stages, `${turbineStages(drawnStages(corePR(i)))} + ${LPT_STAGES}`]], scene: core('turb') },
       { id: 'mixer', part: 'mixer', kv: (r, i) => [kT(r, 5, 6), kAlpha(r, i)], scene: core('mixer'), adds: 'mix' },
