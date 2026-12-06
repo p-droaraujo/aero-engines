@@ -46,5 +46,16 @@ export const kOffOn = (off: CycleResult, on: CycleResult): Row[] => [
 export const core = (focus: string): Scene => ({ focus, explode: 0.55, hide: ['casing'] });
 export const sweep = (k: Scene['sweep'], charts: Scene['charts'] = ['F', 'S']): Scene => ({ inset: 'sweep', sweep: k, charts });
 
+/** The compressor's stage row: with no compression the model still draws one stage, turning idle. */
+export const stagesRow = (n: number): string => (n === 0 ? t.rows.idleStage : String(n));
+
 export const M0_LABEL = 'Flight Mach [[M0]]';
+/**
+ * The engine's size: air mass flow. The cycle is per kg of air and never reads it; it only turns
+ * specific thrust into thrust (F = ṁ0·F/ṁ0) and S into fuel flow. Free range, neutral default:
+ * the ideal cycle gives more thrust than a real engine of the same flow, so no real engine is implied.
+ */
+export const massFlow = (label = '[[mdot:Air mass flow ṁ0]]'): Control => ({ k: 'mdot', label, min: 0.5, max: 500, step: 0.5, digits: 1, unit: 'kg/s' });
+export const MDOT_DEFAULT = 50;
+
 export const altitude: Control = { k: 'h', label: '[[h:Altitude]]', min: 0, max: 20, step: 0.5, digits: 1, unit: 'km' };

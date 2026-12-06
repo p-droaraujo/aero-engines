@@ -2,7 +2,7 @@ import { compressorStages, drawnStages, turbineStages, turbojet as cycle } from 
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine } from '../types';
-import { M0_LABEL, altitude, core, kEtaP, kEtaT, kF, kOffOn, kOptPic, kS, kT, kV, kf, sweep } from '../rows';
+import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEtaP, kEtaT, kF, kOffOn, kOptPic, kS, kT, kV, kf, stagesRow, sweep } from '../rows';
 import type { CycleInputs } from '../../physics';
 import type { Inputs } from '../types';
 
@@ -26,8 +26,9 @@ export const turbojet: Engine = {
     { k: 'ab', label: '[[afterburner:Afterburner]]', min: 0, max: 1, step: 1, digits: 0, toggle: true },
     { k: 'Tt7', label: '[[Tt7]], afterburner exit', min: 1400, max: 2400, step: 10, digits: 0, unit: 'K', adds: 'ab' },
     altitude,
+    massFlow(),
   ],
-  defaults: { M0: 2, pic: 10, Tt4: 1670, ab: 0, Tt7: 2200, h: 11 },
+  defaults: { M0: 2, pic: 10, Tt4: 1670, ab: 0, Tt7: 2200, h: 11, mdot: MDOT_DEFAULT },
   parts: {
     inlet: { name: 'Inlet', short: 'Inlet', stations: [0, 2], text: 'Slows the air and delivers it evenly to the compressor. The [[igv:inlet guide vanes]] set the angle of the air before the first stage.' },
     comp: { name: 'Compressor', short: 'Compressor', stations: [2, 3], text: 'Each stage has a [[rotor]], which spins and adds energy to the air, followed by a [[stator]], fixed, which turns that speed into pressure. The [[pic:pressure ratio πc]] sets how many stages are needed.' },
@@ -42,7 +43,7 @@ export const turbojet: Engine = {
     { id: 'anatomy', name: 'Anatomy', items: [
       { id: 'overview', chip: 'Overview', title: 'Turbojet', body: 'A ramjet with a compressor in front, driven by a turbine behind. It compresses the air even standing still.', kv: (r) => [kV(r)], scene: {} },
       { id: 'inlet', part: 'inlet', kv: (r) => [kT(r, 0, 2)], scene: core('inlet') },
-      { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, String(compressorStages(i.pic ?? 1))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
+      { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, stagesRow(compressorStages(i.pic ?? 1))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
       { id: 'burner', part: 'burner', kv: (r) => [kT(r, 3, 4), kf(r)], scene: core('burner') },
       { id: 'turb', part: 'turb', kv: (r, i) => [kT(r, 4, 5), [t.rows.stages, String(turbineStages(drawnStages(i.pic ?? 1)))]], scene: core('turb') },
       { id: 'ab', part: 'ab', kv: (r) => [kT(r, 5, 7), kf(r)], scene: core('ab'), adds: 'ab' },

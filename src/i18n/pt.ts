@@ -27,6 +27,8 @@ export const pt: Strings = {
     etaT: '[[etaT:ηT, térmica]]',
     etaP: '[[etaP:ηP, propulsiva]]',
     V9: '[[V9:V9, jato]]',
+    Fabs: '[[thrust:F, empuxo]]',
+    mf: '[[mf:ṁf, combustível]]',
   },
   copyLink: 'Copiar link',
   copied: 'Copiado',
@@ -43,16 +45,17 @@ export const pt: Strings = {
   vs: 'vs',
   against: 'em função de',
   noCycle: 'sem ciclo',
-  axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', Tt7: 'Tt7', ab: 'AB', pif: 'πf', alpha: 'α', mix: 'MIX', tt: 'τt', etaProp: 'ηprop', h: 'h' },
+  axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', Tt7: 'Tt7', ab: 'AB', pif: 'πf', alpha: 'α', mix: 'MIX', tt: 'τt', etaProp: 'ηprop', h: 'h', mdot: 'ṁ0' },
   theory: { title: 'Teoria', lede: 'Análise do ciclo ideal de motores a jato.', sections: 'Seções', symbols: 'Símbolos', sources: 'Fontes' },
   error: { title: 'Algo deu errado.', reload: 'Recarregar' },
-  rows: { stages: 'Estágios', stagesOnShaft: 'Estágios no eixo', peakM0: 'Pico em M0', peakPic: 'Pico em πc', offOn: 'desligado → ligado', peakPif: 'Pico em πf', bestAlpha: 'Menor S em α', bypassShare: 'Empuxo do bypass', propShare: 'Empuxo da hélice', shaftPower: 'Potência no eixo', peakTt: 'Pico em τt' },
+  rows: { stages: 'Estágios', stagesOnShaft: 'Estágios no eixo', peakM0: 'Pico em M0', peakPic: 'Pico em πc', offOn: 'desligado → ligado', peakPif: 'Pico em πf', bestAlpha: 'Menor S em α', bypassShare: 'Empuxo do bypass', propShare: 'Empuxo da hélice', shaftPower: 'Potência no eixo', peakTt: 'Pico em τt', idleStage: '1, em vazio' },
   notes: {
     noCompression: 'Sem compressão · o compressor gira em vazio',
     stages: (n: number, nt: number) => `${n} ${n > 1 ? 'estágios' : 'estágio'} de compressor · ${nt} de turbina`,
     coreStages: (n: number) => (n === 0 ? 'O fan faz toda a compressão' : `${n} ${n > 1 ? 'estágios' : 'estágio'} de compressor do núcleo depois do fan`),
   },
   remove: 'Remover',
+  typeValue: 'Digite um valor',
   compare: {
     flight: 'Voo',
     lenses: {

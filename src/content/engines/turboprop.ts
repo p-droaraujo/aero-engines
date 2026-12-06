@@ -2,7 +2,7 @@ import { compressorStages, drawnStages, turbineStages, turboprop as cycle } from
 import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine } from '../types';
-import { M0_LABEL, altitude, core, kEta0, kEtaT, kF, kOptTt, kPower, kPropShare, kS, kT, kV, kf, sweep } from '../rows';
+import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEta0, kEtaT, kF, kOptTt, kPower, kPropShare, kS, kT, kV, kf, sweep } from '../rows';
 
 /** Power turbine stages drawn in the model. */
 export const PT_STAGES = 2;
@@ -20,8 +20,9 @@ export const turboprop: Engine = {
     { k: 'tt', label: '[[tt:Turbine expansion τt]]', min: 0.3, max: 0.95, step: 0.01, digits: 2 },
     { k: 'etaProp', label: '[[etaProp:Propeller efficiency ηprop]]', min: 0.6, max: 0.95, step: 0.01, digits: 2 },
     altitude,
+    massFlow('[[mdot:Core air flow ṁ0]]'),
   ],
-  defaults: { M0: 0.6, pic: 15, Tt4: 1500, tt: 0.5, etaProp: 0.83, h: 6 },
+  defaults: { M0: 0.6, pic: 15, Tt4: 1500, tt: 0.5, etaProp: 0.83, h: 6, mdot: MDOT_DEFAULT },
   parts: {
     prop: { name: 'Propeller', short: 'Propeller', text: 'Six [[propblade:propeller blades]] on a hub. They move a very large mass of air a little: most of the thrust, at a high [[etaP:propulsive efficiency]], as long as the flight is slow.' },
     rgb: { name: 'Reduction gearbox', short: 'Gearbox', text: 'The power turbine spins far too fast for the propeller. The [[rgb:reduction gearbox]] in the nose slows the shaft by about 15 to 1 and multiplies its torque.' },

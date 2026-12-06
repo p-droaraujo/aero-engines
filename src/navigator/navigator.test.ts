@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Inputs } from '../content';
 import { format, parse, type Route } from './route';
 import { compute, inputsOf, routeOf, useApp } from './store';
-import { toCsv } from './csv';
+import { absolute, toCsv } from './csv';
 import { CMP_LENSES, COMPARE_DEFAULT, FLIGHT_RANGE, compareCsv, run } from './compare';
 
 /**
@@ -174,5 +174,22 @@ describe('compare', () => {
     const a = run('ramjet', ENGINES.ramjet.defaults, { ...f, M0: 2 }), b = run('turbojet', { ...ENGINES.turbojet.defaults, pic: 1, ab: 0 }, { ...f, M0: 2 });
     expect(a.F).toBeCloseTo(b.F, 6);
     expect(a.S).toBeCloseTo(b.S, 6);
+  });
+});
+
+describe('absolute thrust', () => {
+  it('F = ṁ0·F/ṁ0, and the fuel flow is f times the core air (ṁ0, or ṁ0/(1+α) with a fan)', () => {
+    fc.assert(fc.property(fc.constantFrom('turbojet', 'turbofan', 'ramjet') as fc.Arbitrary<EngineId>, fc.double({ min: 0.5, max: 500, noNaN: true }), (id, mdot) => {
+      const e = ENGINES[id], i = { ...e.defaults, mdot }, r = compute(e, i);
+      const { F, mf } = absolute(r, mdot);
+      expect(F).toBeCloseTo(mdot * r.F, 6);
+      const core = mdot / (1 + (r.fan?.alpha ?? 0));
+      expect(mf / 3600).toBeCloseTo(r.f * core, 6);
+    }), { numRuns: 300 });
+  });
+
+  it('the air flow sizes the engine and never changes the cycle', () => {
+    const e = ENGINES.turbofan;
+    expect(compute(e, { ...e.defaults, mdot: 3 })).toEqual(compute(e, { ...e.defaults, mdot: 300 }));
   });
 });

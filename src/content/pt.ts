@@ -26,13 +26,14 @@ export interface ContentText {
 const LENSES: Record<LensId, string> = { anatomy: 'Anatomia', cycle: 'Ciclo', perf: 'Desempenho' };
 const M0 = 'Mach de voo [[M0]]';
 const H = '[[h:Altitude]]';
+const MDOT = '[[mdot:Vazão de ar ṁ0]]';
 
 export const PT: ContentText = {
   engines: {
     ramjet: {
       name: 'Ramjet',
       lenses: LENSES,
-      controls: { M0, Tt4: '[[Tt4]], saída da câmara', h: H },
+      controls: { M0, Tt4: '[[Tt4]], saída da câmara', h: H, mdot: MDOT },
       parts: {
         inlet: { name: 'Entrada de ar', short: 'Entrada', text: 'Desacelera o ar da velocidade de voo até cerca de Mach 0,2, e é essa desaceleração que o comprime. Em voo supersônico, as ondas de choque do [[spike:cone de entrada]] fazem a maior parte do trabalho.' },
         burner: { name: 'Câmara de combustão', short: 'Câmara', text: 'As [[fuelinjector:barras de injeção]] lançam combustível no ar lento. Atrás dos [[flameholder:estabilizadores de chama]], uma esteira de gás recirculando mantém a chama acesa.' },
@@ -62,7 +63,7 @@ export const PT: ContentText = {
     turbojet: {
       name: 'Turbojato',
       lenses: LENSES,
-      controls: { M0, pic: '[[pic:Razão de pressão πc]]', Tt4: '[[Tt4]], entrada da turbina', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H },
+      controls: { M0, pic: '[[pic:Razão de pressão πc]]', Tt4: '[[Tt4]], entrada da turbina', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H, mdot: MDOT },
       parts: {
         inlet: { name: 'Entrada de ar', short: 'Entrada', text: 'Desacelera o ar e o entrega uniforme ao compressor. As [[igv:palhetas-guia de entrada]] ajustam o ângulo do ar antes do primeiro estágio.' },
         comp: { name: 'Compressor', short: 'Compressor', text: 'Cada estágio tem um [[rotor]], que gira e adiciona energia ao ar, seguido de um [[stator:estator]], fixo, que transforma essa velocidade em pressão. A [[pic:razão de pressão πc]] define quantos estágios são necessários.' },
@@ -102,7 +103,7 @@ export const PT: ContentText = {
     turbofan: {
       name: 'Turbofan',
       lenses: LENSES,
-      controls: { M0, pic: '[[pic:Razão de pressão global πc]]', pif: '[[pif:Razão de pressão do fan πf]]', alpha: '[[alpha:Razão de bypass α]]', Tt4: '[[Tt4]], entrada da turbina', mix: '[[mixer:Misturador]]', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H },
+      controls: { M0, pic: '[[pic:Razão de pressão global πc]]', pif: '[[pif:Razão de pressão do fan πf]]', alpha: '[[alpha:Razão de bypass α]]', Tt4: '[[Tt4]], entrada da turbina', mix: '[[mixer:Misturador]]', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H, mdot: MDOT },
       parts: {
         fan: { name: 'Fan', short: 'Fan', text: 'Uma única fileira de [[fanblade:pás do fan]] largas atrás do [[spinner:spinner]]. Ele comprime todo o ar um pouco; o [[splitter:divisor de fluxo]] então manda a maior parte em volta do núcleo.' },
         comp: { name: 'Compressor', short: 'Compressor', text: 'Só o ar do núcleo passa por ele. Cada estágio junta um [[rotor]] e um [[stator:estator]], como no turbojato, até a [[pic:razão de pressão global πc]].' },
@@ -146,7 +147,7 @@ export const PT: ContentText = {
     turboprop: {
       name: 'Turboélice',
       lenses: LENSES,
-      controls: { M0, pic: '[[pic:Razão de pressão πc]]', Tt4: '[[Tt4]], entrada da turbina', tt: '[[tt:Expansão na turbina τt]]', etaProp: '[[etaProp:Eficiência da hélice ηprop]]', h: H },
+      controls: { M0, pic: '[[pic:Razão de pressão πc]]', Tt4: '[[Tt4]], entrada da turbina', tt: '[[tt:Expansão na turbina τt]]', etaProp: '[[etaProp:Eficiência da hélice ηprop]]', h: H, mdot: '[[mdot:Vazão de ar do núcleo ṁ0]]' },
       parts: {
         prop: { name: 'Hélice', short: 'Hélice', text: 'Seis [[propblade:pás da hélice]] num cubo. Elas movem uma massa de ar muito grande um pouco: a maior parte do empuxo, com alta [[etaP:eficiência propulsiva]], desde que o voo seja lento.' },
         rgb: { name: 'Caixa de redução', short: 'Redução', text: 'A turbina de potência gira rápido demais para a hélice. A [[rgb:caixa de redução]] no nariz reduz a rotação do eixo em cerca de 15 para 1 e multiplica o torque.' },
@@ -245,6 +246,9 @@ export const PT: ContentText = {
     V0: { name: 'V0, velocidade de voo', def: 'Velocidade do ar que chega ao motor: V0 = M0 · a0.' },
     V9: { name: 'V9, velocidade do jato', def: 'Velocidade do gás que sai do bocal. Quanto mais V9 supera V0, mais empuxo.' },
     f: { name: 'Razão combustível–ar f', def: 'Quilogramas de combustível queimados por quilograma de ar que passa pelo motor.' },
+    mdot: { name: 'Vazão de ar ṁ0', def: 'Quilogramas de ar que passam pelo motor a cada segundo: o tamanho dele. O ciclo trabalha por kg de ar; ṁ0 transforma os resultados em empuxo, F = ṁ0·F/ṁ0. O turbofan conta o ar do núcleo e do bypass; o turboélice, só o do núcleo.' },
+    thrust: { name: 'Empuxo F', def: 'A força que o motor entrega: ṁ0·F/ṁ0. É o ciclo ideal, então um motor real com a mesma vazão de ar entrega menos.' },
+    mf: { name: 'Vazão de combustível ṁf', def: 'Combustível queimado por hora: S·F. O mesmo empuxo com S menor queima menos combustível.' },
     F: { name: 'Empuxo específico F/ṁ0', def: 'Empuxo por kg/s de ar que passa pelo motor. Maior significa um motor menor para o mesmo empuxo.' },
     S: { name: 'Consumo específico de combustível S', def: 'Combustível queimado por unidade de empuxo. Menor é melhor.' },
     etaT: { name: 'Eficiência térmica ηT', def: 'Parcela da energia do combustível que vira energia cinética do gás.' },

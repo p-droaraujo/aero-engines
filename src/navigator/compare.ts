@@ -38,9 +38,9 @@ const ctl = (id: EngineId, k: InputKey) => ENGINES[id].controls.find((c) => c.k 
 export const machRange = (id: EngineId): [number, number] => [ctl(id, 'M0').min, ctl(id, 'M0').max];
 export const flies = (id: EngineId, M0: number): boolean => M0 >= machRange(id)[0] && M0 <= machRange(id)[1];
 
-/** The design controls of an engine that the comparison lets you change (not the flight condition). */
+/** The design controls of an engine that the comparison lets you change: not the flight condition, not the size (Compare is per kg of air). */
 export const designControls = (id: EngineId, i: Inputs): Control[] =>
-  ENGINES[id].controls.filter((c) => !(FLIGHT_KEYS as InputKey[]).includes(c.k) && (c.toggle || shown(c, i)));
+  ENGINES[id].controls.filter((c) => !(FLIGHT_KEYS as InputKey[]).includes(c.k) && c.k !== 'mdot' && (c.toggle || shown(c, i)));
 
 export const merged = (i: Inputs, f: Flight, over: Partial<Inputs> = {}): Inputs => ({ ...i, ...f, ...over });
 export const run = (id: EngineId, i: Inputs, f: Flight, over: Partial<Inputs> = {}): CycleResult => {

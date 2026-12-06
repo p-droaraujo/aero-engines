@@ -23,8 +23,8 @@ export function Term({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
-/** Plain text of a rich label: [[k:shown]] → shown, [[k]] → the term's name. */
-export const plain = (rich: string): string => rich.replace(/\[\[(\w+)(?::([^\]]+))?\]\]/g, (_m, k: string, shownText?: string) => shownText ?? GLOSSARY[k]?.name ?? k);
+/** Plain text of a rich label, as Rich shows it: [[k:shown]] → shown, [[k]] → k. */
+export const plain = (rich: string): string => rich.replace(/\[\[(\w+)(?::([^\]]+))?\]\]/g, (_m, k: string, shownText?: string) => shownText ?? k);
 
 const MARK = /\$\$([\s\S]+?)\$\$|\$([^$]+?)\$|\[\[(\w+)(?::([^\]]+))?\]\]/g;
 
