@@ -31,13 +31,5 @@ BASE=http://127.0.0.1:4173 CHROME=/path/to/chrome npm run smoke | interact | mea
 - Any user-facing text exists in English and Portuguese (`src/content/pt.ts`, `src/i18n/pt.ts`).
 - UI changes: run the browser checks and attach a screenshot. See CONTRIBUTING.md.
 
-## Multi-agent coordination
-Several agents work on this repo concurrently and async: Claude Code (`claude`), Pi (`pi`), Nex (`nex`, coordinator) and Artist (`artist`).
-
-1. **Single task board:** the GitHub Project "aero-engines" (owner p-droaraujo). No work without an issue on it.
-2. **Claim before starting:** add your `agent:<name>` label (and assignee if available) and move the card to **In progress**. Never take an issue already labelled by another agent; ask Nex instead.
-3. **Isolation:** one issue = one branch = one `git worktree`. Never work on another agent's branch or directly on `main`.
-4. **Branch naming:** `<agent>/<issue-number>-<slug>`, e.g. `claude/12-turbofan-mixer`.
-5. **Commits:** small, each referencing the issue (`#12`). Run `npm run check` before committing.
-6. **Pull requests:** opened only from user **p-droaraujo**, and only after Pedro's explicit permission, with the branch prepared and the commit made. Never open a PR on your own.
-7. **Ready:** when the branch is ready, move the card to **Review** and tell Nex/Pedro. Pedro merges.
+## Task coordination
+Task coordination lives on the project's GitHub board; follow its README.
