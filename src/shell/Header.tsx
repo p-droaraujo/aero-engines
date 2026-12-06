@@ -50,15 +50,16 @@ function ThemeSwitch() {
   );
 }
 
-/** Propulsion Lab mark: a de Laval lip and a shock-diamond plume (also the favicon).
- *  Thermal palette from the design system's temp ramp: --cold, --mid, --hot.
- *  Nozzle uses currentColor (ink); sized by `.brand .plume-mark` (30x30). */
-export function PlumeMark() {
+/** Propulsion Lab wide mark: a de Laval lip and a three-diamond plume
+ *  (cold / mid / hot). Mid uses --mid with a currentColor hairline so it
+ *  stays visible on paper. Sized by `.brand .plume-wide` (~56x34). */
+export function PlumeMarkWide() {
   return (
-    <svg className="plume-mark" viewBox="0 0 32 32" aria-hidden="true">
-      <path fill="currentColor" d="M1.6,6.8 L7.4,6.8 L9.4,9.6 L13.6,6.2 L13.6,9.4 L9.4,12.6 L7.4,9.9 L4.6,9.9 L4.6,22.1 L7.4,22.1 L9.4,19.4 L13.6,22.6 L13.6,25.8 L9.4,22.4 L7.4,25.2 L1.6,25.2 Z" />
-      <polygon fill="var(--cold, #3a63d8)" points="18.0,12.3 23.0,16 18.0,19.7 13.0,16" />
-      <polygon fill="var(--hot, #d9481c)" points="26.9,13.5 30.3,16 26.9,18.5 23.5,16" />
+    <svg className="plume-wide" viewBox="0 0 52 32" aria-hidden="true">
+      <path fill="currentColor" d="M2.2,8.2 L12.0,8.2 L15.0,10.7 L21.2,7.6 L21.2,10.4 L15.0,13.4 L12.0,11.0 L5.0,11.0 L5.0,21.0 L12.0,21.0 L15.0,18.6 L21.2,21.6 L21.2,24.4 L15.0,21.3 L12.0,23.8 L2.2,23.8 Z" />
+      <polygon fill="var(--cold, #3a63d8)" points="26.4,11.8 32.4,16 26.4,20.2 20.4,16" />
+      <polygon fill="var(--mid, #efe6d4)" stroke="currentColor" strokeWidth={0.8} strokeLinejoin="bevel" points="37.2,13.5 40.95,16 37.2,18.5 33.45,16" />
+      <polygon fill="var(--hot, #d9481c)" points="44.75,14.0 47.55,16 44.75,18.0 41.95,16" />
     </svg>
   );
 }
@@ -101,7 +102,7 @@ export function Header() {
   return (
     <header>
       <a className="brand" href="#/" aria-label={t.brandHome}>
-        <PlumeMark />
+        <PlumeMarkWide />
         {t.brand}
       </a>
       <Tabs />
