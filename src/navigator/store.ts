@@ -37,6 +37,8 @@ export interface AppState {
   /** bumped to ask the camera to return to its framed view */
   recenter: number;
   compare: CompareState;
+  /** the reference design pinned on each engine (its full inputs), if any */
+  pinned: Partial<Record<EngineId, Inputs>>;
 
   applyRoute: (r: Route) => void;
   goItem: (lens: number, item: number, tag?: string | null) => void;
@@ -52,6 +54,8 @@ export interface AppState {
   setCompare: (c: Partial<CompareState>, push?: boolean) => void;
   /** an input of any engine (the comparison edits engines other than the current one) */
   setInputOf: (id: EngineId, k: InputKey, v: number) => void;
+  /** pin the current engine's design as its reference, or unpin it */
+  setPinned: (on: boolean) => void;
 }
 
 const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -83,7 +87,7 @@ function writeUrl(hash: string, push: boolean): void {
   });
 }
 
-export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 'section' | 'inputs' | 'compare'>): Route => {
+export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 'section' | 'inputs' | 'compare'> & { pinned?: AppState['pinned'] }): Route => {
   if (s.mode === 'theory') return { mode: 'theory', section: s.section };
   if (s.mode === 'compare') {
     const inputs: Partial<Record<EngineId, Partial<Inputs>>> = {};
@@ -93,7 +97,8 @@ export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 
     }
     return { mode: 'compare', lens: s.compare.lens, flight: s.compare.flight, hidden: s.compare.hidden, inputs };
   }
-  return { mode: 'engine', engine: s.engine, lens: s.lens, item: s.item, inputs: s.inputs[s.engine] };
+  const pinned = s.pinned?.[s.engine];
+  return { mode: 'engine', engine: s.engine, lens: s.lens, item: s.item, inputs: s.inputs[s.engine], ...(pinned ? { pinned } : {}) };
 };
 
 export const useApp = create<AppState>()((set, get) => {
@@ -117,6 +122,7 @@ export const useApp = create<AppState>()((set, get) => {
     hoverTag: null,
     recenter: 0,
     compare: COMPARE_DEFAULT,
+    pinned: {},
 
     applyRoute: (r) => {
       if (r.mode === 'theory') {
@@ -138,7 +144,11 @@ export const useApp = create<AppState>()((set, get) => {
       const s = get();
       const inputs = { ...s.inputs, [r.engine]: { ...s.inputs[r.engine], ...r.inputs } };
       const item = visibleItem(ENGINES[r.engine], r.lens, r.item, inputs[r.engine]);
-      set({ ...enterItem(r.engine, r.lens, item), section: null, inputs, results: compute(ENGINES[r.engine], inputs[r.engine]) });
+      // the link holds the engine's pin: no ref.* means no pin
+      const pinned = { ...s.pinned };
+      if (r.pinned) pinned[r.engine] = { ...ENGINES[r.engine].defaults, ...r.pinned };
+      else delete pinned[r.engine];
+      set({ ...enterItem(r.engine, r.lens, item), section: null, inputs, pinned, results: compute(ENGINES[r.engine], inputs[r.engine]) });
       writeLast(format(routeOf(get())));
     },
 
@@ -199,6 +209,15 @@ export const useApp = create<AppState>()((set, get) => {
       set({ inputs, ...(id === s.engine ? { results: compute(ENGINES[id], inputs[id]) } : {}) });
       writeUrl(format(routeOf(get())), false);
     },
+
+    setPinned: (on) => {
+      const s = get();
+      const pinned = { ...s.pinned };
+      if (on) pinned[s.engine] = { ...s.inputs[s.engine] };
+      else delete pinned[s.engine];
+      set({ pinned });
+      writeUrl(format(routeOf(get())), false);
+    },
   };
 });
 
@@ -207,6 +226,20 @@ export const engineOf = (s: AppState): Engine => ENGINES[s.engine];
 export const lensOf = (s: AppState): Lens => ENGINES[s.engine].lenses[s.lens]!;
 export const itemOf = (s: AppState): Item => lensOf(s).items[s.item]!;
 export const inputsOf = (s: AppState): Inputs => s.inputs[s.engine];
+export const pinnedOf = (s: AppState): Inputs | null => s.pinned[s.engine] ?? null;
+
+/** The pinned design's cycle, memoized on its inputs (they change only on pin and unpin). */
+let pinMemo: { i: Inputs; r: CycleResult } | null = null;
+export function pinnedResult(e: Engine, i: Inputs): CycleResult {
+  if (pinMemo?.i !== i) pinMemo = { i, r: compute(e, i) };
+  return pinMemo.r;
+}
+
+/** The change from the pinned value to the current one, in percent; null when it does not mean anything. */
+export function change(cur: number, ref: number): number | null {
+  if (!Number.isFinite(cur) || !Number.isFinite(ref) || Math.abs(ref) < 1e-12) return null;
+  return ((cur - ref) / Math.abs(ref)) * 100;
+}
 
 /** Start: the URL wins, then the last place, then home. Back/forward and links re-apply the route. */
 export function startNavigator(readLast: () => string | null, home: string): void {
