@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState
 import { MESSAGES, shown } from '../content';
 import { engineOf, inputsOf, itemOf, useApp } from '../navigator';
 import { fmt } from '../lib/format';
+import { fq, fv, quantityOfUnit } from '../lib/units';
 import { t } from '../i18n';
 import { SweepCharts } from './charts/SweepChart';
 import { TsChart } from './charts/TsChart';
@@ -116,11 +117,15 @@ function Hud() {
   // options read as their tag when on and drop out when off; controls they hide drop out too
   const meta = engine.controls
     .filter((c) => shown(c, inputs) && !(c.toggle && inputs[c.k] !== 1))
-    .map((c) => (c.toggle ? (t.axisLabel[c.k] ?? c.k) : `${t.axisLabel[c.k] ?? c.k} ${fmt(inputs[c.k] ?? 0, c.digits)}`))
+    .map((c) => {
+      if (c.toggle) return t.axisLabel[c.k] ?? c.k;
+      const q = quantityOfUnit(c.unit), v = inputs[c.k] ?? 0;
+      return `${t.axisLabel[c.k] ?? c.k} ${q ? fv(q, v, c.digits) : fmt(v, c.digits)}`;
+    })
     .join(' · ');
   return (
     <>
-      <div className="hud-meta" style={{ left: 36, top: 16 }}>{t.hud(fmt(inputs.h, 1))}</div>
+      <div className="hud-meta" style={{ left: 36, top: 16 }}>{t.hud(fq('h', inputs.h, 1).toUpperCase())}</div>
       <div className="hud-meta num" style={{ right: 36, top: 16 }}>{meta}</div>
     </>
   );

@@ -1,5 +1,6 @@
 import { compressorStages, drawnStages, turbineStages, turbofan as cycle, type CycleInputs } from '../../physics';
-import { fmt, NB } from '../../lib/format';
+import { fq } from '../../lib/units';
+import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine, Inputs } from '../types';
 import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEtaP, kEtaT, kF, kOffOn, kOptAlpha, kOptPif, kS, kShare, kT, kV, kV19, kf, stagesRow, sweep } from '../rows';
@@ -63,7 +64,7 @@ export const turbofan: Engine = {
     { id: 'cycle', name: 'Cycle', items: [
       { id: 'compression', title: 'Compression', body: 'The fan compresses all the air by [[pif:πf]]. The core air goes on through the compressor, up to [[pic:πc]] overall: $$\\tau_f = \\pi_f^{(\\gamma-1)/\\gamma} \\qquad \\tau_c = \\pi_c^{(\\gamma-1)/\\gamma}$$', kv: (r) => [kT(r, 2, 3), ['τc', fmt(r.tc, 3)], ['τf', fmt(r.fan?.tf ?? 1, 3)]], scene: { focus: 'comp', inset: 'ts', lit: [2, 3] } },
       { id: 'combustion', title: 'Combustion', body: 'Only the core air burns fuel, so [[f]] counts kilograms of fuel per kilogram of core air: $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$', kv: (r) => [kT(r, 3, 4), kf(r)], scene: { focus: 'burner', inset: 'ts', lit: [3, 4] } },
-      { id: 'turbine', title: 'Turbine', body: 'The turbine pays for the compressor and for the fan, which moves [[alpha:α]] times more air: $$T_{t4}-T_{t5} = (T_{t3}-T_{t2}) + \\alpha\\,(T_{t13}-T_{t2})$$', kv: (r) => [kT(r, 4, 5), ['ΔTt', `${fmt((r.T[4] ?? 0) - (r.T[5] ?? 0))}${NB}K`]], scene: { focus: 'turb', inset: 'ts', lit: [4, 5] } },
+      { id: 'turbine', title: 'Turbine', body: 'The turbine pays for the compressor and for the fan, which moves [[alpha:α]] times more air: $$T_{t4}-T_{t5} = (T_{t3}-T_{t2}) + \\alpha\\,(T_{t13}-T_{t2})$$', kv: (r) => [kT(r, 4, 5), ['ΔTt', `${fq('T', (r.T[4] ?? 0) - (r.T[5] ?? 0))}`]], scene: { focus: 'turb', inset: 'ts', lit: [4, 5] } },
       { id: 'mixing', title: 'Mixing', body: 'Hot core gas and cool bypass air meet at the same total pressure. The turbine must bring the core down to the fan\'s pressure, $$\\pi_t = \\frac{\\pi_f}{\\pi_c}$$ and its work balance then sets the [[alpha:bypass ratio]]. The mixed stream takes the mean temperature, weighted by mass: $$T_{t6} = \\frac{T_{t5} + \\alpha\\,T_{t13}}{1+\\alpha}$$', kv: (r, i) => [kT(r, 5, 6), kAlpha(r, i)], scene: { focus: 'mixer', inset: 'ts', lit: [5, 6] }, adds: 'mix' },
       { id: 'reheat', title: 'Afterburning', body: 'The [[afterburner]] heats all of the mixed stream, core and bypass air, at constant pressure up to [[Tt7]]. Fuel for the whole engine, per kilogram of all the air: $$\\frac{f}{1+\\alpha} = \\frac{c_p\\,T_0\\,(\\tau_{\\lambda AB}-\\tau_r)}{h_{PR}}$$', kv: (r) => [kT(r, 6, 7), kf(r)], scene: { focus: 'ab', inset: 'ts', lit: [6, 7] }, adds: 'ab' },
       { id: 'jets', when: sep, title: 'Two jets', body: 'The core gas leaves hot and fast at [[V9]]; the bypass air leaves cool and slower at [[V19]]. Thrust adds both, per kilogram of all the air: $$\\frac{F}{\\dot m_0} = \\frac{a_0}{1+\\alpha}\\left[\\left(\\frac{V_9}{a_0}-M_0\\right) + \\alpha\\left(\\frac{V_{19}}{a_0}-M_0\\right)\\right]$$', kv: (r) => [kV(r), kV19(r), kShare(r)], scene: { focus: 'exhaust', inset: 'ts', lit: [5, 9] } },

@@ -1,10 +1,13 @@
 import { CP, type CycleResult, type Station } from '../../physics';
 import { engineOf, itemOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
-import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { useTip } from '../common/tip';
-import { Axes, PADL, PADR, plotH, useChartBox } from './axes';
+import { Axes, niceStep, PADL, PADR, plotH, ticks, useChartBox } from './axes';
+import { back, cv, fq, unitOf } from '../../lib/units';
 
+
+/** the diagram's extent, SI: entropy J/(kg·K) and temperature K */
+const S_MAX = 2400, T_MAX = 2600;
 
 /** a cycle that can be drawn: its stations exist */
 const drawable = (r: CycleResult) => r.why !== 'compressor-too-hot' && r.why !== 'ram-too-hot' && r.why !== 'at-rest' && r.why !== 'afterburner-cold';
@@ -32,8 +35,8 @@ function cyclePath(r: CycleResult, sx: (s: number) => number, sy: (T: number) =>
  */
 export function TsChart() {
   const box = useChartBox(), W = box.w, H = plotH(170, box);
-  const sx = (s: number) => PADL + (s / 2400) * (W - PADL - PADR);
-  const sy = (T: number) => H - (T / 2600) * (H - 6);
+  const sx = (s: number) => PADL + (s / S_MAX) * (W - PADL - PADR);
+  const sy = (T: number) => H - (T / T_MAX) * (H - 6);
   const r = useApp((s) => s.results);
   const lit: Station[] = useApp((s) => itemOf(s).scene.lit) ?? [];
   const pickStation = useApp((s) => s.pickStation);
@@ -43,14 +46,18 @@ export function TsChart() {
   const pin = useApp(pinnedOf);
   const ref = pin ? pinnedResult(engine, pin) : null;
   const ghost = ref && drawable(ref) ? cyclePath(ref, sx, sy) : null;
+  // the axes in the shown units: ticks on round shown values, placed through SI
+  const xt = ticks(0, cv('s', S_MAX), 5), xd = xt[1]! < 1 ? 1 : 0;
+  const ys = niceStep(cv('T', T_MAX), 2), yt: number[] = [];
+  for (let v = ys; v < cv('T', T_MAX); v += ys) yt.push(v);
   const tip = (st: Station, T: number, e: React.PointerEvent) =>
-    useTip.getState().show(`${t.station} ${st}`, `${t.stationNames[st]} · ${st === 0 || st === 9 ? 'T' : 'Tt'} ${fmt(T)}${NB}K`, { kind: 'point', x: e.clientX, y: e.clientY });
+    useTip.getState().show(`${t.station} ${st}`, `${t.stationNames[st]} · ${st === 0 || st === 9 ? 'T' : 'Tt'} ${fq('T', T)}`, { kind: 'point', x: e.clientX, y: e.clientY });
   return (
     <>
       <div className="t">{t.ts.title}</div>
-      <div className="u">{t.ts.units}</div>
+      <div className="u">{t.ts.units(unitOf('T'), unitOf('s'))}</div>
       <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={t.ts.aria}>
-        <Axes w={W} h={H} xt={[0, 500, 1000, 1500, 2000]} yt={[1000, 2000]} sx={sx} sy={sy} />
+        <Axes w={W} h={H} xt={xt} yt={yt} sx={(v) => sx(back('s', v))} sy={(v) => sy(back('T', v))} xd={xd} />
         {ghost && <path className="curve ghost" d={ghost} />}
         {drawn && <path className="curve" d={d} />}
         {drawn && [...r.ts, ...(r.fan ? [r.fan.ts[1]!] : [])].map(([st, s, T]) => {

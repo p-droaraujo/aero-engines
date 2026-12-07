@@ -246,16 +246,39 @@ await page.locator('nav.engines a', { hasText: 'Turbojet' }).click();
 await page.waitForSelector('.card h3');
 
 // language: Portuguese on request, English back; the choice is remembered
-await page.locator('.lang-btn').click();
+await page.locator('.lang-btn').first().click();
 await page.locator('.lang-menu button', { hasText: 'Português' }).click();
 await page.waitForTimeout(500);
 check((await page.locator('.lenses button').first().textContent()) === 'Anatomia' && (await page.evaluate(() => document.documentElement.lang)) === 'pt-BR', 'Português: lenses and <html lang> switch');
 await page.reload(); await page.waitForTimeout(1200);
 check((await page.locator('.lenses button').first().textContent()) === 'Anatomia', 'the language survives a reload');
-await page.locator('.lang-btn').click();
+await page.locator('.lang-btn').first().click();
 await page.locator('.lang-menu button', { hasText: 'English' }).click();
 await page.waitForTimeout(400);
 check((await page.locator('.lenses button').first().textContent()) === 'Anatomy', 'English again');
+
+// units: imperial converts what is shown; the link and the inputs stay SI
+await page.goto(`${BASE}/#/turbojet/perf/pic?M0=2&pic=10&Tt4=1670&h=11`);
+await page.waitForTimeout(600);
+const before = await hash();
+await page.locator('.lang-btn').nth(1).click();
+await page.locator('.lang-menu button', { hasText: 'Imperial' }).click();
+await page.waitForTimeout(400);
+const foot = await page.locator('footer').innerText();
+check(/lbf·s\/lbm/.test(foot) && /lbm\/\(lbf·h\)/.test(foot) && /ft\/s/.test(foot) && /lbf\b/.test(foot) && /lbm\/h/.test(foot) && !/N·s\/kg|m\/s|kN|kg\/h/.test(foot), 'imperial: every footer readout converts');
+check((await hash()) === before, 'imperial: the link does not change');
+const tt4 = page.locator('aside .ctl', { hasText: 'turbine entry' });
+check((await tt4.locator('.val').textContent()) === '3,006\u00a0°R', `imperial: Tt4 1,670 K shows as 3,006 °R (${await tt4.locator('.val').textContent()})`);
+check((await page.locator('.inset .u').first().textContent()).startsWith('lbf·s/lbm') && (await page.locator('.hud-meta').first().textContent()).includes('KFT'), 'imperial: the chart and the HUD show imperial units');
+await tt4.locator('.val').click(); await tt4.locator('.val-edit input').fill('3000'); await tt4.locator('.val-edit input').press('Enter');
+await page.waitForTimeout(400);
+check(new URLSearchParams((await hash()).split('?')[1]).get('Tt4') === '1666.67', `a typed 3,000 °R is stored as 1666.67 K (${new URLSearchParams((await hash()).split('?')[1]).get('Tt4')})`);
+await page.reload(); await page.waitForTimeout(1200);
+check((await page.locator('.lang-btn').nth(1).textContent()).includes('IMP'), 'the unit system survives a reload');
+await page.locator('.lang-btn').nth(1).click();
+await page.locator('.lang-menu button', { hasText: 'SI' }).click();
+await page.waitForTimeout(300);
+check(/N·s\/kg/.test(await page.locator('footer').innerText()), 'SI again');
 
 check(errors.length === 0, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
 await browser.close();

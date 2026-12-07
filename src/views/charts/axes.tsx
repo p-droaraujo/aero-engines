@@ -33,7 +33,7 @@ export function ticks(min: number, max: number, n: number): number[] {
   return out;
 }
 
-export function Axes({ w, h, xt, yt, sx, sy, xd = 0 }: { w: number; h: number; xt: number[]; yt: number[]; sx: (v: number) => number; sy: (v: number) => number; xd?: number }) {
+export function Axes({ w, h, xt, yt, sx, sy, xd = 0, yd = 0 }: { w: number; h: number; xt: number[]; yt: number[]; sx: (v: number) => number; sy: (v: number) => number; xd?: number; yd?: number }) {
   return (
     <g>
       <line className="ax" x1={PADL} y1={h} x2={w - PADR} y2={h} />
@@ -41,7 +41,7 @@ export function Axes({ w, h, xt, yt, sx, sy, xd = 0 }: { w: number; h: number; x
       {yt.map((v) => (
         <g key={`y${v}`}>
           <line className="gr" x1={PADL} x2={w - PADR} y1={sy(v)} y2={sy(v)} />
-          <text className="tick" x={PADL - 5} y={sy(v) + 3} textAnchor="end">{fmt(v)}</text>
+          <text className="tick" x={PADL - 5} y={sy(v) + 3} textAnchor="end">{fmt(v, yd)}</text>
         </g>
       ))}
       {xt.map((v) => (

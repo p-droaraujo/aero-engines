@@ -20,7 +20,7 @@ export const pt: Strings = {
   source: 'Código-fonte no GitHub',
   tools: { explode: 'Explodir', casing: 'Carcaça', flow: 'Escoamento', grid: 'Grade', rotation: 'Rotação', recenter: 'Recentralizar' },
   noWebgl: 'Este navegador não tem WebGL.',
-  hud: (km: string) => `CICLO IDEAL · ISA ${km} KM`,
+  hud: (alt: string) => `CICLO IDEAL · ISA ${alt}`,
   readouts: {
     F: '[[F:F/ṁ0, empuxo específico]]',
     S: '[[S:S, consumo]]',
@@ -36,7 +36,7 @@ export const pt: Strings = {
   unpin: 'Desafixar',
   copied: 'Copiado',
   csv: 'CSV',
-  ts: { title: 'Diagrama T–s', units: 'T [K] · s − s0 [J/(kg·K)]', aria: 'Diagrama temperatura–entropia do ciclo atual' },
+  ts: { title: 'Diagrama T–s', units: (T: string, s: string) => `T [${T}] · s − s0 [${s}]`, aria: 'Diagrama temperatura–entropia do ciclo atual' },
   station: 'Estação',
   stationNames: { 0: 'escoamento livre', 2: 'saída da entrada de ar', 3: 'saída do compressor', 4: 'saída da câmara', 5: 'saída da turbina', 6: 'saída do misturador', 7: 'saída do pós-combustor', 9: 'saída do bocal', 13: 'saída do fan', 19: 'saída do bocal do fan' },
   charts: {
@@ -68,9 +68,9 @@ export const pt: Strings = {
     },
     about: 'Sobre este gráfico',
     axes: {
-      F: 'F/ṁ0, empuxo específico [N·s/kg] →', S: '↑ S, consumo [mg/(N·s)]',
+      F: (u: string) => `F/ṁ0, empuxo específico [${u}] →`, S: (u: string) => `↑ S, consumo [${u}]`,
       etaP: 'ηP, propulsiva →', etaT: '↑ ηT, térmica',
-      M0: 'M0, Mach de voo →', Fm: '↑ F/ṁ0 [N·s/kg]', Sm: '↑ S [mg/(N·s)]', Ft: 'Empuxo específico', St: 'Consumo',
+      M0: 'M0, Mach de voo →', Fm: (u: string) => `↑ F/ṁ0 [${u}]`, Sm: (u: string) => `↑ S [${u}]`, Ft: 'Empuxo específico', St: 'Consumo',
     },
     engine: 'Motor',
     show: 'Mostrar', hide: 'Ocultar',
@@ -80,5 +80,6 @@ export const pt: Strings = {
     none: 'Sem escolhas de projeto próprias: a condição de voo define tudo.',
     aria: 'Comparação dos motores',
   },
+  units: { title: 'Unidades', names: { si: 'SI', imp: 'Imperial' }, eg: { si: 'm · kg · K · N', imp: 'ft · lbm · °R · lbf' } },
   language: { title: 'Idioma', names: { en: 'Inglês', pt: 'Português' } },
 };

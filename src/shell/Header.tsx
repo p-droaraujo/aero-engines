@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ENGINES, ENGINE_ORDER } from '../content';
 import { format, routeOf, useApp } from '../navigator';
 import { LANGS, t } from '../i18n';
 import { useLang } from './lang';
+import { useUnits } from './unitSystem';
+import type { UnitSystem } from '../lib/units';
 import { useTheme } from './theme';
 
 function Tabs() {
@@ -65,9 +67,8 @@ export function PlumeMarkWide() {
   );
 }
 
-/** Globe with the current language's code; opens a short list (English is the default). */
-function LanguagePicker() {
-  const { lang, setLang } = useLang();
+/** A short menu of two choices, with the current one's code on its button (the language and the units). */
+function Picker<T extends string>({ title, icon, value, code, options, onPick }: { title: string; icon: ReactNode; value: T; code: string; options: { id: T; code: string; name: string; hint: string }[]; onPick: (v: T) => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -80,22 +81,43 @@ function LanguagePicker() {
   }, [open]);
   return (
     <div className="langs" ref={root}>
-      <button className="lang-btn" aria-haspopup="menu" aria-expanded={open} aria-label={t.language.title} onClick={() => setOpen(!open)}>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13M8 1.5c-2 2-2.8 4.2-2.8 6.5S6 12.5 8 14.5M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5" /></svg>
-        <span className="code">{lang.toUpperCase()}</span>
+      <button className="lang-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`${title}: ${code}`} onClick={() => setOpen(!open)}>
+        {icon}
+        <span className="code">{code}</span>
       </button>
       {open && (
-        <div className="lang-menu" role="menu" aria-label={t.language.title}>
-          <div className="h">{t.language.title}</div>
-          {LANGS.map((l) => (
-            <button key={l.id} role="menuitemradio" aria-checked={l.id === lang} onClick={() => { setLang(l.id); setOpen(false); }}>
-              <span className="chip">{l.id === lang ? '✓' : l.id.toUpperCase()}</span>
-              <span className="names"><b>{l.native}</b><span>{t.language.names[l.id]}</span></span>
+        <div className="lang-menu" role="menu" aria-label={title}>
+          <div className="h">{title}</div>
+          {options.map((o) => (
+            <button key={o.id} role="menuitemradio" aria-checked={o.id === value} onClick={() => { onPick(o.id); setOpen(false); }}>
+              <span className="chip">{o.id === value ? '✓' : o.code}</span>
+              <span className="names"><b>{o.name}</b><span>{o.hint}</span></span>
             </button>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+/** SI or imperial for everything shown (the link and the CSV stay SI). */
+function UnitPicker() {
+  const { sys, setSys } = useUnits();
+  const code = (s: UnitSystem) => (s === 'si' ? 'SI' : 'IMP');
+  return (
+    <Picker title={t.units.title} value={sys} code={code(sys)} onPick={setSys}
+      icon={<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5h13v5h-13zM4 5.5v2.2M6.5 5.5v1.4M9 5.5v2.2M11.5 5.5v1.4" /></svg>}
+      options={(['si', 'imp'] as UnitSystem[]).map((s) => ({ id: s, code: code(s), name: t.units.names[s]!, hint: t.units.eg[s]! }))} />
+  );
+}
+
+/** Globe with the current language's code; opens a short list (English is the default). */
+function LanguagePicker() {
+  const { lang, setLang } = useLang();
+  return (
+    <Picker title={t.language.title} value={lang} code={lang.toUpperCase()} onPick={setLang}
+      icon={<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13M8 1.5c-2 2-2.8 4.2-2.8 6.5S6 12.5 8 14.5M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5" /></svg>}
+      options={LANGS.map((l) => ({ id: l.id, code: l.id.toUpperCase(), name: l.native, hint: t.language.names[l.id]! }))} />
   );
 }
 
@@ -108,6 +130,7 @@ export function Header() {
       </a>
       <Tabs />
       <LanguagePicker />
+      <UnitPicker />
       <ThemeSwitch />
       <a className="gh" href="https://github.com/p-droaraujo/aero-engines" target="_blank" rel="noopener" aria-label={t.source}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>

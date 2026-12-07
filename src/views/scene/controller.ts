@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ENGINES, type Engine, type EngineId, type Inputs } from '../../content';
 import { drawnStages, type CycleResult } from '../../physics';
 import { compute, inputsOf, itemOf, useApp, type AppState } from '../../navigator';
-import { fmt, NB } from '../../lib/format';
+import { fq, fv, units } from '../../lib/units';
 import { buildRamjet } from './build/ramjet';
 import { buildTurbojet } from './build/turbojet';
 import { buildTurbofan } from './build/turbofan';
@@ -72,6 +72,8 @@ export class SceneController {
   private dragging = false;
   private recenterSeen = -1;
   private results: CycleResult | null = null;
+  /** the unit system the labels were written in */
+  private sys = units.sys;
   private pickables: THREE.Mesh[] = [];
   private litTag: string | null = null;
   private HI = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
@@ -217,11 +219,12 @@ export class SceneController {
   /** new results: flow tables and the temperatures on the labels */
   private applyResults(r: CycleResult) {
     this.results = r;
+    this.sys = units.sys;
     Object.assign(this.flow, this.E.tables(r));
     if (this.E.bypass) { const b = this.E.bypass.tables(r); this.flow.btemps = b.temps; this.flow.bspeed = b.speed; }
     for (const [id, l] of this.labels) {
       const st = this.C.parts[id]?.stations;
-      l.v.textContent = st ? `${fmt(r.T[st[0]] ?? 0)} → ${fmt(r.T[st[1]] ?? 0)}${NB}K` : '';
+      l.v.textContent = st ? `${fv('T', r.T[st[0]] ?? 0)} → ${fq('T', r.T[st[1]] ?? 0)}` : '';
       l.v.hidden = !st;
     }
   }
@@ -371,7 +374,7 @@ export class SceneController {
     dt = Math.min(dt, 0.05);
     const ease = (r: number) => 1 - Math.exp(-dt * r);
     this.ensureEngine(s);
-    if (s.results !== this.results) this.applyResults(s.results);
+    if (s.results !== this.results || units.sys !== this.sys) this.applyResults(s.results);
     const sc = itemOf(s).scene;
     if (s.recenter !== this.recenterSeen) {
       // a new item, or Recenter: back to the framed view of that item

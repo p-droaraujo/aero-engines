@@ -6,11 +6,13 @@ import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { useTip } from '../common/tip';
 import { Axes, niceStep, PADL, PADR, plotH, ticks, useChartBox } from './axes';
+import { cv, digitsOf, quantityOfUnit, unitOf, type Quantity } from '../../lib/units';
 
 const N = 80;
-const VALUE: Record<ChartKey, { d: number; v: (r: CycleResult) => number }> = {
-  F: { d: 0, v: (r) => r.F },
-  S: { d: 1, v: (r) => r.S },
+/** each chart's value as shown (q: its quantity, converted to the shown units) */
+const VALUE: Record<ChartKey, { d: number; v: (r: CycleResult) => number; q?: Quantity }> = {
+  F: { d: 0, v: (r) => cv('Fs', r.F), q: 'Fs' },
+  S: { d: 1, v: (r) => cv('S', r.S), q: 'S' },
   etaT: { d: 1, v: (r) => r.etaT * 100 },
   etaP: { d: 1, v: (r) => r.etaP * 100 },
 };
@@ -51,38 +53,42 @@ function pathOf(pts: { v: number; y: number | null }[], sx: (v: number) => numbe
 function Chart({ chart, c, rows, min, cur, current, n, ghost }: { n: number; chart: ChartKey; c: Control; rows: Rows; min: number; cur: number; current: CycleResult; ghost: Ghost | null }) {
   const box = useChartBox(), W = box.w, H = plotH(88, box, n);
   const V = VALUE[chart], label = t.axisLabel[c.k] ?? c.k, name = t.charts[chart];
-  const pts = rows.map(({ v, r }) => ({ v, y: r.ok ? V.v(r) : null }));
-  const gpts = ghost ? ghost.rows.map(({ v, r }) => ({ v, y: r.ok ? V.v(r) : null })) : [];
+  const unit = V.q ? unitOf(V.q) : name.u, yd = V.q ? digitsOf(V.q, V.d) : V.d;
+  // the swept input in the shown units too (temperature, altitude, air flow)
+  const qx = quantityOfUnit(c.unit), X = (v: number) => (qx ? cv(qx, v) : v);
+  const lo = X(min), hi = X(c.max);
+  const pts = rows.map(({ v, r }) => ({ v: X(v), y: r.ok ? V.v(r) : null }));
+  const gpts = ghost ? ghost.rows.map(({ v, r }) => ({ v: X(v), y: r.ok ? V.v(r) : null })) : [];
   const vals = [...pts, ...gpts].flatMap((p) => (p.y === null ? [] : [p.y]));
   const top = vals.length ? Math.max(...vals) * 1.1 : 1;
-  const sx = (v: number) => PADL + ((v - min) / (c.max - min)) * (W - PADL - PADR);
+  const sx = (v: number) => PADL + ((v - lo) / (hi - lo)) * (W - PADL - PADR);
   const sy = (v: number) => H - (v / top) * (H - 6);
   const ys = niceStep(top, Math.max(3, Math.round(H / 40))), yt: number[] = [];
   for (let v = ys; v < top; v += ys) yt.push(v);
   const d = pathOf(pts, sx, sy);
   const peak = chart === 'F' && pts.some((p) => p.y !== null) ? pts.reduce((a, b) => ((b.y ?? -1) > (a.y ?? -1) ? b : a)) : null;
   const xh = useRef<SVGLineElement>(null), svg = useRef<SVGSVGElement>(null);
-  const xd = c.k === 'Tt4' ? 0 : c.k === 'pic' ? 1 : 2;
+  const xd = c.k === 'Tt4' || c.k === 'Tt7' ? 0 : c.k === 'pic' || qx ? 1 : 2;
   const move = (e: React.PointerEvent) => {
     const b = svg.current!.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * W;
     const k = Math.max(0, Math.min(N, Math.round(((px - PADL) / (W - PADL - PADR)) * N))), p = pts[k]!;
     xh.current!.setAttribute('x1', String(sx(p.v)));
     xh.current!.setAttribute('x2', String(sx(p.v)));
     xh.current!.removeAttribute('display');
-    useTip.getState().show(`${label} = ${fmt(p.v, xd)}`, p.y === null ? t.noCycle : `${fmt(p.y, V.d)}${NB}${name.u}`, { kind: 'point', x: e.clientX, y: e.clientY });
+    useTip.getState().show(`${label} = ${fmt(p.v, xd)}`, p.y === null ? t.noCycle : `${fmt(p.y, yd)}${NB}${unit}`, { kind: 'point', x: e.clientX, y: e.clientY });
   };
   const leave = () => { xh.current?.setAttribute('display', 'none'); useTip.getState().hide(); };
   return (
     <>
       <div className="t" style={{ marginTop: 6 }}>{name.t}</div>
-      <div className="u">{name.u} · {t.vs} {label}</div>
+      <div className="u">{unit} · {t.vs} {label}</div>
       <svg ref={svg} viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label={`${name.t} ${t.against} ${label}`}>
-        <Axes w={W} h={H} xt={ticks(min, c.max, Math.max(4, Math.round(W / 70)))} yt={yt} sx={sx} sy={sy} xd={c.k === 'pic' || c.k === 'Tt4' ? 0 : c.max - min < 3 ? 1 : 0} />
+        <Axes w={W} h={H} xt={ticks(lo, hi, Math.max(4, Math.round(W / 70)))} yt={yt} sx={sx} sy={sy} xd={c.k === 'pic' || qx ? 0 : c.max - min < 3 ? 1 : 0} yd={ys < 0.1 ? 2 : ys < 1 ? 1 : 0} />
         {ghost && <path className="curve ghost" d={pathOf(gpts, sx, sy)} />}
-        {ghost?.r.ok && <circle className="pt ghost" cx={sx(Math.max(min, ghost.at))} cy={sy(V.v(ghost.r))} r={4} />}
+        {ghost?.r.ok && <circle className="pt ghost" cx={sx(Math.max(lo, X(ghost.at)))} cy={sy(V.v(ghost.r))} r={4} />}
         <path className="curve" d={d} />
         {peak && peak.y !== null && <circle className="pk" cx={sx(peak.v)} cy={sy(peak.y)} r={2.5} />}
-        {current.ok && <circle className="pt cur" cx={sx(Math.max(min, cur))} cy={sy(V.v(current))} r={5} />}
+        {current.ok && <circle className="pt cur" cx={sx(Math.max(lo, X(cur)))} cy={sy(V.v(current))} r={5} />}
         <line ref={xh} className="xh" y1={6} y2={H} x1={0} x2={0} display="none" />
         <rect className="hit" x={PADL} y={0} width={W - PADL - PADR} height={H} onPointerMove={move} onPointerLeave={leave} />
       </svg>

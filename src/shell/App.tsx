@@ -8,6 +8,7 @@ import { Stage } from '../views/Stage';
 import { Header } from './Header';
 import { t } from '../i18n';
 import { useLang } from './lang';
+import { useUnits } from './unitSystem';
 
 /** Theory is its own chunk; it never pulls Three.js. */
 const TheoryPage = lazy(() => import('../views/theory/TheoryPage'));
@@ -52,6 +53,8 @@ export function App() {
   const mode = useApp((s) => s.mode);
   // a language change swaps the strings in place; subscribing here re-renders the whole tree
   useLang((s) => s.lang);
+  // and so does a change of units: every formatter reads the live system
+  useUnits((s) => s.sys);
   useKeys();
   useEffect(() => useTip.getState().hide(), [mode]);
   return (
