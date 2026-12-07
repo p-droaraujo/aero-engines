@@ -32,6 +32,8 @@ export const en = {
     mf: '[[mf:ṁf, fuel flow]]',
   },
   copyLink: 'Copy link',
+  pin: 'Pin',
+  unpin: 'Unpin',
   copied: 'Copied',
   csv: 'CSV',
   ts: { title: 'T–s diagram', units: 'T [K] · s − s0 [J/(kg·K)]', aria: 'Temperature–entropy diagram of the current cycle' },
