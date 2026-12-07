@@ -24,8 +24,8 @@ export const turboprop: Engine = {
   ],
   defaults: { M0: 0.6, pic: 15, Tt4: 1500, tt: 0.5, etaProp: 0.83, h: 6, mdot: MDOT_DEFAULT },
   parts: {
-    prop: { name: 'Propeller', short: 'Propeller', text: 'Six [[propblade:propeller blades]] on a hub. They move a very large mass of air a little: most of the thrust, at a high [[etaP:propulsive efficiency]], as long as the flight is slow.' },
-    rgb: { name: 'Reduction gearbox', short: 'Gearbox', text: 'The power turbine spins far too fast for the propeller. The [[rgb:reduction gearbox]] in the nose slows the shaft by about 15 to 1 and multiplies its torque.' },
+    prop: { name: 'Propeller', short: 'Propeller', text: 'Six [[propblade:propeller blades]] on a hub, as on the ATR 72; the Dash 8-100 uses four. They move a very large mass of air a little: most of the thrust, at a high [[etaP:propulsive efficiency]], as long as the flight is slow.' },
+    rgb: { name: 'Reduction gearbox', short: 'Gearbox', text: 'The power turbine spins far too fast for the propeller. The [[rgb:reduction gearbox]] in the nose slows the shaft by 13 to 23 times, depending on the engine (15 on a PT6A), and multiplies its torque.' },
     inlet: { name: 'Inlet', short: 'Inlet', stations: [0, 2], text: 'An annular intake behind the gearbox. Only the core air enters the engine; the propeller moves the rest outside.' },
     comp: { name: 'Compressor', short: 'Compressor', stations: [2, 3], text: 'Axial stages of [[rotor]] and [[stator]] raise the pressure by [[pic:πc]], as in the turbojet.' },
     burner: { name: 'Combustor', short: 'Combustor', stations: [3, 4], text: 'Burns fuel at nearly constant pressure. [[swirler:Swirlers]] hold the flame; [[dilution:dilution holes]] cool the gas before the turbine.' },

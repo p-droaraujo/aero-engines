@@ -15,7 +15,7 @@ export const ramjet: Engine = {
   ],
   defaults: { M0: 2.2, Tt4: 1660, h: 11, mdot: MDOT_DEFAULT },
   parts: {
-    inlet: { name: 'Inlet', short: 'Inlet', stations: [0, 2], text: 'Slows the air from flight speed to about Mach 0.2, and slowing down is what compresses it. At supersonic speed, shock waves off the [[spike]] do most of the work.' },
+    inlet: { name: 'Inlet', short: 'Inlet', stations: [0, 2], text: 'Slows the air from flight speed to a low subsonic speed, and slowing down is what compresses it. At supersonic speed, shock waves off the [[spike]] do most of the work.' },
     burner: { name: 'Combustor', short: 'Combustor', stations: [2, 4], text: '[[fuelinjector:Spray bars]] inject fuel into the slow air. Behind the [[flameholder:flameholders]], a wake of recirculating gas keeps the flame lit.' },
     nozzle: { name: 'Nozzle', short: 'Nozzle', stations: [4, 9], text: 'The [[cdnozzle:converging–diverging nozzle]] accelerates the hot gas past the speed of sound, to [[V9]].' },
     casing: { name: 'Casing', short: 'Casing', text: 'Holds the combustion pressure and carries the [[manifold:fuel manifold]], the [[igniter]] and the [[mount:mounts]]. A fuel control unit underneath meters the fuel through a [[fueltube:fuel line]]; [[harness:leads]] run to the igniter and to the pressure and temperature probes.' },
@@ -31,7 +31,7 @@ export const ramjet: Engine = {
     ] },
     { id: 'cycle', name: 'Cycle', items: [
       { id: 'thrust', title: 'Thrust', body: 'An engine pushes by throwing air backwards. It takes in air at the flight speed [[V0]] and sends it out faster, at [[V9]]. Per kilogram of air per second, thrust is the speed gained: $$\\frac{F}{\\dot m_0} = V_9 - V_0$$', kv: (r) => [kV(r), kF(r)], scene: {} },
-      { id: 'stations', title: 'Stations', body: 'Points along an engine are numbered the same way in every textbook: the [[stations]]. A ramjet uses four of them: 0, 2, 4 and 9.', kv: (r) => r.stations.map((s) => kTt(r, s)), scene: { inset: 'ts' } },
+      { id: 'stations', title: 'Stations', body: 'Points along an engine are numbered by a common convention: the [[stations]]. A ramjet uses four of them: 0, 2, 4 and 9.', kv: (r) => r.stations.map((s) => kTt(r, s)), scene: { inset: 'ts' } },
       { id: 'total', chip: 'Ram compression', title: 'Total temperature', body: 'Slowing air down heats it: kinetic energy becomes internal energy. The temperature the air reaches when brought to rest is the [[Tt:total temperature]]: $$T_t = T\\left(1+\\frac{\\gamma-1}{2}M^2\\right) = \\tau_r\\,T_0$$', kv: (r) => [['T0', `${fmt(r.T0)}${NB}K`], ['[[tau_r:τr]]', fmt(r.tr, 3)], ['Tt2', `${fmt(r.T[2] ?? 0)}${NB}K`]], scene: { focus: 'inlet', inset: 'ts', lit: [0, 2] } },
       { id: 'heat', title: 'Heat addition', body: 'Burning fuel raises the total temperature from Tt2 to Tt4 at nearly constant pressure. The fuel needed per kilogram of air is $$f = \\frac{c_p\\,(T_{t4}-T_{t2})}{h_{PR}}$$', kv: (r) => [kT(r, 2, 4), kf(r)], scene: { focus: 'burner', inset: 'ts', lit: [2, 4] } },
       { id: 'expansion', title: 'Expansion', body: 'The nozzle turns the hot, pressurized gas back into speed. Because Tt4 is higher than Tt2, the gas leaves faster than it came in: $$\\frac{V_9}{V_0} = \\sqrt{\\frac{T_{t4}}{T_{t2}}}$$', kv: (r) => [kV(r)], scene: { focus: 'nozzle', inset: 'ts', lit: [4, 9] } },
