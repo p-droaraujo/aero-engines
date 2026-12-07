@@ -188,7 +188,9 @@ footer .btn.pin .pw { display: inline-grid; }
 footer .btn.pin .pw > span { grid-area: 1 / 1; text-align: left; }
 footer .btn.pin .pw > [aria-hidden="true"] { visibility: hidden; }
 footer .btn.pin.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-footer .v .dv { display: block; font: 500 11px/14px "IBM Plex Mono"; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* the pinned line never widens its cell (contain): where the cell is narrow it wraps at the "·" */
+footer .v .dv { display: block; contain: inline-size; font: 500 11px/14px "IBM Plex Mono"; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+footer .v .dv svg { width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .inset .curve.ghost { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .9; pointer-events: none; }
 .inset .pt.ghost { fill: var(--card); stroke: var(--ink-3); stroke-width: 1.5; pointer-events: none; }
 /* theory */

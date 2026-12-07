@@ -13,6 +13,9 @@ function delta(cur: number, ref: number): string | null {
   return `${p > 0 ? '+' : '\u2212'}${fmt(a, d)}${NB}%`;
 }
 
+/** A readout: its label, unit, how its number is written, and its current and pinned values. */
+type Row = { l: string; u: string; show: (x: number) => string; cur: number; was?: number };
+
 function Readouts() {
   const r = useApp((s) => s.results);
   const mdot = useApp((s) => inputsOf(s).mdot ?? 0);
@@ -20,26 +23,33 @@ function Readouts() {
   const pin = useApp(pinnedOf);
   const ref = pin ? pinnedResult(engine, pin) : null;
   const both = r.ok && ref?.ok ? ref : null;
-  const v = (x: string) => (r.ok ? x : '—');
   const { F, mf } = absolute(r, mdot);
   const abs0 = both ? absolute(both, pin!.mdot ?? 0) : null;
-  const rows: [string, string, number, number | undefined][] = [
-    [t.readouts.F, v(`${fmt(r.F)}${NB}N·s/kg`), r.F, both?.F],
-    [t.readouts.S, v(`${fmt(r.S, 1)}${NB}mg/(N·s)`), r.S, both?.S],
-    [t.readouts.etaT, v(`${fmt(r.etaT * 100, 1)}${NB}%`), r.etaT, both?.etaT],
-    [t.readouts.etaP, v(`${fmt(r.etaP * 100, 1)}${NB}%`), r.etaP, both?.etaP],
-    [t.readouts.V9, v(`${fmt(r.V9)}${NB}m/s`), r.V9, both?.V9],
-    [t.readouts.Fabs, v(`${fmt(F / 1000, F < 1e4 ? 2 : 1)}${NB}kN`), F, abs0?.F],
-    [t.readouts.mf, v(`${fmt(mf)}${NB}kg/h`), mf, abs0?.mf],
+  const pct = (x: number) => fmt(x * 100, 1);
+  const rows: Row[] = [
+    { l: t.readouts.F, u: 'N·s/kg', show: (x) => fmt(x), cur: r.F, was: both?.F },
+    { l: t.readouts.S, u: 'mg/(N·s)', show: (x) => fmt(x, 1), cur: r.S, was: both?.S },
+    { l: t.readouts.etaT, u: '%', show: pct, cur: r.etaT, was: both?.etaT },
+    { l: t.readouts.etaP, u: '%', show: pct, cur: r.etaP, was: both?.etaP },
+    { l: t.readouts.V9, u: 'm/s', show: (x) => fmt(x), cur: r.V9, was: both?.V9 },
+    { l: t.readouts.Fabs, u: 'kN', show: (x) => fmt(x / 1000, x < 1e4 ? 2 : 1), cur: F, was: abs0?.F },
+    { l: t.readouts.mf, u: 'kg/h', show: (x) => fmt(x), cur: mf, was: abs0?.mf },
   ];
   return (
     <>
-      {rows.map(([l, val, cur, was]) => {
+      {rows.map(({ l, u, show, cur, was }) => {
         const d = was === undefined ? null : delta(cur, was);
+        const pinned = was !== undefined && d ? (
+          <span className="dv"><PinIcon /><span className="sr-only">{t.pinnedValue} </span>{show(was)} · {d}</span>
+        ) : null;
         return (
           <div key={l}>
             <div className="l"><Rich text={l} /></div>
-            <div className="v">{val}{d && <span className="dv">{d}</span>}</div>
+            <div className="v">
+              {r.ok ? `${show(cur)}${NB}${u}` : '—'}
+              {/* the pinned value (its unit is the one above) and the change from it */}
+              {pinned}
+            </div>
           </div>
         );
       })}
