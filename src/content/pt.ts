@@ -235,7 +235,7 @@ export const PT: ContentText = {
     h: { name: 'Altitude h', def: 'Altura na atmosfera padrão. Ela define a temperatura do escoamento livre T0: cai 6,5 K por km até 11 km e depois fica em 216,65 K até 20 km.' },
     M0: { name: 'Mach de voo M0', def: 'Velocidade de voo dividida pela velocidade do som no escoamento livre. A 11 km, o som viaja a cerca de 295 m/s.' },
     Tt4: { name: 'Tt4', def: 'Temperatura total na entrada da turbina (a saída da câmara). Limitada pelo que os materiais suportam, é o principal acelerador do ciclo.' },
-    pif: { name: 'Razão de pressão do fan πf', def: 'Pressão total atrás do fan dividida pela da frente: πf = pt13 / pt2. Cerca de 1,45 a 1,6 nos fans de acionamento direto dos aviões de linha, 1,3 a 1,4 nos fans com redução.' },
+    pif: { name: 'Razão de pressão do fan πf', def: 'Pressão total atrás do fan dividida pela da frente: πf = pt13 / pt2. Cerca de 1,46 a 1,6 nos fans de acionamento direto dos aviões de linha, 1,3 a 1,4 nos fans com redução.' },
     alpha: { name: 'Razão de bypass α', def: 'Massa de ar pelo duto de bypass por massa de ar pelo núcleo. Os aviões de linha atuais usam cerca de 5 a 12; caças, menos de 1.' },
     V19: { name: 'V19, velocidade do jato do fan', def: 'Velocidade do ar de bypass saindo do bocal do fan. Mais lento que o jato do núcleo, mas em muito maior quantidade.' },
     tt: { name: 'Expansão na turbina τt', def: 'Temperatura total depois das turbinas sobre a de antes delas, τt = Tt5/Tt4. Menor significa mais trabalho tirado do gás.' },
@@ -366,7 +366,7 @@ export const PT: ContentText = {
     { what: ['Padrão da indústria para a numeração das estações'] },
     { what: [
       'PT6A-20A, -27, -28, -34: razão de redução 0,0668:1 e 0,0663:1, cerca de 15 para 1',
-      'T56-A-14, -15: razão de redução 13,54:1',
+      'T56 (501-D13): razão de redução 13,54:1; os primeiros T56 usavam 12,5:1',
       'TPE331-14GR, -14HR: razão de redução 22,97:1 e 22,93:1',
     ] },
     { what: [

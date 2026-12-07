@@ -52,10 +52,10 @@ export const SOURCES: Source[] = [
     what: [['Industry standard for station numbering', '']],
   },
   {
-    ref: 'Turboprop reduction gearboxes. FAA type certificate data sheets E2NE (PT6A) and A41NM (Jetstream 4101, TPE331-14), and the Rolls-Royce T56 data sheet distributed by Aviall.',
+    ref: 'Turboprop reduction gearboxes. FAA type certificate data sheets E4EA (PT6A) and A41NM (Jetstream 4101, TPE331-14), and an FAA document on the Allison 501-D13, the civil T56 (faa.gov/sites/faa.gov/files/DC250_new7572.pdf).',
     what: [
-      ['PT6A-20A, -27, -28, -34: reduction gear ratio 0.0668:1 and 0.0663:1, about 15 to 1', 'TCDS E2NE'],
-      ['T56-A-14, -15: reduction gear ratio 13.54:1', 'T56 data sheet'],
+      ['PT6A-20A, -27, -28, -34: reduction gear ratio 0.0668:1 and 0.0663:1, about 15 to 1', 'TCDS E4EA'],
+      ['T56 (501-D13): reduction gear ratio 13.54:1; the first T56s used 12.5:1', 'FAA 501-D13 document'],
       ['TPE331-14GR, -14HR: reduction gear ratio 22.97:1 and 22.93:1', 'TCDS A41NM'],
     ],
   },

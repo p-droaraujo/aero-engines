@@ -55,7 +55,7 @@ export const GLOSSARY: Record<string, Term> = {
   h: { name: 'Altitude h', def: 'Height in the standard atmosphere. It sets the free-stream temperature T0: it falls 6.5 K per km up to 11 km, then stays at 216.65 K up to 20 km.' },
   M0: { name: 'Flight Mach M0', def: 'Flight speed divided by the speed of sound in the free stream. At 11 km, sound travels at about 295 m/s.' },
   Tt4: { name: 'Tt4', def: 'Total temperature at the turbine entry (the combustor exit). Limited by what the materials survive, it is the cycle’s main throttle.' },
-  pif: { name: 'Fan pressure ratio πf', def: 'Total pressure behind the fan divided by the one in front of it: πf = pt13 / pt2. About 1.45 to 1.6 in direct-drive airliner fans, 1.3 to 1.4 in geared ones.' },
+  pif: { name: 'Fan pressure ratio πf', def: 'Total pressure behind the fan divided by the one in front of it: πf = pt13 / pt2. About 1.46 to 1.6 in direct-drive airliner fans, 1.3 to 1.4 in geared ones.' },
   alpha: { name: 'Bypass ratio α', def: 'Mass of air through the bypass duct per mass of air through the core. Current airliners run about 5 to 12; fighters below 1.' },
   V19: { name: 'V19, fan jet speed', def: 'Speed of the bypass air leaving the fan nozzle. Slower than the core jet, but there is much more of it.' },
   tt: { name: 'Turbine expansion τt', def: 'Total temperature after the turbines over the one before them, τt = Tt5/Tt4. Lower means more work taken out of the gas.' },
