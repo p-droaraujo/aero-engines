@@ -31,7 +31,7 @@ It is made for:
 
 | Performance | Cycle |
 |---|---|
-| ![Specific thrust and fuel consumption against the compressor pressure ratio](docs/images/perf.jpg) | ![The ramjet cycle on a T–s diagram, heat addition highlighted](docs/images/ts.jpg) |
+| ![Specific thrust and fuel consumption against the compressor pressure ratio, with a pinned design at a lower turbine temperature drawn dashed behind it](docs/images/perf.jpg) | ![The ramjet cycle on a T–s diagram, heat addition highlighted](docs/images/ts.jpg) |
 
 ![Compare: fuel consumption against specific thrust for the ramjet, turbojet and turbofan at Mach 0.8 and 11 km, with a table of their efficiencies below](docs/images/compare.jpg)
 
