@@ -47,7 +47,7 @@ export const turbofan: Engine = {
   },
   lenses: [
     { id: 'anatomy', name: 'Anatomy', items: [
-      { id: 'overview', chip: 'Overview', title: 'Turbofan', body: 'A turbojet core that also drives a fan. Part of the air goes around the core, and the [[alpha:bypass ratio]] says how much: airliners send five to twelve times the core\'s air around it, for a big, slow, efficient jet; fighters less than once, for a small, fast one.', kv: (r, i) => (i.mix === 1 ? [kV(r), kAlpha(r, i)] : [kV(r), kV19(r), kShare(r)]), scene: {} },
+      { id: 'overview', chip: 'Overview', title: 'Turbofan', body: 'A turbojet core that also drives a fan. Part of the air goes around the core, and the [[alpha:bypass ratio]] says how much: modern airliners send five to twelve times the core\'s air around it, for a big, slow, efficient jet; fighters less than once, for a small, fast one.', kv: (r, i) => (i.mix === 1 ? [kV(r), kAlpha(r, i)] : [kV(r), kV19(r), kShare(r)]), scene: {} },
       { id: 'fan', part: 'fan', kv: (r, i) => [kT(r, 2, 13), ['[[pif:πf]]', fmt(i.pif ?? 1, 2)]], scene: core('fan') },
       { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, stagesRow(coreStages(i))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
       { id: 'burner', part: 'burner', kv: (r) => [kT(r, 3, 4), kf(r)], scene: core('burner') },

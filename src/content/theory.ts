@@ -8,8 +8,8 @@ export const THEORY: TheorySection[] = [
     'The cycle sets the thrust per kilogram per second. The air flow $\\dot m_0$ sets the engine size, and with it the absolute thrust.',
   ], see: [['ramjet/cycle/thrust', 'Thrust on the ramjet']] },
   { id: 'stations', title: 'Stations', body: [
-    'Points along an engine are numbered the same way in every textbook, so a symbol means the same place in every engine. A subscript t marks a total quantity: $T_{t4}$ is the total temperature at station 4.',
-    { head: ['Station', 'Where'], table: [['0', 'Free stream, ahead of the engine'], ['2', 'Inlet exit, compressor entry'], ['3', 'Compressor exit, combustor entry'], ['4', 'Combustor exit, turbine entry'], ['5', 'Turbine exit'], ['6', 'Mixer exit (mixed turbofan)'], ['7', 'Afterburner exit'], ['9', 'Nozzle exit'], ['13', 'Fan exit, bypass stream'], ['19', 'Fan nozzle exit']] },
+    'Points along an engine are numbered by a common convention (the industry standard is SAE AS755), so a symbol means the same place in every engine. A subscript t marks a total quantity: $T_{t4}$ is the total temperature at station 4.',
+    { head: ['Station', 'Where'], table: [['0', 'Free stream, ahead of the engine'], ['2', 'Inlet exit, compressor entry'], ['3', 'Compressor exit, combustor entry'], ['4', 'Combustor exit, turbine entry'], ['5', 'Turbine exit'], ['6', 'Mixer exit (mixed turbofan; 6A in Mattingly)'], ['7', 'Afterburner exit'], ['9', 'Nozzle exit'], ['13', 'Fan exit, bypass stream'], ['19', 'Fan nozzle exit']] },
     'A ramjet has no compressor and no turbine, so it skips 3 and 5. Stations 6, 7, 13 and 19 appear only in engines that have a mixer, an afterburner or a fan.',
   ], see: [['ramjet/cycle/stations', 'Stations on the ramjet'], ['turbojet/anatomy/overview', 'Turbojet parts']] },
   { id: 'total', title: 'Total temperature and pressure', body: [
@@ -24,7 +24,7 @@ export const THEORY: TheorySection[] = [
     'Thermal efficiency depends only on the total temperature ratio of the compression. For a ramjet, $\\tau_c = 1$. $$\\eta_T = 1 - \\frac{1}{\\tau_r\\,\\tau_c}$$',
   ], see: [['ramjet/cycle/brayton', 'Brayton on the ramjet'], ['turbojet/cycle/brayton', 'Brayton on the turbojet']] },
   { id: 'heat', title: 'Fuel and heat', body: [
-    'The combustor raises the total temperature to [[Tt4]], the hottest point of the cycle and its main design limit. The energy balance gives the [[f:fuel–air ratio]], with $h_{PR}$ the heating value of the fuel (42.8 MJ/kg for jet fuel): $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$',
+    'The combustor raises the total temperature to [[Tt4]], the hottest point of the cycle and its main design limit. The energy balance gives the [[f:fuel–air ratio]], with $h_{PR}$ the heating value of the fuel (42.8 MJ/kg, the least net heat of combustion Jet A and Jet A-1 may have): $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$',
     'Cycle analysis measures Tt4 against the free stream. This ratio says how much energy the engine can put into each kilogram of air: $$\\tau_\\lambda = \\frac{T_{t4}}{T_0}$$',
     'In a turbojet, the turbine then takes exactly the work the compressor needs: $$T_{t4}-T_{t5} = T_{t3}-T_{t2}$$',
   ], see: [['ramjet/cycle/heat', 'Heat addition on the ramjet'], ['turbojet/cycle/turbine', 'Turbine on the turbojet']] },
