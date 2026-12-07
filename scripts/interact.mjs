@@ -171,14 +171,15 @@ await page.goto(`${BASE}/#/turbojet/perf/pic?M0=2&pic=10&Tt4=1670&h=11`);
 await page.waitForTimeout(500);
 const pinBtn = page.locator('footer .btn.pin');
 await pinBtn.click();
-await page.waitForTimeout(200);
+// the link is written on the next frame: wait for it, not for a fixed time
+await page.waitForFunction(() => location.hash.endsWith('&ref'), null, { timeout: 2000 }).catch(() => {});
 check((await pinBtn.getAttribute('aria-pressed')) === 'true' && (await hash()).endsWith('&ref'), 'Pin pins the design (the link ends in "&ref")');
 await picVal.click(); await picBox.fill('30'); await picBox.press('Enter');
 await page.waitForTimeout(400);
 check((await hash()).includes('&ref&ref.pic=10'), 'after a change the link holds only what differs from the pin');
 check((await page.locator('.inset .curve.ghost').count()) >= 1 && (await page.locator('.inset .pt.ghost').count()) >= 1, 'the pinned design shows as a ghost on the chart');
 const dvs = await page.locator('footer .dv').allTextContents();
-check(dvs.length === 7 && dvs.every((d) => /^[\d.,]+ · [+\u2212±][\d.,]+\u00a0%$/.test(d)), `each readout shows the pinned value and its change (${dvs.slice(0, 2).join(', ')}…)`);
+check(dvs.length === 7 && dvs.every((d) => /^pinned: [\d.,]+ · [+\u2212±][\d.,]+\u00a0%$/.test(d)), `each readout shows the pinned value and its change (${dvs.slice(0, 2).join(', ')}…)`);
 await page.reload();
 await page.waitForTimeout(600);
 check((await page.locator('.inset .curve.ghost').count()) >= 1 && (await pinBtn.getAttribute('aria-pressed')) === 'true', 'the link restores the pin');

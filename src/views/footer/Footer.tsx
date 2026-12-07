@@ -39,13 +39,16 @@ function Readouts() {
     <>
       {rows.map(({ l, u, show, cur, was }) => {
         const d = was === undefined ? null : delta(cur, was);
+        const pinned = was !== undefined && d ? (
+          <span className="dv"><PinIcon /><span className="sr-only">{t.pinnedValue} </span>{show(was)} · {d}</span>
+        ) : null;
         return (
           <div key={l}>
             <div className="l"><Rich text={l} /></div>
             <div className="v">
               {r.ok ? `${show(cur)}${NB}${u}` : '—'}
               {/* the pinned value (its unit is the one above) and the change from it */}
-              {d && <span className="dv"><PinIcon />{show(was!)} · {d}</span>}
+              {pinned}
             </div>
           </div>
         );

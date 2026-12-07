@@ -33,6 +33,7 @@ export const en = {
   },
   copyLink: 'Copy link',
   pin: 'Pin',
+  pinnedValue: 'pinned:',
   unpin: 'Unpin',
   copied: 'Copied',
   csv: 'CSV',
