@@ -207,6 +207,9 @@ check(await page.locator('.ctip').isVisible(), 'hovering a curve shows its numbe
 await page.mouse.click(wrapBox.x + +cx, wrapBox.y + +cy);
 await page.waitForTimeout(300);
 check((await page.locator('tr.row.open').count()) === 1, 'clicking a curve opens that engine in the table');
+// bring the "?" into view first: the scroll it takes hides the tip, as it should
+await page.locator('.q').scrollIntoViewIfNeeded();
+await page.waitForTimeout(150);
 await page.locator('.q').hover();
 await page.waitForTimeout(250);
 check((await page.locator('.tip.on b').textContent()) === 'Thrust and fuel', 'the "?" explains the chart');
