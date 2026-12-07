@@ -178,7 +178,7 @@ await page.waitForTimeout(400);
 check((await hash()).includes('&ref&ref.pic=10'), 'after a change the link holds only what differs from the pin');
 check((await page.locator('.inset .curve.ghost').count()) >= 1 && (await page.locator('.inset .pt.ghost').count()) >= 1, 'the pinned design shows as a ghost on the chart');
 const dvs = await page.locator('footer .dv').allTextContents();
-check(dvs.length === 7 && dvs.every((d) => /^[+\u2212±]\d/.test(d)), `each readout shows its change (${dvs.slice(0, 2).join(', ')}…)`);
+check(dvs.length === 7 && dvs.every((d) => /^[\d.,]+ · [+\u2212±][\d.,]+\u00a0%$/.test(d)), `each readout shows the pinned value and its change (${dvs.slice(0, 2).join(', ')}…)`);
 await page.reload();
 await page.waitForTimeout(600);
 check((await page.locator('.inset .curve.ghost').count()) >= 1 && (await pinBtn.getAttribute('aria-pressed')) === 'true', 'the link restores the pin');
