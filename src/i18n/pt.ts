@@ -32,6 +32,7 @@ export const pt: Strings = {
   },
   copyLink: 'Copiar link',
   pin: 'Fixar',
+  pinnedValue: 'fixado:',
   unpin: 'Desafixar',
   copied: 'Copiado',
   csv: 'CSV',
