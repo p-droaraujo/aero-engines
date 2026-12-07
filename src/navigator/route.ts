@@ -3,14 +3,15 @@ import { FLIGHT_KEYS, FLIGHT_RANGE, isCmpLens, type CmpLens, type Flight, type F
 
 /**
  * The URL holds the screen. Two patterns:
- *   #/engine/lens/item?M0=…&pic=…&Tt4=…&h=…  (a control hidden by an option is left out)
+ *   #/engine/lens/item?M0=…&pic=…&Tt4=…&h=…&ref&ref.pic=…  (a control hidden by an option is left out;
+ *     `ref` marks a pinned reference design, ref.* holds only where it differs from the current one)
  *   #/theory/section
  *   #/compare/lens?M0=…&h=…&Tt4=…&hide=ramjet,…&turbojet.pic=…  (design inputs only where they differ from the defaults)
  */
 export type Route =
   | { mode: 'theory'; section: string | null }
   | { mode: 'compare'; lens: CmpLens; flight: Partial<Flight>; hidden: EngineId[]; inputs: Partial<Record<EngineId, Partial<Inputs>>> }
-  | { mode: 'engine'; engine: EngineId; lens: number; item: number; inputs: Partial<Inputs> };
+  | { mode: 'engine'; engine: EngineId; lens: number; item: number; inputs: Partial<Inputs>; pinned?: Partial<Inputs> };
 
 export const HOME = '#/ramjet/anatomy/overview';
 
@@ -54,12 +55,21 @@ export function parse(hash: string): Route {
   const lenses = ENGINES[engine].lenses;
   const lens = Math.max(0, lenses.findIndex((l) => l.id === b));
   const item = Math.max(0, lenses[lens]!.items.findIndex((i) => i.id === c));
-  const inputs: Partial<Inputs> = {};
+  const inputs: Partial<Inputs> = {}, ref: Partial<Inputs> = {};
+  let pinned = false;
   for (const [k, v] of new URLSearchParams(query)) {
-    const kv = readInput(engine, k, v);
-    if (kv) inputs[kv[0]] = kv[1];
+    if (k === 'ref') { pinned = true; continue; }
+    const isRef = k.startsWith('ref.');
+    const kv = readInput(engine, isRef ? k.slice(4) : k, v);
+    if (kv) (isRef ? ref : inputs)[kv[0]] = kv[1];
   }
-  return { mode: 'engine', engine, lens, item, inputs };
+  const r: Extract<Route, { mode: 'engine' }> = { mode: 'engine', engine, lens, item, inputs };
+  if (pinned) {
+    // the pin is the current design with its differences
+    const full = { ...ENGINES[engine].defaults, ...inputs, ...ref };
+    r.pinned = Object.fromEntries(ENGINES[engine].controls.filter((c) => shown(c, full) && (inputs[c.k] ?? ref[c.k]) !== undefined).map((c) => [c.k, ref[c.k] ?? inputs[c.k]]));
+  }
+  return r;
 }
 
 export function format(r: Route): string {
@@ -74,9 +84,12 @@ export function format(r: Route): string {
   }
   const e = ENGINES[r.engine];
   const l = e.lenses[r.lens]!;
-  const q = e.controls
-    .filter((c) => r.inputs[c.k] !== undefined && shown(c, r.inputs as Inputs))
-    .map((c) => `${c.k}=${r.inputs[c.k]}`)
-    .join('&');
+  const now = e.controls.filter((c) => r.inputs[c.k] !== undefined && shown(c, r.inputs as Inputs));
+  const q = [
+    ...now.map((c) => `${c.k}=${r.inputs[c.k]}`),
+    ...(r.pinned ? ['ref', ...e.controls
+      .filter((c) => r.pinned![c.k] !== undefined && shown(c, r.pinned as Inputs) && !(now.includes(c) && r.inputs[c.k] === r.pinned![c.k]))
+      .map((c) => `ref.${c.k}=${r.pinned![c.k]}`)] : []),
+  ].join('&');
   return `#/${e.id}/${l.id}/${l.items[r.item]!.id}${q ? `?${q}` : ''}`;
 }

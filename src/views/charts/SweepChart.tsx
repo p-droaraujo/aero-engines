@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import type { ChartKey, Control, Engine, InputKey, Inputs } from '../../content';
 import type { CycleResult } from '../../physics';
-import { compute, engineOf, inputsOf, itemOf, useApp } from '../../navigator';
+import { compute, engineOf, inputsOf, itemOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { useTip } from '../common/tip';
@@ -33,23 +33,34 @@ function runs(e: Engine, c: Control, i: Inputs) {
   return { min, out };
 }
 
-function Chart({ chart, c, rows, min, cur, current, n }: { n: number; chart: ChartKey; c: Control; rows: { v: number; r: CycleResult }[]; min: number; cur: number; current: CycleResult }) {
-  const box = useChartBox(), W = box.w, H = plotH(88, box, n);
-  const V = VALUE[chart], label = t.axisLabel[c.k] ?? c.k, name = t.charts[chart];
-  const pts = rows.map(({ v, r }) => ({ v, y: r.ok ? V.v(r) : null }));
-  const vals = pts.flatMap((p) => (p.y === null ? [] : [p.y]));
-  const top = vals.length ? Math.max(...vals) * 1.1 : 1;
-  const sx = (v: number) => PADL + ((v - min) / (c.max - min)) * (W - PADL - PADR);
-  const sy = (v: number) => H - (v / top) * (H - 6);
-  const ys = niceStep(top, Math.max(3, Math.round(H / 40))), yt: number[] = [];
-  for (let v = ys; v < top; v += ys) yt.push(v);
+type Rows = { v: number; r: CycleResult }[];
+/** The pinned design drawn behind the live one: its sweep and its point. */
+interface Ghost { rows: Rows; at: number; r: CycleResult }
+
+/** An SVG path through the points that have a value; a gap where the cycle does not exist. */
+function pathOf(pts: { v: number; y: number | null }[], sx: (v: number) => number, sy: (v: number) => number): string {
   let d = '', pen = false;
   for (const p of pts) {
     if (p.y === null) { pen = false; continue; }
     d += `${pen ? 'L' : 'M'}${sx(p.v)} ${sy(p.y)} `;
     pen = true;
   }
-  const peak = chart === 'F' && vals.length ? pts.reduce((a, b) => ((b.y ?? -1) > (a.y ?? -1) ? b : a)) : null;
+  return d;
+}
+
+function Chart({ chart, c, rows, min, cur, current, n, ghost }: { n: number; chart: ChartKey; c: Control; rows: Rows; min: number; cur: number; current: CycleResult; ghost: Ghost | null }) {
+  const box = useChartBox(), W = box.w, H = plotH(88, box, n);
+  const V = VALUE[chart], label = t.axisLabel[c.k] ?? c.k, name = t.charts[chart];
+  const pts = rows.map(({ v, r }) => ({ v, y: r.ok ? V.v(r) : null }));
+  const gpts = ghost ? ghost.rows.map(({ v, r }) => ({ v, y: r.ok ? V.v(r) : null })) : [];
+  const vals = [...pts, ...gpts].flatMap((p) => (p.y === null ? [] : [p.y]));
+  const top = vals.length ? Math.max(...vals) * 1.1 : 1;
+  const sx = (v: number) => PADL + ((v - min) / (c.max - min)) * (W - PADL - PADR);
+  const sy = (v: number) => H - (v / top) * (H - 6);
+  const ys = niceStep(top, Math.max(3, Math.round(H / 40))), yt: number[] = [];
+  for (let v = ys; v < top; v += ys) yt.push(v);
+  const d = pathOf(pts, sx, sy);
+  const peak = chart === 'F' && pts.some((p) => p.y !== null) ? pts.reduce((a, b) => ((b.y ?? -1) > (a.y ?? -1) ? b : a)) : null;
   const xh = useRef<SVGLineElement>(null), svg = useRef<SVGSVGElement>(null);
   const xd = c.k === 'Tt4' ? 0 : c.k === 'pic' ? 1 : 2;
   const move = (e: React.PointerEvent) => {
@@ -67,6 +78,8 @@ function Chart({ chart, c, rows, min, cur, current, n }: { n: number; chart: Cha
       <div className="u">{name.u} · {t.vs} {label}</div>
       <svg ref={svg} viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label={`${name.t} ${t.against} ${label}`}>
         <Axes w={W} h={H} xt={ticks(min, c.max, Math.max(4, Math.round(W / 70)))} yt={yt} sx={sx} sy={sy} xd={c.k === 'pic' || c.k === 'Tt4' ? 0 : c.max - min < 3 ? 1 : 0} />
+        {ghost && <path className="curve ghost" d={pathOf(gpts, sx, sy)} />}
+        {ghost?.r.ok && <circle className="pt ghost" cx={sx(Math.max(min, ghost.at))} cy={sy(V.v(ghost.r))} r={4} />}
         <path className="curve" d={d} />
         {peak && peak.y !== null && <circle className="pk" cx={sx(peak.v)} cy={sy(peak.y)} r={2.5} />}
         {current.ok && <circle className="pt cur" cx={sx(Math.max(min, cur))} cy={sy(V.v(current))} r={5} />}
@@ -84,10 +97,16 @@ export function SweepCharts() {
   const scene = useApp((s) => itemOf(s).scene);
   const c = engine.controls.find((x) => x.k === scene.sweep)!;
   const { min, out } = useMemo(() => runs(engine, c, inputs), [engine, c, inputs]);
+  const pin = useApp(pinnedOf);
+  const ghost = useMemo<Ghost | null>(() => {
+    if (!pin) return null;
+    const r = pinnedResult(engine, pin);
+    return r.ok ? { rows: runs(engine, c, pin).out, at: pin[c.k as InputKey] ?? 0, r } : null;
+  }, [engine, c, pin]);
   return (
     <>
       {(scene.charts ?? ['F']).map((k) => (
-        <Chart key={k} n={(scene.charts ?? ['F']).length} chart={k} c={c} rows={out} min={min} cur={inputs[c.k as InputKey] ?? 0} current={current} />
+        <Chart key={k} n={(scene.charts ?? ['F']).length} chart={k} c={c} rows={out} min={min} cur={inputs[c.k as InputKey] ?? 0} current={current} ghost={ghost} />
       ))}
     </>
   );

@@ -31,6 +31,8 @@ export const pt: Strings = {
     mf: '[[mf:ṁf, combustível]]',
   },
   copyLink: 'Copiar link',
+  pin: 'Fixar',
+  unpin: 'Desafixar',
   copied: 'Copiado',
   csv: 'CSV',
   ts: { title: 'Diagrama T–s', units: 'T [K] · s − s0 [J/(kg·K)]', aria: 'Diagrama temperatura–entropia do ciclo atual' },

@@ -166,6 +166,26 @@ await picVal.click(); await picBox.fill('999'); await picBox.press('Enter');
 await page.waitForTimeout(300);
 check((await picVal.textContent()) === '40.0', 'a value past the range is clamped to its end');
 
+// pinned reference: pin a design, change it, the old one stays as a ghost with the changes; the link keeps it
+await page.goto(`${BASE}/#/turbojet/perf/pic?M0=2&pic=10&Tt4=1670&h=11`);
+await page.waitForTimeout(500);
+const pinBtn = page.locator('footer .btn.pin');
+await pinBtn.click();
+await page.waitForTimeout(200);
+check((await pinBtn.getAttribute('aria-pressed')) === 'true' && (await hash()).endsWith('&ref'), 'Pin pins the design (the link ends in "&ref")');
+await picVal.click(); await picBox.fill('30'); await picBox.press('Enter');
+await page.waitForTimeout(400);
+check((await hash()).includes('&ref&ref.pic=10'), 'after a change the link holds only what differs from the pin');
+check((await page.locator('.inset .curve.ghost').count()) >= 1 && (await page.locator('.inset .pt.ghost').count()) >= 1, 'the pinned design shows as a ghost on the chart');
+const dvs = await page.locator('footer .dv').allTextContents();
+check(dvs.length === 7 && dvs.every((d) => /^[+\u2212±]\d/.test(d)), `each readout shows its change (${dvs.slice(0, 2).join(', ')}…)`);
+await page.reload();
+await page.waitForTimeout(600);
+check((await page.locator('.inset .curve.ghost').count()) >= 1 && (await pinBtn.getAttribute('aria-pressed')) === 'true', 'the link restores the pin');
+await pinBtn.click();
+await page.waitForTimeout(300);
+check((await page.locator('.inset .curve.ghost').count()) === 0 && (await page.locator('footer .dv').count()) === 0 && !(await hash()).includes('ref'), 'Unpin removes the ghost, the changes and the pin from the link');
+
 // theme
 await page.locator('.switch').click();
 await page.waitForTimeout(600);

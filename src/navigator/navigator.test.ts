@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Inputs } from '../content';
 import { format, parse, type Route } from './route';
-import { compute, inputsOf, routeOf, useApp } from './store';
+import { change, compute, inputsOf, pinnedOf, pinnedResult, routeOf, useApp } from './store';
 import { absolute, toCsv } from './csv';
 import { CMP_LENSES, COMPARE_DEFAULT, FLIGHT_RANGE, compareCsv, run } from './compare';
 
@@ -191,5 +191,75 @@ describe('absolute thrust', () => {
   it('the air flow sizes the engine and never changes the cycle', () => {
     const e = ENGINES.turbofan;
     expect(compute(e, { ...e.defaults, mdot: 3 })).toEqual(compute(e, { ...e.defaults, mdot: 300 }));
+  });
+});
+
+/** a full design of an engine, every control on one of its steps */
+const design = (engine: EngineId) => {
+  const e = ENGINES[engine];
+  return fc.record(Object.fromEntries(e.controls.map((c) => [c.k, fc.integer({ min: 0, max: Math.round((c.max - c.min) / c.step) }).map((n) => +(c.min + n * c.step).toFixed(6))]))) as fc.Arbitrary<Inputs>;
+};
+const shownOf = (engine: EngineId, i: Inputs): Partial<Inputs> =>
+  Object.fromEntries(ENGINES[engine].controls.filter((c) => shown(c, i)).map((c) => [c.k, i[c.k]])) as Partial<Inputs>;
+
+describe('pinned reference', () => {
+  it('a route with a pin round-trips', () =>
+    fc.assert(fc.property(reachable.chain((r) => design((r as Extract<Route, { mode: 'engine' }>).engine).map((p) => ({ r, p }))), ({ r, p }) => {
+      const withPin = { ...(r as Extract<Route, { mode: 'engine' }>), pinned: shownOf((r as Extract<Route, { mode: 'engine' }>).engine, p) };
+      expect(parse(format(withPin))).toEqual(withPin);
+    }), { numRuns: 1000 }));
+
+  it('junk ref values are ignored, out-of-range ones are clamped, unknown keys are dropped', () => {
+    const r = parse('#/turbojet/anatomy/overview?pic=20&Tt4=1500&ref&ref.pic=999&ref.Tt4=abc&ref.nope=3&ref.M0=');
+    expect(r).toMatchObject({ mode: 'engine', inputs: { pic: 20 }, pinned: { pic: ENGINES.turbojet.controls.find((c) => c.k === 'pic')!.max, Tt4: 1500 } });
+    // ref.* without the ref mark is not a pin
+    expect(parse('#/turbojet/anatomy/overview?pic=20&ref.pic=10')).not.toHaveProperty('pinned');
+    expect(parse('#/turbojet/anatomy/overview?pic=20')).not.toHaveProperty('pinned');
+  });
+
+  it('pin, change, link, unpin: the pin keeps the old design and goes in and out of the URL', () => {
+    const s = useApp.getState();
+    s.applyRoute(parse('#/turbojet/anatomy/overview?pic=10'));
+    s.setPinned(true);
+    useApp.getState().setInput('pic', 30);
+    const st = useApp.getState();
+    expect(pinnedOf(st)!.pic).toBe(10);
+    expect(inputsOf(st).pic).toBe(30);
+    const link = format(routeOf(st));
+    expect(link).toContain('&ref&ref.pic=10');
+    expect(link).not.toContain('ref.Tt4');
+    // a fresh open of the link restores the pin
+    useApp.getState().setPinned(false);
+    expect(format(routeOf(useApp.getState()))).not.toContain('ref.');
+    useApp.getState().applyRoute(parse(link));
+    expect(pinnedOf(useApp.getState())!.pic).toBe(10);
+    // a link without ref.* has no pin
+    useApp.getState().applyRoute(parse('#/turbojet/anatomy/overview?pic=10'));
+    expect(pinnedOf(useApp.getState())).toBeNull();
+  });
+
+  it('a pin belongs to its engine', () => {
+    const s = useApp.getState();
+    s.applyRoute(parse('#/turbofan/anatomy/overview'));
+    s.setPinned(true);
+    useApp.getState().applyRoute(parse('#/ramjet/anatomy/overview'));
+    expect(pinnedOf(useApp.getState())).toBeNull();
+    useApp.getState().setPinned(false);
+  });
+
+  it('the pinned result is the cycle of the pinned inputs', () =>
+    fc.assert(fc.property(fc.constantFrom(...ENGINE_ORDER).chain((id) => design(id).map((i) => ({ id, i }))), ({ id, i }) => {
+      expect(pinnedResult(ENGINES[id], i)).toEqual(compute(ENGINES[id], i));
+    }), { numRuns: 300 }));
+
+  it('change: sign and size of the step from the reference', () => {
+    expect(change(88, 100)).toBeCloseTo(-12);
+    expect(change(108, 100)).toBeCloseTo(8);
+    expect(change(5, 5)).toBe(0);
+    expect(change(1, 0)).toBeNull();
+    expect(change(NaN, 1)).toBeNull();
+    fc.assert(fc.property(fc.double({ min: 1e-3, max: 1e6, noNaN: true }), fc.double({ min: 1e-3, max: 1e6, noNaN: true }), (a, b) => {
+      expect(Math.sign(change(a, b)!)).toBe(a === b ? 0 : Math.sign(a - b));
+    }));
   });
 });

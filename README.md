@@ -24,6 +24,7 @@ It is made for:
 - **Anatomy:** a procedural 3D model of each engine (cutaway, exploded view, real part names), every term defined where it appears.
 - **Cycle:** stations, ram compression, heat addition, turbine work and the Brayton cycle on a live T–s diagram.
 - **Performance:** sweeps of specific thrust, fuel consumption and efficiencies against any parameter, with the optimum marked.
+- **Pinned reference:** pin a design, change it, and the pinned one stays as a ghost on the charts and the T–s diagram, with each readout's change in percent (the pin goes in the link too).
 - **Compare:** every engine on one chart at one flight condition: thrust against fuel, the effect of flight Mach, and where efficiency comes from (ηT against ηP). The table below is the legend, and each engine's design can be changed there.
 - **Theory:** one page with the equations, the assumptions of the ideal model, symbols and sources.
 - **Shareable state, CSV export, English and Portuguese, light and dark themes.**
