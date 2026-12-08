@@ -366,7 +366,7 @@ export const PT: ContentText = {
     { what: ['Padrão da indústria para a numeração das estações'] },
     { what: [
       'PT6A-20A, -27, -28, -34: razão de redução 0,0668:1 e 0,0663:1, cerca de 15 para 1',
-      'T56 (501-D13): razão de redução 13,54:1; os primeiros T56 usavam 12,5:1',
+      'T56 (501-D13): razão de redução 13,54:1',
       'TPE331-14GR, -14HR: razão de redução 22,97:1 e 22,93:1',
     ] },
     { what: [
