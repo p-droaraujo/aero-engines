@@ -17,6 +17,8 @@ export interface ViewOptions {
   flow: boolean;
   grid: boolean;
   spin: boolean;
+  /** the parts' labels; off, only the active part keeps its own */
+  labels: boolean;
 }
 
 export interface AppState {
@@ -116,7 +118,7 @@ export const useApp = create<AppState>()((set, get) => {
     section: null,
     inputs: initialInputs(),
     results: compute(ENGINES.ramjet, ENGINES.ramjet.defaults),
-    view: { explode: 0, casing: true, flow: true, grid: true, spin: !reduceMotion },
+    view: { explode: 0, casing: true, flow: true, grid: true, spin: !reduceMotion, labels: true },
     picked: null,
     pickedTag: null,
     hoverTag: null,
