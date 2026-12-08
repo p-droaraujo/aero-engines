@@ -98,6 +98,14 @@ for (const r of routes) {
   await imp.waitForTimeout(100);
   const text = await imp.evaluate(() => document.body.innerText);
   if (/NaN|undefined/.test(text)) errors.push(`${r}: NaN or undefined in imperial`);
+  // nothing shown in SI, except the sources, quoted as they are written
+  const shownText = await imp.evaluate(() => {
+    const b = document.body.cloneNode(true);
+    b.querySelectorAll('.refs, .katex-mathml').forEach((x) => x.remove());
+    return b.textContent;
+  });
+  const si = shownText.match(/\d[\s\u00a0]*(K|km|m\/s|kN|N·s\/kg|kg\/s|kg\/h|J\/\(kg·K\)|kJ\/kg|MJ\/kg|mg\/\(N·s\))(?![\w/])/);
+  if (si) errors.push(`${r}: "${si[0]}" shown in SI in imperial`);
 }
 await browser.close();
 console.log(`${n} routes opened`);

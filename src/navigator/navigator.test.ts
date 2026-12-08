@@ -4,8 +4,9 @@ import fc from 'fast-check';
 import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Inputs } from '../content';
 import { format, parse, type Route } from './route';
 import { change, compute, inputsOf, pinnedOf, pinnedResult, routeOf, useApp } from './store';
-import { absolute, toCsv } from './csv';
-import { CMP_LENSES, COMPARE_DEFAULT, FLIGHT_RANGE, compareCsv, run } from './compare';
+import { absolute, csvFileName, toCsv } from './csv';
+import { CMP_LENSES, COMPARE_DEFAULT, FLIGHT_RANGE, compareCsv, compareCsvName, run } from './compare';
+import { back, factorOf, units, type Quantity } from '../lib/units';
 
 /**
  * any state the UI can reach: an engine, a lens, every control on one of its steps, and an item the
@@ -111,6 +112,25 @@ describe('csv', () => {
       if (unit === 'K') expect(Number.isFinite(Number(value)), row).toBe(true);
     }
   });
+
+  it('follows the shown units: imperial values convert back to the SI ones', () => {
+    const e = ENGINES.turbojet, i = e.defaults, r = compute(e, i);
+    const si = new Map(toCsv(e, i, r).trim().split('\n').map((x) => x.split(',')).map(([k, v, u]) => [k, { v: Number(v), u }]));
+    units.sys = 'imp';
+    try {
+      const imp = toCsv(e, i, r).trim().split('\n').slice(1).map((x) => x.split(','));
+      expect(csvFileName(e, i)).toMatch(/-imp\.csv$/);
+      const q: Record<string, Quantity> = { '°R': 'T', kft: 'h', 'ft/s': 'V', 'lbf·s/lbm': 'Fs', 'lbm/(lbf·h)': 'S', lbf: 'F', 'lbm/s': 'mdot', 'lbm/h': 'mf' };
+      let n = 0;
+      for (const [k, v, u] of imp) {
+        const s = si.get(k!)!;
+        if (!q[u!]) { expect(u, k).toBe(s.u); continue; }
+        expect(back(q[u!]!, Number(v)) * factorOf(q[u!]!, 'si') / s.v, k).toBeCloseTo(1, 3); // SI shows thrust in kN
+        n++;
+      }
+      expect(n).toBeGreaterThan(8);
+    } finally { units.sys = 'si'; }
+  });
 });
 
 describe('compare', () => {
@@ -167,6 +187,19 @@ describe('compare', () => {
     const n = rows[0]!.split(',').length;
     for (const row of rows) expect(row.split(',').length, row).toBe(n);
     expect(rows.find((r) => r.startsWith('Turboprop'))).toMatch(/,,[\d.]+,/); // no F/ṁ0 for the turboprop
+  });
+
+  it('the CSV follows the shown units', () => {
+    const inputs = Object.fromEntries(ENGINE_ORDER.map((id) => [id, { ...ENGINES[id].defaults }])) as Record<EngineId, Inputs>;
+    units.sys = 'imp';
+    try {
+      const rows = compareCsv(inputs, COMPARE_DEFAULT).trim().split('\n');
+      expect(rows[0]).toContain('h_kft,Tt4_°R');
+      expect(rows[0]).toContain('S_lbm/(lbf.h)');
+      expect(compareCsvName(COMPARE_DEFAULT.flight)).toMatch(/-imp\.csv$/);
+      const tt4 = Number(rows[1]!.split(',')[3]);
+      expect(back('T', tt4)).toBeCloseTo(COMPARE_DEFAULT.flight.Tt4, 0);
+    } finally { units.sys = 'si'; }
   });
 
   it('the ramjet equals the turbojet at πc = 1', () => {

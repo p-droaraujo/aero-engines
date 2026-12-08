@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { GLOSSARY } from '../../content';
 import { useApp } from '../../navigator';
+import { qtext } from '../../lib/units';
 import { TeX } from './Math';
 import { anchorFor, useTip } from './tip';
 
@@ -9,7 +10,7 @@ export function Term({ k, children }: { k: string; children: ReactNode }) {
   const term = GLOSSARY[k];
   const on = (el: HTMLElement) => {
     if (!term) return;
-    useTip.getState().show(term.name, term.def, anchorFor(el));
+    useTip.getState().show(term.name, qtext(term.def), anchorFor(el));
     useApp.getState().setHoverTag(term.tag ? k : null);
   };
   const off = () => {
@@ -23,13 +24,14 @@ export function Term({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
-/** Plain text of a rich label, as Rich shows it: [[k:shown]] → shown, [[k]] → k. */
-export const plain = (rich: string): string => rich.replace(/\[\[(\w+)(?::([^\]]+))?\]\]/g, (_m, k: string, shownText?: string) => shownText ?? k);
+/** Plain text of a rich label, as Rich shows it: [[k:shown]] → shown, [[k]] → k, {{Q:x}} → value and unit. */
+export const plain = (rich: string): string => qtext(rich).replace(/\[\[(\w+)(?::([^\]]+))?\]\]/g, (_m, k: string, shownText?: string) => shownText ?? k);
 
 const MARK = /\$\$([\s\S]+?)\$\$|\$([^$]+?)\$|\[\[(\w+)(?::([^\]]+))?\]\]/g;
 
-/** Renders the Content markup: [[term]], [[term:text]], $inline$ and $$display$$ math. */
-export function Rich({ text }: { text: string }) {
+/** Renders the Content markup: [[term]], [[term:text]], $inline$ and $$display$$ math, {{Q:x}} values. */
+export function Rich({ text: raw }: { text: string }) {
+  const text = qtext(raw);
   const out: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(MARK)) {

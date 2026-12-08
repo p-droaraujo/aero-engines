@@ -19,7 +19,9 @@ export type Quantity =
   | 'mf' //   kg/h
   | 's' //    J/(kg·K), entropy
   | 'P' //    kW/(kg/s), shaft power per air flow
-  | 'q'; //   kJ/kg, heat per mass
+  | 'q' //    kJ/kg, heat per mass
+  | 'H' //    MJ/kg, fuel heating value
+  | 'L'; //   K/km, temperature lapse rate
 
 const LBM = 0.45359237; // kg
 const LBF = 4.4482216152605; // N
@@ -41,6 +43,8 @@ const UNITS: Record<Quantity, [Unit, Unit]> = {
   s: [{ u: 'J/(kg·K)', k: 1, d: 0 }, { u: 'BTU/(lbm·°R)', k: LBM / (BTU * 1.8), d: 3 }],
   P: [{ u: 'kW/(kg/s)', k: 1, d: 0 }, { u: 'hp/(lbm/s)', k: LBM / HP, d: 0 }],
   q: [{ u: 'kJ/kg', k: 1, d: 0 }, { u: 'BTU/lbm', k: (1000 * LBM) / BTU, d: 0 }],
+  H: [{ u: 'MJ/kg', k: 1, d: 1 }, { u: 'BTU/lbm', k: (1e6 * LBM) / BTU, d: 0 }],
+  L: [{ u: 'K/km', k: 1, d: 1 }, { u: '°R/kft', k: 1.8 * FT, d: 2 }],
 };
 
 /** The live system, read by every formatter; set by the shell (like the UI strings). */
@@ -65,6 +69,14 @@ export const fq = (q: Quantity, x: number, si?: number): string => `${fv(q, x, s
 export function quantityOfUnit(u: string | undefined): Quantity | null {
   return u === 'K' ? 'T' : u === 'km' ? 'h' : u === 'kg/s' ? 'mdot' : null;
 }
+
+/**
+ * Values in prose, written in the content as {{Q:x}} or {{Q:x:d}}: Q a quantity, x its SI value
+ * with '.' as the decimal mark, d the digits in SI. Shown as fq() shows them, in the live system.
+ */
+export const QTEXT = /\{\{(\w+):(-?[\d.]+)(?::(\d))?\}\}/g;
+export const qtext = (s: string): string =>
+  s.replace(QTEXT, (m, q: string, x: string, d?: string) => (q in UNITS ? fq(q as Quantity, Number(x), d === undefined ? undefined : Number(d)) : m));
 
 /** The factors, for tests. */
 export const factorOf = (q: Quantity, sys: UnitSystem): number => UNITS[q][sys === 'si' ? 0 : 1].k;

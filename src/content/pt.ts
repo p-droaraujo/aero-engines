@@ -232,8 +232,8 @@ export const PT: ContentText = {
     Tt: { name: 'Temperatura total Tt', def: 'A temperatura que o gás atingiria se fosse levado ao repouso sem perdas. Ela inclui a energia do movimento.' },
     tau_r: { name: 'Razão de temperatura de aríete τr', def: 'Quanto a velocidade de voo sozinha eleva a temperatura total: τr = Tt0 / T0 = 1 + (γ − 1)/2 · M0².' },
     stations: { name: 'Estações', def: 'Pontos numerados ao longo do motor: 0 escoamento livre · 2 entrada do compressor · 3 saída do compressor · 4 entrada da turbina · 5 saída da turbina · 6 saída do misturador · 7 saída do pós-combustor · 9 saída do bocal · 13 saída do fan · 19 saída do bocal do fan.' },
-    h: { name: 'Altitude h', def: 'Altura na atmosfera padrão. Ela define a temperatura do escoamento livre T0: cai 6,5 K por km até 11 km e depois fica em 216,65 K até 20 km.' },
-    M0: { name: 'Mach de voo M0', def: 'Velocidade de voo dividida pela velocidade do som no escoamento livre. A 11 km, o som viaja a cerca de 295 m/s.' },
+    h: { name: 'Altitude h', def: 'Altura na atmosfera padrão. Ela define a temperatura do escoamento livre T0: cai {{L:6.5}} até {{h:11:0}} e depois fica em {{T:216.65:2}} até {{h:20:0}}.' },
+    M0: { name: 'Mach de voo M0', def: 'Velocidade de voo dividida pela velocidade do som no escoamento livre. A {{h:11:0}}, o som viaja a cerca de {{V:295}}.' },
     Tt4: { name: 'Tt4', def: 'Temperatura total na entrada da turbina (a saída da câmara). Limitada pelo que os materiais suportam, é o principal acelerador do ciclo.' },
     pif: { name: 'Razão de pressão do fan πf', def: 'Pressão total atrás do fan dividida pela da frente: πf = pt13 / pt2. Cerca de 1,46 a 1,6 nos fans de acionamento direto dos aviões de linha, 1,3 a 1,4 nos fans com redução.' },
     alpha: { name: 'Razão de bypass α', def: 'Massa de ar pelo duto de bypass por massa de ar pelo núcleo. Os aviões de linha atuais usam cerca de 5 a 12; caças, menos de 1.' },
@@ -271,7 +271,7 @@ export const PT: ContentText = {
     total: { title: 'Temperatura e pressão totais', body: [
       'O ar em movimento carrega energia cinética. Levado ao repouso sem perdas, essa energia vira calor: a [[Tt:temperatura total]] é a temperatura que o gás atinge então. $$T_t = T\\left(1 + \\frac{\\gamma-1}{2}M^2\\right)$$',
       'A pressão total vem da relação isentrópica: $$\\frac{P_t}{P} = \\left(\\frac{T_t}{T}\\right)^{\\gamma/(\\gamma-1)}$$',
-      'No escoamento livre, a elevação causada só pela velocidade de voo é a razão de aríete [[tau_r:τr]]. A Mach 2 e 11 km, ela leva o ar de 217 K a 390 K antes que qualquer parte do motor realize trabalho. $$\\tau_r = \\frac{T_{t0}}{T_0} = 1 + \\frac{\\gamma-1}{2}M_0^2$$',
+      'No escoamento livre, a elevação causada só pela velocidade de voo é a razão de aríete [[tau_r:τr]]. A Mach 2 e {{h:11:0}}, ela leva o ar de {{T:217}} a {{T:390}} antes que qualquer parte do motor realize trabalho. $$\\tau_r = \\frac{T_{t0}}{T_0} = 1 + \\frac{\\gamma-1}{2}M_0^2$$',
     ], see: ['Compressão de aríete no ramjet'] },
     brayton: { title: 'O ciclo Brayton', body: [
       'Todo motor a jato executa os mesmos quatro processos. No ciclo ideal, compressão e expansão não perdem nada: são isentrópicas.',
@@ -280,7 +280,7 @@ export const PT: ContentText = {
       'A eficiência térmica depende só da razão de temperatura total da compressão. Num ramjet, $\\tau_c = 1$. $$\\eta_T = 1 - \\frac{1}{\\tau_r\\,\\tau_c}$$',
     ], see: ['Brayton no ramjet', 'Brayton no turbojato'] },
     heat: { title: 'Combustível e calor', body: [
-      'A câmara de combustão eleva a temperatura total até [[Tt4]], o ponto mais quente do ciclo e seu principal limite de projeto. O balanço de energia dá a [[f:razão combustível–ar]], com $h_{PR}$ o poder calorífico do combustível (42,8 MJ/kg, o mínimo de poder calorífico líquido que o Jet A e o Jet A-1 podem ter): $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$',
+      'A câmara de combustão eleva a temperatura total até [[Tt4]], o ponto mais quente do ciclo e seu principal limite de projeto. O balanço de energia dá a [[f:razão combustível–ar]], com $h_{PR}$ o poder calorífico do combustível ({{H:42.8}}, o mínimo de poder calorífico líquido que o Jet A e o Jet A-1 podem ter): $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$',
       'A análise de ciclo mede Tt4 em relação ao escoamento livre. Essa razão diz quanta energia o motor consegue colocar em cada quilograma de ar: $$\\tau_\\lambda = \\frac{T_{t4}}{T_0}$$',
       'Num turbojato, a turbina então tira exatamente o trabalho de que o compressor precisa: $$T_{t4}-T_{t5} = T_{t3}-T_{t2}$$',
     ], see: ['Adição de calor no ramjet', 'Turbina no turbojato'] },
@@ -292,7 +292,7 @@ export const PT: ContentText = {
     tradeoffs: { title: 'Compromissos de projeto', body: [
       'A compressão aumenta a eficiência, mas também aquece o ar antes da câmara. Com Tt4 fixo, cabe menos combustível, então o empuxo específico tem pico num valor intermediário de compressão.',
       'Num ramjet, toda a compressão vem da velocidade de voo. O empuxo específico tem pico em $$\\tau_r = \\tau_\\lambda^{1/3}$$ Em baixa velocidade ele quase não gera empuxo, então algo precisa colocá-lo em movimento.',
-      'Num turbojato, o compressor acrescenta o que a velocidade não dá. Para um dado Mach de voo, o empuxo específico tem pico em $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$ À medida que M0 sobe, o melhor πc cai. Quando a compressão de aríete sozinha chega a $\\tau_r = \\sqrt{\\tau_\\lambda}$ (cerca de Mach 3 para Tt4 = 1.670 K), o melhor πc é 1: qualquer compressor só reduz o empuxo específico, e o ramjet é o motor melhor.',
+      'Num turbojato, o compressor acrescenta o que a velocidade não dá. Para um dado Mach de voo, o empuxo específico tem pico em $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$ À medida que M0 sobe, o melhor πc cai. Quando a compressão de aríete sozinha chega a $\\tau_r = \\sqrt{\\tau_\\lambda}$ (cerca de Mach 3 para Tt4 = {{T:1670}}), o melhor πc é 1: qualquer compressor só reduz o empuxo específico, e o ramjet é o motor melhor.',
     ], see: ['Ramjet vs. Mach', 'Turbojato vs. πc'] },
     afterburner: { title: 'Pós-combustão', body: [
       'Depois da turbina, o gás ainda tem a maior parte do oxigênio. Um [[afterburner:pós-combustor]] queima mais combustível nele, a pressão constante, até [[Tt7]], e o bocal o expande a partir daí. Nenhuma turbina vem depois, então Tt7 pode ser bem mais alto que Tt4.',
@@ -317,12 +317,12 @@ export const PT: ContentText = {
     ideal: { title: 'O modelo ideal', body: [
       'Todo número neste app vem do ciclo ideal. Ele acerta as tendências e os limites de cada motor e superestima o desempenho real. Suas hipóteses:',
       { list: [
-        'O ar é um gás perfeito com propriedades constantes: $\\gamma = 1{,}4$, $c_p = 1004$ J/(kg·K).',
+        'O ar é um gás perfeito com propriedades constantes: $\\gamma = 1{,}4$, $c_p$ = {{s:1004}}.',
         'Entrada de ar, compressor, turbina e bocal são isentrópicos: sem perdas.',
         'A combustão acontece a pressão total constante, e a massa de combustível é desprezada ($f \\ll 1$).',
         'O bocal expande o gás até a pressão externa: $P_9 = P_0$.',
-        'Voo na atmosfera padrão (ISA). A altitude define $T_0$: a 11 km, $T_0 = 216{,}65$ K e $a_0 = 295$ m/s.',
-        'Poder calorífico do combustível $h_{PR} = 42{,}8$ MJ/kg.',
+        'Voo na atmosfera padrão (ISA). A altitude define $T_0$: a {{h:11:0}}, $T_0$ = {{T:216.65:2}} e $a_0$ = {{V:295}}.',
+        'Poder calorífico do combustível $h_{PR}$ = {{H:42.8}}.',
         'As correntes se misturam por completo a pressão constante, e a eficiência da hélice ηprop é dada, não calculada.',
       ] },
       'Motores reais perdem parte disso em cada componente. Eficiências de componente e perdas de pressão transformam o ciclo ideal no real.',

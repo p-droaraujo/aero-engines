@@ -3,6 +3,7 @@ import { engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { ValueEdit } from '../common/ValueEdit';
+import { qtext } from '../../lib/units';
 
 function LensTabs() {
   const engine = useApp(engineOf);
@@ -110,7 +111,7 @@ function Card() {
           ))}
         </dl>
       )}
-      {tag && <div className="sel"><b>{tag.name}</b> · {tag.def}</div>}
+      {tag && <div className="sel"><b>{tag.name}</b> · {qtext(tag.def)}</div>}
     </div>
   );
 }
