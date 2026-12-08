@@ -1,5 +1,6 @@
 import { ramjet as cycle } from '../../physics';
-import { fmt, NB } from '../../lib/format';
+import { fq } from '../../lib/units';
+import { fmt } from '../../lib/format';
 import type { Engine } from '../types';
 import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEtaP, kEtaT, kF, kOptM0, kS, kT, kTt, kV, kf, sweep } from '../rows';
 
@@ -32,7 +33,7 @@ export const ramjet: Engine = {
     { id: 'cycle', name: 'Cycle', items: [
       { id: 'thrust', title: 'Thrust', body: 'An engine pushes by throwing air backwards. It takes in air at the flight speed [[V0]] and sends it out faster, at [[V9]]. Per kilogram of air per second, thrust is the speed gained: $$\\frac{F}{\\dot m_0} = V_9 - V_0$$', kv: (r) => [kV(r), kF(r)], scene: {} },
       { id: 'stations', title: 'Stations', body: 'Points along an engine are numbered by a common convention: the [[stations]]. A ramjet uses four of them: 0, 2, 4 and 9.', kv: (r) => r.stations.map((s) => kTt(r, s)), scene: { inset: 'ts' } },
-      { id: 'total', chip: 'Ram compression', title: 'Total temperature', body: 'Slowing air down heats it: kinetic energy becomes internal energy. The temperature the air reaches when brought to rest is the [[Tt:total temperature]]: $$T_t = T\\left(1+\\frac{\\gamma-1}{2}M^2\\right) = \\tau_r\\,T_0$$', kv: (r) => [['T0', `${fmt(r.T0)}${NB}K`], ['[[tau_r:τr]]', fmt(r.tr, 3)], ['Tt2', `${fmt(r.T[2] ?? 0)}${NB}K`]], scene: { focus: 'inlet', inset: 'ts', lit: [0, 2] } },
+      { id: 'total', chip: 'Ram compression', title: 'Total temperature', body: 'Slowing air down heats it: kinetic energy becomes internal energy. The temperature the air reaches when brought to rest is the [[Tt:total temperature]]: $$T_t = T\\left(1+\\frac{\\gamma-1}{2}M^2\\right) = \\tau_r\\,T_0$$', kv: (r) => [['T0', `${fq('T', r.T0)}`], ['[[tau_r:τr]]', fmt(r.tr, 3)], ['Tt2', `${fq('T', r.T[2] ?? 0)}`]], scene: { focus: 'inlet', inset: 'ts', lit: [0, 2] } },
       { id: 'heat', title: 'Heat addition', body: 'Burning fuel raises the total temperature from Tt2 to Tt4 at nearly constant pressure. The fuel needed per kilogram of air is $$f = \\frac{c_p\\,(T_{t4}-T_{t2})}{h_{PR}}$$', kv: (r) => [kT(r, 2, 4), kf(r)], scene: { focus: 'burner', inset: 'ts', lit: [2, 4] } },
       { id: 'expansion', title: 'Expansion', body: 'The nozzle turns the hot, pressurized gas back into speed. Because Tt4 is higher than Tt2, the gas leaves faster than it came in: $$\\frac{V_9}{V_0} = \\sqrt{\\frac{T_{t4}}{T_{t2}}}$$', kv: (r) => [kV(r)], scene: { focus: 'nozzle', inset: 'ts', lit: [4, 9] } },
       { id: 'brayton', title: 'Brayton cycle', body: 'Compress, heat at constant pressure, expand: the [[brayton:Brayton cycle]]. Its [[etaT:thermal efficiency]] depends only on how much the air was compressed: $$\\eta_T = 1 - \\frac{1}{\\tau_r}$$', kv: (r) => [kEtaT(r)], scene: { inset: 'ts' } },

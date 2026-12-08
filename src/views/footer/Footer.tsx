@@ -3,6 +3,7 @@ import { absolute, change, csvFileName, engineOf, inputsOf, pinnedOf, pinnedResu
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { Rich } from '../common/Rich';
+import { fv, unitOf, type Quantity } from '../../lib/units';
 
 /** "+8 %", "−12 %": the change from the pinned design, with a true minus sign. */
 function delta(cur: number, ref: number): string | null {
@@ -26,14 +27,16 @@ function Readouts() {
   const { F, mf } = absolute(r, mdot);
   const abs0 = both ? absolute(both, pin!.mdot ?? 0) : null;
   const pct = (x: number) => fmt(x * 100, 1);
+  // a readout in a quantity with units: shown in the current system
+  const q = (k: Quantity, si?: number | ((x: number) => number)) => ({ u: unitOf(k), show: (x: number) => fv(k, x, typeof si === 'function' ? si(x) : si) });
   const rows: Row[] = [
-    { l: t.readouts.F, u: 'N·s/kg', show: (x) => fmt(x), cur: r.F, was: both?.F },
-    { l: t.readouts.S, u: 'mg/(N·s)', show: (x) => fmt(x, 1), cur: r.S, was: both?.S },
+    { l: t.readouts.F, ...q('Fs', 0), cur: r.F, was: both?.F },
+    { l: t.readouts.S, ...q('S', 1), cur: r.S, was: both?.S },
     { l: t.readouts.etaT, u: '%', show: pct, cur: r.etaT, was: both?.etaT },
     { l: t.readouts.etaP, u: '%', show: pct, cur: r.etaP, was: both?.etaP },
-    { l: t.readouts.V9, u: 'm/s', show: (x) => fmt(x), cur: r.V9, was: both?.V9 },
-    { l: t.readouts.Fabs, u: 'kN', show: (x) => fmt(x / 1000, x < 1e4 ? 2 : 1), cur: F, was: abs0?.F },
-    { l: t.readouts.mf, u: 'kg/h', show: (x) => fmt(x), cur: mf, was: abs0?.mf },
+    { l: t.readouts.V9, ...q('V', 0), cur: r.V9, was: both?.V9 },
+    { l: t.readouts.Fabs, ...q('F', (x) => (x < 1e4 ? 2 : 1)), cur: F, was: abs0?.F },
+    { l: t.readouts.mf, ...q('mf', 0), cur: mf, was: abs0?.mf },
   ];
   return (
     <>

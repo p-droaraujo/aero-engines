@@ -5,6 +5,7 @@ import {
   type FlightKey,
 } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
+import { fv, unitOf } from '../../lib/units';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { useTip } from '../common/tip';
@@ -78,8 +79,8 @@ function Cells({ id }: { id: EngineId }) {
   if (!r.ok) return <td colSpan={5} className="na">{t.noCycle}</td>;
   return (
     <>
-      <td>{hasF(id) ? fmt(r.F) : <span className="na">—</span>}</td>
-      <td>{fmt(r.S, 1)}</td>
+      <td>{hasF(id) ? fv('Fs', r.F, 0) : <span className="na">—</span>}</td>
+      <td>{fv('S', r.S, 1)}</td>
       <td className="wide">{fmt(r.etaT * 100, 1)}{NB}%</td>
       <td className="wide">{fmt(r.etaP * 100, 1)}{NB}%</td>
       <td>{fmt(r.eta0 * 100, 1)}{NB}%</td>
@@ -127,7 +128,7 @@ function Table() {
   return (
     <table className="cmp">
       <thead>
-        <tr><th className="eyec" /><th className="l">{t.compare.engine}</th><th>F/ṁ0 [N·s/kg]</th><th>S [mg/(N·s)]</th><th className="wide">ηT</th><th className="wide">ηP</th><th>η0</th></tr>
+        <tr><th className="eyec" /><th className="l">{t.compare.engine}</th><th>F/ṁ0 [{unitOf('Fs')}]</th><th>S [{unitOf('S')}]</th><th className="wide">ηT</th><th className="wide">ηP</th><th>η0</th></tr>
       </thead>
       <tbody>
         {ENGINE_ORDER.map((id) => {

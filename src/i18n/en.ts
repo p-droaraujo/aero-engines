@@ -21,7 +21,7 @@ export const en = {
   source: 'Source code on GitHub',
   tools: { explode: 'Explode', casing: 'Casing', flow: 'Flow', grid: 'Grid', rotation: 'Rotation', recenter: 'Recenter' },
   noWebgl: 'WebGL is not available in this browser.',
-  hud: (km: string) => `IDEAL CYCLE · ISA ${km} KM`,
+  hud: (alt: string) => `IDEAL CYCLE · ISA ${alt}`,
   readouts: {
     F: '[[F:F/ṁ0, specific thrust]]',
     S: '[[S:S, fuel consumption]]',
@@ -37,7 +37,7 @@ export const en = {
   unpin: 'Unpin',
   copied: 'Copied',
   csv: 'CSV',
-  ts: { title: 'T–s diagram', units: 'T [K] · s − s0 [J/(kg·K)]', aria: 'Temperature–entropy diagram of the current cycle' },
+  ts: { title: 'T–s diagram', units: (T: string, s: string) => `T [${T}] · s − s0 [${s}]`, aria: 'Temperature–entropy diagram of the current cycle' },
   station: 'Station',
   stationNames: { 0: 'free stream', 2: 'inlet exit', 3: 'compressor exit', 4: 'combustor exit', 5: 'turbine exit', 6: 'mixer exit', 7: 'afterburner exit', 9: 'nozzle exit', 13: 'fan exit', 19: 'fan nozzle exit' } as Record<number, string>,
   charts: {
@@ -69,9 +69,9 @@ export const en = {
     },
     about: 'About this chart',
     axes: {
-      F: 'F/ṁ0, specific thrust [N·s/kg] →', S: '↑ S, fuel consumption [mg/(N·s)]',
+      F: (u: string) => `F/ṁ0, specific thrust [${u}] →`, S: (u: string) => `↑ S, fuel consumption [${u}]`,
       etaP: 'ηP, propulsive →', etaT: '↑ ηT, thermal',
-      M0: 'M0, flight Mach →', Fm: '↑ F/ṁ0 [N·s/kg]', Sm: '↑ S [mg/(N·s)]', Ft: 'Specific thrust', St: 'Fuel consumption',
+      M0: 'M0, flight Mach →', Fm: (u: string) => `↑ F/ṁ0 [${u}]`, Sm: (u: string) => `↑ S [${u}]`, Ft: 'Specific thrust', St: 'Fuel consumption',
     },
     engine: 'Engine',
     show: 'Show', hide: 'Hide',
@@ -81,6 +81,7 @@ export const en = {
     none: 'No design choices of its own: the flight condition sets it all.',
     aria: 'Comparison of the engines',
   },
+  units: { title: 'Units', names: { si: 'SI', imp: 'Imperial' }, eg: { si: 'm · kg · K · N', imp: 'ft · lbm · °R · lbf' } } as { title: string; names: Record<string, string>; eg: Record<string, string> },
   language: { title: 'Language', names: { en: 'English', pt: 'Portuguese' } as Record<string, string> },
 };
 

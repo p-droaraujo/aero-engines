@@ -86,6 +86,27 @@ for (const r of routes) {
   const w = await mid.evaluate(() => document.documentElement.scrollWidth);
   if (w > 960) errors.push(`${r}: ${w} px wide on a 960 px screen`);
 }
+// imperial pass: every route renders in imperial units, with no NaN and no console error
+const imp = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+imp.on('pageerror', (e) => errors.push(`imperial pageerror: ${e.message}`));
+imp.on('console', (m) => m.type() === 'error' && errors.push(`imperial console: ${m.text()}`));
+await imp.addInitScript(() => localStorage.setItem('ps.units', 'imp'));
+await imp.goto(`${BASE}/${routes[0]}`);
+await imp.waitForSelector('canvas', { timeout: 20000 });
+for (const r of routes) {
+  await imp.evaluate((h) => { location.hash = h; }, r);
+  await imp.waitForTimeout(100);
+  const text = await imp.evaluate(() => document.body.innerText);
+  if (/NaN|undefined/.test(text)) errors.push(`${r}: NaN or undefined in imperial`);
+  // nothing shown in SI, except the sources, quoted as they are written
+  const shownText = await imp.evaluate(() => {
+    const b = document.body.cloneNode(true);
+    b.querySelectorAll('.refs, .katex-mathml').forEach((x) => x.remove());
+    return b.textContent;
+  });
+  const si = shownText.match(/\d[\s\u00a0]*(K|km|m\/s|kN|N·s\/kg|kg\/s|kg\/h|J\/\(kg·K\)|kJ\/kg|MJ\/kg|mg\/\(N·s\))(?![\w/])/);
+  if (si) errors.push(`${r}: "${si[0]}" shown in SI in imperial`);
+}
 await browser.close();
 console.log(`${n} routes opened`);
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }

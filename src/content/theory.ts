@@ -15,7 +15,7 @@ export const THEORY: TheorySection[] = [
   { id: 'total', title: 'Total temperature and pressure', body: [
     'Moving air carries kinetic energy. Brought to rest without losses, that energy becomes heat: the [[Tt:total temperature]] is the temperature the gas reaches then. $$T_t = T\\left(1 + \\frac{\\gamma-1}{2}M^2\\right)$$',
     'Total pressure follows from the isentropic relation: $$\\frac{P_t}{P} = \\left(\\frac{T_t}{T}\\right)^{\\gamma/(\\gamma-1)}$$',
-    'In the free stream, the rise from flight speed alone is the ram ratio [[tau_r:τr]]. At Mach 2 and 11 km it takes the air from 217 K to 390 K before any part of the engine does work. $$\\tau_r = \\frac{T_{t0}}{T_0} = 1 + \\frac{\\gamma-1}{2}M_0^2$$',
+    'In the free stream, the rise from flight speed alone is the ram ratio [[tau_r:τr]]. At Mach 2 and {{h:11:0}} it takes the air from {{T:217}} to {{T:390}} before any part of the engine does work. $$\\tau_r = \\frac{T_{t0}}{T_0} = 1 + \\frac{\\gamma-1}{2}M_0^2$$',
   ], see: [['ramjet/cycle/total', 'Ram compression on the ramjet']] },
   { id: 'brayton', title: 'The Brayton cycle', body: [
     'Every jet engine runs the same four processes. In the ideal cycle, compression and expansion lose nothing: they are isentropic.',
@@ -24,7 +24,7 @@ export const THEORY: TheorySection[] = [
     'Thermal efficiency depends only on the total temperature ratio of the compression. For a ramjet, $\\tau_c = 1$. $$\\eta_T = 1 - \\frac{1}{\\tau_r\\,\\tau_c}$$',
   ], see: [['ramjet/cycle/brayton', 'Brayton on the ramjet'], ['turbojet/cycle/brayton', 'Brayton on the turbojet']] },
   { id: 'heat', title: 'Fuel and heat', body: [
-    'The combustor raises the total temperature to [[Tt4]], the hottest point of the cycle and its main design limit. The energy balance gives the [[f:fuel–air ratio]], with $h_{PR}$ the heating value of the fuel (42.8 MJ/kg, the least net heat of combustion Jet A and Jet A-1 may have): $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$',
+    'The combustor raises the total temperature to [[Tt4]], the hottest point of the cycle and its main design limit. The energy balance gives the [[f:fuel–air ratio]], with $h_{PR}$ the heating value of the fuel ({{H:42.8}}, the least net heat of combustion Jet A and Jet A-1 may have): $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$',
     'Cycle analysis measures Tt4 against the free stream. This ratio says how much energy the engine can put into each kilogram of air: $$\\tau_\\lambda = \\frac{T_{t4}}{T_0}$$',
     'In a turbojet, the turbine then takes exactly the work the compressor needs: $$T_{t4}-T_{t5} = T_{t3}-T_{t2}$$',
   ], see: [['ramjet/cycle/heat', 'Heat addition on the ramjet'], ['turbojet/cycle/turbine', 'Turbine on the turbojet']] },
@@ -36,7 +36,7 @@ export const THEORY: TheorySection[] = [
   { id: 'tradeoffs', title: 'Design trade-offs', body: [
     'Compression raises efficiency but also heats the air before the combustor. With Tt4 fixed, less fuel fits, so specific thrust peaks at a middle value of compression.',
     'In a ramjet, all compression comes from flight speed. Specific thrust peaks at $$\\tau_r = \\tau_\\lambda^{1/3}$$ At low speed it makes almost no thrust, so something else has to get it moving.',
-    'In a turbojet, the compressor adds what speed does not. For a given flight Mach, specific thrust peaks at $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$ As M0 rises, the best πc falls. When ram compression alone reaches $\\tau_r = \\sqrt{\\tau_\\lambda}$ (about Mach 3 for Tt4 = 1,670 K), the best πc is 1: any compressor only lowers specific thrust, and the ramjet is the better engine.',
+    'In a turbojet, the compressor adds what speed does not. For a given flight Mach, specific thrust peaks at $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$ As M0 rises, the best πc falls. When ram compression alone reaches $\\tau_r = \\sqrt{\\tau_\\lambda}$ (about Mach 3 for Tt4 = {{T:1670}}), the best πc is 1: any compressor only lowers specific thrust, and the ramjet is the better engine.',
   ], see: [['ramjet/perf/mach', 'Ramjet vs. Mach'], ['turbojet/perf/pic', 'Turbojet vs. πc']] },
   { id: 'afterburner', title: 'Afterburning', body: [
     'After the turbine the gas still holds most of its oxygen. An [[afterburner]] burns more fuel in it, at constant pressure, up to [[Tt7]], and the nozzle expands it from there. No turbine follows, so Tt7 can run far hotter than Tt4.',
@@ -61,12 +61,12 @@ export const THEORY: TheorySection[] = [
   { id: 'ideal', title: 'The ideal model', body: [
     'Every number in this app comes from the ideal cycle. It gets the trends and the limits of each engine right, and it overestimates real performance. Its assumptions:',
     { list: [
-      'Air is a perfect gas with constant properties: $\\gamma = 1.4$, $c_p = 1004$ J/(kg·K).',
+      'Air is a perfect gas with constant properties: $\\gamma = 1.4$, $c_p$ = {{s:1004}}.',
       'Inlet, compressor, turbine and nozzle are isentropic: no losses.',
       'Combustion happens at constant total pressure, and the fuel mass is neglected ($f \\ll 1$).',
       'The nozzle expands the gas to the outside pressure: $P_9 = P_0$.',
-      'Flight in the standard atmosphere (ISA). The altitude sets $T_0$: at 11 km, $T_0 = 216.65$ K and $a_0 = 295$ m/s.',
-      'Fuel heating value $h_{PR} = 42.8$ MJ/kg.',
+      'Flight in the standard atmosphere (ISA). The altitude sets $T_0$: at {{h:11:0}}, $T_0$ = {{T:216.65:2}} and $a_0$ = {{V:295}}.',
+      'Fuel heating value $h_{PR}$ = {{H:42.8}}.',
       'Streams mix completely at constant pressure, and the propeller efficiency ηprop is given, not computed.',
     ] },
     'Real engines lose some of this in every component. Component efficiencies and pressure losses turn the ideal cycle into the real one.',

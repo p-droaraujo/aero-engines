@@ -1,5 +1,6 @@
 import { compressorStages, drawnStages, turbineStages, turbojet as cycle } from '../../physics';
-import { fmt, NB } from '../../lib/format';
+import { fq } from '../../lib/units';
+import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine } from '../types';
 import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEtaP, kEtaT, kF, kOffOn, kOptPic, kS, kT, kV, kf, stagesRow, sweep } from '../rows';
@@ -56,7 +57,7 @@ export const turbojet: Engine = {
     { id: 'cycle', name: 'Cycle', items: [
       { id: 'compression', title: 'Compression', body: 'Speed compresses the air in the inlet ([[tau_r:τr]]), then the compressor multiplies the pressure by [[pic:πc]]. In an ideal compressor, temperature follows pressure: $$\\tau_c = \\frac{T_{t3}}{T_{t2}} = \\pi_c^{(\\gamma-1)/\\gamma}$$', kv: (r) => [kT(r, 2, 3), ['τc', fmt(r.tc, 3)]], scene: { focus: 'comp', inset: 'ts', lit: [2, 3] } },
       { id: 'combustion', title: 'Combustion', body: 'Fuel raises the total temperature to Tt4 at nearly constant pressure: $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$', kv: (r) => [kT(r, 3, 4), kf(r)], scene: { focus: 'burner', inset: 'ts', lit: [3, 4] } },
-      { id: 'turbine', title: 'Turbine', body: 'The turbine takes from the gas exactly the work the compressor needs. The temperature drop across it matches the rise across the compressor: $$T_{t4}-T_{t5} = T_{t3}-T_{t2}$$', kv: (r) => [kT(r, 4, 5), ['ΔTt', `${fmt((r.T[3] ?? 0) - (r.T[2] ?? 0))}${NB}K`]], scene: { focus: 'turb', inset: 'ts', lit: [4, 5] } },
+      { id: 'turbine', title: 'Turbine', body: 'The turbine takes from the gas exactly the work the compressor needs. The temperature drop across it matches the rise across the compressor: $$T_{t4}-T_{t5} = T_{t3}-T_{t2}$$', kv: (r) => [kT(r, 4, 5), ['ΔTt', `${fq('T', (r.T[3] ?? 0) - (r.T[2] ?? 0))}`]], scene: { focus: 'turb', inset: 'ts', lit: [4, 5] } },
       { id: 'reheat', title: 'Afterburning', body: 'Past the turbine, the gas still carries most of its oxygen. The [[afterburner]] burns more fuel in it at constant pressure, from Tt5 up to [[Tt7]], and the nozzle expands it from there. Fuel for the whole engine: $$f = \\frac{c_p\\,T_0\\,(\\tau_{\\lambda AB}-\\tau_r)}{h_{PR}}$$', kv: (r) => [kT(r, 5, 7), kf(r)], scene: { focus: 'ab', inset: 'ts', lit: [5, 7] }, adds: 'ab' },
       { id: 'nozzle', title: 'Nozzle', body: 'What the turbine leaves in the gas becomes jet speed. The hotter the gas entering the nozzle, the faster the jet.', kv: (r) => [kV(r), kF(r)], scene: { focus: 'exhaust', inset: 'ts', lit: [7, 9] } },
       { id: 'brayton', when: dry, title: 'Brayton cycle', body: 'The same [[brayton:Brayton cycle]] as the ramjet, with the compressor adding a second compression. More compression, higher [[etaT:thermal efficiency]]: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$', kv: (r) => [kEtaT(r)], scene: { inset: 'ts' } },

@@ -1,5 +1,6 @@
 import { CP, optimumAlpha, optimumTt, optimumPic, optimumPicAB, optimumPif, optimumRamjetMach, type CycleResult, type Station } from '../physics';
 import { fmt, NB } from '../lib/format';
+import { fq, fv, unitOf } from '../lib/units';
 import { t } from '../i18n';
 import type { Control, Row, Scene } from './types';
 
@@ -10,17 +11,17 @@ const both = (a: CycleResult, b: CycleResult, v: (r: CycleResult) => string) => 
 
 export const kT = (r: CycleResult, a: Station, b: Station): Row => [
   `[[stations:${Tlabel(a)} → Tt${b}]]`,
-  `${fmt(r.T[a] ?? 0)} → ${fmt(r.T[b] ?? 0)}${NB}K`,
+  `${fv('T', r.T[a] ?? 0)} → ${fq('T', r.T[b] ?? 0)}`,
 ];
-export const kV = (r: CycleResult): Row => ['[[V0]] → [[V9]]', dash(r, () => `${fmt(r.V0)} → ${fmt(r.V9)}${NB}m/s`)];
-export const kF = (r: CycleResult): Row => ['[[F:F/ṁ0]]', dash(r, () => `${fmt(r.F)}${NB}N·s/kg`)];
-export const kS = (r: CycleResult): Row => ['[[S]]', dash(r, () => `${fmt(r.S, 1)}${NB}mg/(N·s)`)];
+export const kV = (r: CycleResult): Row => ['[[V0]] → [[V9]]', dash(r, () => `${fv('V', r.V0)} → ${fq('V', r.V9)}`)];
+export const kF = (r: CycleResult): Row => ['[[F:F/ṁ0]]', dash(r, () => fq('Fs', r.F, 0))];
+export const kS = (r: CycleResult): Row => ['[[S]]', dash(r, () => fq('S', r.S, 1))];
 export const kf = (r: CycleResult): Row => ['[[f]]', dash(r, () => fmt(r.f, 4))];
 export const kEtaT = (r: CycleResult): Row => ['[[etaT:ηT]]', dash(r, () => `${fmt(r.etaT * 100, 1)}${NB}%`)];
 export const kEtaP = (r: CycleResult): Row => ['[[etaP:ηP]]', dash(r, () => `${fmt(r.etaP * 100, 1)}${NB}%`)];
 export const kOptM0 = (r: CycleResult): Row => [t.rows.peakM0, fmt(optimumRamjetMach(r.tl), 2)];
 export const kOptPic = (r: CycleResult): Row => [t.rows.peakPic, fmt(r.tlAB === null ? optimumPic(r.tr, r.tl) : optimumPicAB(r.tr, r.tl), 1)];
-export const kV19 = (r: CycleResult): Row => ['[[V19]]', dash(r, () => `${fmt(r.fan?.V19 ?? 0)}${NB}m/s`)];
+export const kV19 = (r: CycleResult): Row => ['[[V19]]', dash(r, () => fq('V', r.fan?.V19 ?? 0))];
 export const kShare = (r: CycleResult): Row => [t.rows.bypassShare, dash(r, () => (r.fan?.share == null ? '—' : `${fmt(r.fan.share * 100, 0)}${NB}%`))];
 export const kOptPif = (r: CycleResult): Row => [t.rows.peakPif, fmt(optimumPif(r.tr, r.tl, r.tc, r.fan?.alpha ?? 0), 2)];
 export const kOptAlpha = (r: CycleResult): Row => {
@@ -28,17 +29,17 @@ export const kOptAlpha = (r: CycleResult): Row => {
   return [t.rows.bestAlpha, Number.isFinite(a) && a > 0 ? fmt(a, 1) : '—'];
 };
 export const kPropShare = (r: CycleResult): Row => [t.rows.propShare, dash(r, () => `${fmt((r.prop?.share ?? 0) * 100, 0)}${NB}%`)];
-export const kPower = (r: CycleResult): Row => [t.rows.shaftPower, dash(r, () => `${fmt(r.prop?.power ?? 0)}${NB}kW/(kg/s)`)];
+export const kPower = (r: CycleResult): Row => [t.rows.shaftPower, dash(r, () => fq('P', r.prop?.power ?? 0))];
 export const kOptTt = (r: CycleResult, etaProp: number): Row => [t.rows.peakTt, fmt(optimumTt(r.V0 / r.a0, r.tr, r.tl, r.tc, etaProp), 3)];
 export const kEta0 = (r: CycleResult): Row => ['[[eta0:η0]]', dash(r, () => `${fmt(r.eta0 * 100, 1)}${NB}%`)];
 /** Total temperature at a station; station 0 shows Tt0 = τr·T0. */
-export const kTt = (r: CycleResult, s: Station): Row => [`Tt${s}`, `${fmt(s === 0 ? r.T0 * r.tr : (r.T[s] ?? 0))}${NB}K`];
-export const kHeat = (r: CycleResult, from: Station): Row => ['q', dash(r, () => `${fmt((CP * ((r.T[4] ?? 0) - (r.T[from] ?? 0))) / 1000)}${NB}kJ/kg`)];
+export const kTt = (r: CycleResult, s: Station): Row => [`Tt${s}`, fq('T', s === 0 ? r.T0 * r.tr : (r.T[s] ?? 0))];
+export const kHeat = (r: CycleResult, from: Station): Row => ['q', dash(r, () => fq('q', (CP * ((r.T[4] ?? 0) - (r.T[from] ?? 0))) / 1000))];
 
 /** The same quantity with the afterburner off → on. */
 export const kOffOn = (off: CycleResult, on: CycleResult): Row[] => [
-  [`[[F:F/ṁ0]] ${t.rows.offOn}`, `${both(off, on, (r) => fmt(r.F))}${NB}N·s/kg`],
-  [`[[S]] ${t.rows.offOn}`, `${both(off, on, (r) => fmt(r.S, 1))}${NB}mg/(N·s)`],
+  [`[[F:F/ṁ0]] ${t.rows.offOn}`, `${both(off, on, (r) => fv('Fs', r.F, 0))}${NB}${unitOf('Fs')}`],
+  [`[[S]] ${t.rows.offOn}`, `${both(off, on, (r) => fv('S', r.S, 1))}${NB}${unitOf('S')}`],
   [`[[etaT:ηT]] ${t.rows.offOn}`, `${both(off, on, (r) => fmt(r.etaT * 100, 1))}${NB}%`],
 ];
 

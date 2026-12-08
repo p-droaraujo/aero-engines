@@ -5,6 +5,7 @@ import { SWEEP, flies, hasF, machRange, run, sweep, useApp, type CompareState, t
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { plain } from '../common/Rich';
+import { cv, fv, unitOf } from '../../lib/units';
 
 /** The options an engine carries now, e.g. "Afterburner", or "" when none. */
 export const optionsOf = (id: EngineId, i: Inputs): string =>
@@ -53,7 +54,7 @@ function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, I
     const X = (v: number) => box.x + ((v - xs.a) / (xs.b - xs.a)) * box.w, Y = (v: number) => box.y + box.h - ((v - ys.a) / (ys.b - ys.a)) * box.h;
     for (const v of ys.ticks) {
       els.push(<line key={key()} className="gr" x1={box.x} x2={box.x + box.w} y1={Y(v)} y2={Y(v)} />);
-      els.push(<text key={key()} className="tick" x={box.x - 8} y={Y(v) + 4} textAnchor="end">{fmt(v, o.yd ?? 0)}</text>);
+      els.push(<text key={key()} className="tick" x={box.x - 8} y={Y(v) + 4} textAnchor="end">{fmt(v, o.yd ?? ((ys.ticks[1] ?? 1) - (ys.ticks[0] ?? 0) < 1 ? 1 : 0))}</text>);
     }
     for (const v of xs.ticks) els.push(<text key={key()} className="tick" x={X(v)} y={box.y + box.h + 18} textAnchor="middle">{fmt(v, o.xd ?? 0)}</text>);
     els.push(<path key={key()} className="ax" d={`M${box.x} ${box.y}V${box.y + box.h}H${box.x + box.w}`} />);
@@ -82,16 +83,17 @@ function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, I
 
   if (lens === 'map' || lens === 'eta') {
     const ids = visible.filter((id) => flies(id, flight.M0) && (lens === 'eta' || hasF(id)));
-    const gx = lens === 'map' ? (r: CycleResult) => r.F : (r: CycleResult) => r.etaP;
-    const gy = lens === 'map' ? (r: CycleResult) => r.S : (r: CycleResult) => r.etaT;
+    // the map in the shown units; the η lens has none
+    const gx = lens === 'map' ? (r: CycleResult) => cv('Fs', r.F) : (r: CycleResult) => r.etaP;
+    const gy = lens === 'map' ? (r: CycleResult) => cv('S', r.S) : (r: CycleResult) => r.etaT;
     const data = ids.map((id) => {
       const sk = SWEEP[id], c0 = sk && ENGINES[id].controls.find((x) => x.k === sk);
       return { id, now: run(id, inputs[id], flight), sw: c0 ? sweep(id, inputs[id], flight, c0.k, c0.min, c0.max) : [] };
     });
     const all = data.flatMap((d) => [d.now, ...d.sw.map((p) => p.r)]).filter((r) => r.ok);
-    const xs = lens === 'map' ? nice(0, Math.max(100, ...all.map(gx))) : nice(0, 1);
-    const ys = lens === 'map' ? nice(0, Math.max(10, ...all.map(gy))) : nice(0, 1);
-    const { X, Y } = plot(box0, xs, ys, lens === 'map' ? { xl: t.compare.axes.F, yl: t.compare.axes.S } : { xl: t.compare.axes.etaP, yl: t.compare.axes.etaT, xd: 1, yd: 1 });
+    const xs = lens === 'map' ? nice(0, Math.max(cv('Fs', 100), ...all.map(gx))) : nice(0, 1);
+    const ys = lens === 'map' ? nice(0, Math.max(cv('S', 10), ...all.map(gy))) : nice(0, 1);
+    const { X, Y } = plot(box0, xs, ys, lens === 'map' ? { xl: t.compare.axes.F(unitOf('Fs')), yl: t.compare.axes.S(unitOf('S')) } : { xl: t.compare.axes.etaP, yl: t.compare.axes.etaT, xd: 1, yd: 1 });
     if (lens === 'eta') for (const e0 of [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]) {
       const pts: [number, number][] = [];
       for (let p = e0; p <= 1.0001; p += 0.01) pts.push([X(p), Y(e0 / p)]);
@@ -115,27 +117,29 @@ function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, I
     const data = visible.map((id) => ({ id, sw: sweep(id, inputs[id], flight, 'M0', Math.max(0.05, machRange(id)[0]), machRange(id)[1]) }));
     const xs = nice(0, Math.max(1, ...visible.map((id) => machRange(id)[1])), 5);
     const gap = 64, ph = (H - M.t - M.b - gap) / 2;
-    const plots: ['F' | 'S', number, string, string, number][] = [['F', 0, t.compare.axes.Fm, t.compare.axes.Ft, 2500], ['S', 1, t.compare.axes.Sm, t.compare.axes.St, 80]];
-    for (const [q, i, yl, title, cap] of plots) {
+    const plots: ['F' | 'S', number, string, string, number][] = [['F', 0, t.compare.axes.Fm(unitOf('Fs')), t.compare.axes.Ft, 2500], ['S', 1, t.compare.axes.Sm(unitOf('S')), t.compare.axes.St, 80]];
+    for (const [q, i, yl, title, cap0] of plots) {
+      // F/ṁ0 or S of a point, in the shown units; the cap (SI) too
+      const val = (r: CycleResult) => (q === 'F' ? cv('Fs', r.F) : cv('S', r.S)), cap = q === 'F' ? cv('Fs', cap0) : cv('S', cap0);
       const rows = data.filter((d) => q === 'S' || hasF(d.id));
-      const ys = nice(0, Math.min(cap, Math.max(1, ...rows.flatMap((d) => d.sw.map((p) => p.r[q])))));
+      const ys = nice(0, Math.min(cap, Math.max(q === 'F' ? cv('Fs', 1) : cv('S', 1), ...rows.flatMap((d) => d.sw.map((p) => val(p.r))))));
       const box = { x: M.l, y: M.t + i * (ph + gap), w: box0.w, h: ph };
       const { X, Y } = plot(box, xs, ys, { xl: i ? t.compare.axes.M0 : undefined, yl, title, xd: 1 });
       els.push(<line key={key()} className="now" x1={X(flight.M0)} x2={X(flight.M0)} y1={box.y} y2={box.y + box.h} />);
-      const inside = (p: Pt) => p.r[q] <= ys.b;
+      const inside = (p: Pt) => val(p.r) <= ys.b;
       for (const d of byOpen(rows)) {
         const pts = d.sw.filter(inside);
-        curve(d.id, pts.map((p) => [X(p.v), Y(p.r[q])]));
-        for (const p of pts) hits.push({ x: X(p.v), y: Y(p.r[q]), id: d.id, r: p.r, label: `M0 ${fmt(p.v, 2)}`, act: () => act.mach(d.id, snap(p.v, 0.05)) });
+        curve(d.id, pts.map((p) => [X(p.v), Y(val(p.r))]));
+        for (const p of pts) hits.push({ x: X(p.v), y: Y(val(p.r)), id: d.id, r: p.r, label: `M0 ${fmt(p.v, 2)}`, act: () => act.mach(d.id, snap(p.v, 0.05)) });
         if (flies(d.id, flight.M0)) {
           const r = run(d.id, inputs[d.id], flight);
-          if (r.ok && r[q] <= ys.b) dot(d.id, X(flight.M0), Y(r[q]));
+          if (r.ok && val(r) <= ys.b) dot(d.id, X(flight.M0), Y(val(r)));
         }
       }
       // names at the curve ends, pushed apart when two would overlap
       const ends = rows.flatMap((d) => {
         const pts = d.sw.filter(inside), e = pts[pts.length - 1];
-        return e ? [{ id: d.id, x: X(e.v), y: Y(e.r[q]) }] : [];
+        return e ? [{ id: d.id, x: X(e.v), y: Y(val(e.r)) }] : [];
       }).sort((a, b) => a.y - b.y);
       for (let j = 1; j < ends.length; j++) if (Math.abs(ends[j]!.x - ends[j - 1]!.x) < 120 && ends[j]!.y - ends[j - 1]!.y < 15) ends[j]!.y = ends[j - 1]!.y + 15;
       for (const e of ends) label(e.x - 6, e.y + 12, ENGINES[e.id].name);
@@ -175,7 +179,7 @@ function Hover({ hits, name }: { hits: Hit[]; name: (id: EngineId) => string }) 
         <div ref={tip} className="ctip">
           <b><span className="sw" style={{ background: `var(--e-${hov.id})` }} />{name(hov.id)}</b>
           {hov.label}<br />
-          {hasF(hov.id) && <>F/ṁ0 <span className="num">{fmt(r.F)}</span>{NB}N·s/kg · </>}S <span className="num">{fmt(r.S, 1)}</span><br />
+          {hasF(hov.id) && <>F/ṁ0 <span className="num">{fv('Fs', r.F, 0)}</span>{NB}{unitOf('Fs')} · </>}S <span className="num">{fv('S', r.S, 1)}</span><br />
           ηT <span className="num">{fmt(r.etaT * 100, 1)}{NB}%</span> · ηP <span className="num">{fmt(r.etaP * 100, 1)}{NB}%</span>
         </div>
       )}

@@ -1,5 +1,7 @@
 import { ENGINES, ENGINE_ORDER, shown, type Control, type EngineId, type InputKey, type Inputs } from '../content';
 import { isa, type CycleResult } from '../physics';
+import { unitOf, units, type Quantity } from '../lib/units';
+import { csvFile, csvNum } from './csv';
 
 /**
  * Compare: every engine on one chart, flown at one flight condition. Each engine keeps its own design
@@ -71,25 +73,26 @@ export function designDiff(id: EngineId, i: Inputs): Partial<Inputs> {
 const DESIGN_COLS: InputKey[] = ['pic', 'pif', 'alpha', 'mix', 'ab', 'Tt7', 'tt', 'etaProp'];
 
 /**
- * CSV of the comparison: one row per engine shown, its design, the flight condition and the results.
+ * CSV of the comparison: one row per engine shown, its design, the flight condition and the results, in the shown units.
  * '.' as the decimal mark and ',' as the separator, as the engine CSV.
  */
 export function compareCsv(inputs: Record<EngineId, Inputs>, c: CompareState): string {
-  const head = ['engine', 'M0', 'h_km', 'Tt4_K', ...DESIGN_COLS, 'F/m0_N.s/kg', 'S_mg/(N.s)', 'etaT_%', 'etaP_%', 'eta0_%', 'status'];
-  const rows: (string | number)[][] = [head];
+  const u = (q: Quantity) => unitOf(q).replace(/·/g, '.');
+  const head = ['engine', 'M0', `h_${u('h')}`, `Tt4_${u('T')}`, ...DESIGN_COLS, `F/m0_${u('Fs')}`, `S_${u('S')}`, 'etaT_%', 'etaP_%', 'eta0_%', 'status'];
+  const rows: (string | number)[][] = [head], si = units.sys === 'si';
   for (const id of ENGINE_ORDER) {
     if (c.hidden.includes(id)) continue;
     const i = inputs[id], m = merged(i, c.flight), on = flies(id, c.flight.M0), r = run(id, i, c.flight);
     const keys = new Set(ENGINES[id].controls.filter((x) => shown(x, m)).map((x) => x.k));
     const v = (x: number, d: number) => (on && r.ok ? x.toFixed(d) : '');
     rows.push([
-      ENGINES[id].name, c.flight.M0, c.flight.h, c.flight.Tt4,
+      ENGINES[id].name, c.flight.M0, si ? c.flight.h : csvNum('h', c.flight.h, 0), si ? c.flight.Tt4 : csvNum('T', c.flight.Tt4, 0),
       ...DESIGN_COLS.map((k) => (keys.has(k) ? (i[k] ?? '') : '')),
-      hasF(id) ? v(r.F, 1) : '', v(r.S, 2), v(r.etaT * 100, 2), v(r.etaP * 100, 2), v(r.eta0 * 100, 2),
+      hasF(id) && on && r.ok ? csvNum('Fs', r.F, 1) : '', on && r.ok ? csvNum('S', r.S, 2) : '', v(r.etaT * 100, 2), v(r.etaP * 100, 2), v(r.eta0 * 100, 2),
       on ? (r.why ?? 'ok') : 'out-of-range',
     ]);
   }
   return rows.map((x) => x.join(',')).join('\n') + '\n';
 }
 
-export const compareCsvName = (f: Flight): string => `compare-M0${f.M0}_h${f.h}_Tt4${f.Tt4}.csv`;
+export const compareCsvName = (f: Flight): string => csvFile(`compare-M0${f.M0}_h${f.h}_Tt4${f.Tt4}`);
