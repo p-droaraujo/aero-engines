@@ -38,7 +38,7 @@ export const en = {
   unpin: 'Unpin',
   copied: 'Copied',
   csv: 'CSV',
-  ts: { title: 'T–s diagram', units: (T: string, s: string) => `T [${T}] · s − s0 [${s}]`, aria: 'Temperature–entropy diagram of the current cycle' },
+  ts: { title: 'T–s diagram', units: (T: string, s: string) => `T [${T}] · s − s0 [${s}]`, aria: 'Temperature–entropy diagram of the current cycle', ideal: 'ideal', idealAria: 'Ideal cycle behind' },
   station: 'Station',
   stationNames: { 0: 'free stream', 2: 'inlet exit', 3: 'compressor exit', 4: 'combustor exit', 5: 'turbine exit', 6: 'mixer exit', 7: 'afterburner exit', 9: 'nozzle exit', 13: 'fan exit', 19: 'fan nozzle exit' } as Record<number, string>,
   charts: {

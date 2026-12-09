@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { useTip } from '../common/tip';
 import { Axes, niceStep, PADL, PADR, plotH, ticks, useChartBox } from './axes';
 import { back, cv, fq, unitOf } from '../../lib/units';
+import { useIdealGhost } from './ghost';
 
 
 /** the diagram's extent, SI: entropy J/(kg·K) and temperature K */
@@ -50,7 +51,8 @@ export function TsChart() {
   const cycle = useApp((s) => s.cycle);
   const inputs = useApp((s) => s.inputs[s.engine]);
   // the pin, or else, in the real cycle, the ideal one: how far the losses move each point
-  const ref = pin ? pinnedResult(engine, pin, pinCycle) : cycle === 'real' ? compute(engine, inputs, 'ideal') : null;
+  const ideal = useIdealGhost(), offerIdeal = !pin && cycle === 'real';
+  const ref = pin ? pinnedResult(engine, pin, pinCycle) : offerIdeal && ideal.on ? compute(engine, inputs, 'ideal') : null;
   const ghost = ref && drawable(ref) ? cyclePath(ref, sx, sy) : null;
   // the axes in the shown units: ticks on round shown values, placed through SI
   const xt = ticks(0, cv('s', S_MAX), 5), xd = xt[1]! < 1 ? 1 : 0;
@@ -60,7 +62,15 @@ export function TsChart() {
     useTip.getState().show(`${t.station} ${st}`, `${t.stationNames[st]} · ${st === 0 || st === 9 ? 'T' : 'Tt'} ${fq('T', T)}`, { kind: 'point', x: e.clientX, y: e.clientY });
   return (
     <>
-      <div className="t">{t.ts.title}</div>
+      <div className="t">
+        {t.ts.title}
+        {offerIdeal && (
+          <button type="button" className="legend-toggle" aria-pressed={ideal.on} aria-label={t.ts.idealAria} onClick={ideal.toggle}>
+            <svg viewBox="0 0 18 6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" /></svg>
+            {t.ts.ideal}
+          </button>
+        )}
+      </div>
       <div className="u">{t.ts.units(unitOf('T'), unitOf('s'))}</div>
       <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={t.ts.aria}>
         <Axes w={W} h={H} xt={xt} yt={yt} sx={(v) => sx(back('s', v))} sy={(v) => sy(back('T', v))} xd={xd} />

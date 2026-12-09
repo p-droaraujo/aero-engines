@@ -37,7 +37,7 @@ export const pt: Strings = {
   unpin: 'Desafixar',
   copied: 'Copiado',
   csv: 'CSV',
-  ts: { title: 'Diagrama T–s', units: (T: string, s: string) => `T [${T}] · s − s0 [${s}]`, aria: 'Diagrama temperatura–entropia do ciclo atual' },
+  ts: { title: 'Diagrama T–s', units: (T: string, s: string) => `T [${T}] · s − s0 [${s}]`, aria: 'Diagrama temperatura–entropia do ciclo atual', ideal: 'ideal', idealAria: 'Ciclo ideal por trás' },
   station: 'Estação',
   stationNames: { 0: 'escoamento livre', 2: 'saída da entrada de ar', 3: 'saída do compressor', 4: 'saída da câmara', 5: 'saída da turbina', 6: 'saída do misturador', 7: 'saída do pós-combustor', 9: 'saída do bocal', 13: 'saída do fan', 19: 'saída do bocal do fan' },
   charts: {
