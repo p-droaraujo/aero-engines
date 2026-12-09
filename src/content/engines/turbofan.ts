@@ -1,4 +1,4 @@
-import { compressorStages, drawnStages, turbineStages, turbofan as cycle, type CycleInputs } from '../../physics';
+import { SUBSONIC_FIGURES, compressorStages, drawnStages, realTurbofan, turbineStages, turbofan as cycle, type CycleInputs, type Figures } from '../../physics';
 import { fq } from '../../lib/units';
 import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
@@ -7,8 +7,9 @@ import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEtaP, kEtaT, kF, kOf
 
 const sep = (i: Inputs) => i.mix !== 1;
 /** The mixer and the afterburner reach the cycle only together: the afterburner burns the mixed stream. */
-const run = (x: CycleInputs & { mix?: number; ab?: number }) =>
-  cycle({ ...x, mixed: x.mix === 1, Tt7: x.mix === 1 && x.ab === 1 ? x.Tt7 : undefined });
+const shape = (x: CycleInputs & { mix?: number; ab?: number }): CycleInputs => ({ ...x, mixed: x.mix === 1, Tt7: x.mix === 1 && x.ab === 1 ? x.Tt7 : undefined });
+const run = (x: CycleInputs & { mix?: number; ab?: number }) => cycle(shape(x));
+const real = (x: CycleInputs & { mix?: number; ab?: number }, fig: Figures) => realTurbofan(shape(x), fig);
 /** α: the slider's, or the one the mixer's pressure match sets. */
 const kAlpha = (r: Parameters<typeof kV>[0], i: Inputs): [string, string] => ['[[alpha:α]]', fmt(i.mix === 1 ? (r.fan?.alpha ?? 0) : (i.alpha ?? 0), 2)];
 
@@ -22,6 +23,8 @@ export const turbofan: Engine = {
   id: 'turbofan',
   name: 'Turbofan',
   cycle: run,
+  real,
+  figures: SUBSONIC_FIGURES,
   controls: [
     { k: 'M0', label: M0_LABEL, min: 0, max: 2, step: 0.05, digits: 2 },
     { k: 'pic', label: '[[pic:Overall pressure ratio πc]]', min: 1, max: 40, step: 0.5, digits: 1, note: (i) => t.notes.coreStages(coreStages(i)) },
@@ -72,11 +75,11 @@ export const turbofan: Engine = {
       { id: 'efficiency', when: sep, title: 'Efficiency', body: 'Thermal efficiency belongs to the core, as in the turbojet: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$ The fan raises [[etaP:propulsive efficiency]]: the same energy pushes more air, more slowly, closer to the flight speed.', kv: (r) => [kEtaT(r), kEtaP(r)], scene: { inset: 'ts' } },
     ] },
     { id: 'perf', name: 'Performance', items: [
-      { id: 'alpha', when: sep, title: 'Bypass ratio', body: 'More bypass air spreads the core\'s energy over more mass: specific thrust falls, and so does fuel per newton, down to a minimum where the core jet is the mean of the fan jet and the flight: $$V_9 = \\frac{V_{19}+V_0}{2}$$', kv: (r) => [kOptAlpha(r), kF(r), kS(r)], scene: sweep('alpha') },
+      { id: 'alpha', when: sep, title: 'Bypass ratio', body: 'More bypass air spreads the core\'s energy over more mass: specific thrust falls, and so does fuel per newton, down to a minimum where the core jet is the mean of the fan jet and the flight: $$V_9 = \\frac{V_{19}+V_0}{2}$$', kv: (r, _i, x) => [kOptAlpha(r, x), kF(r), kS(r)], scene: sweep('alpha') },
       { id: 'pifmix', title: 'Fan pressure ratio, mixed', body: 'With a mixer, [[pif:πf]] sets the bypass ratio: a higher fan pressure leaves the turbine less to give, so less air can go around the core. Low πf gives an airliner\'s high bypass; high πf a fighter\'s low bypass and a faster jet.', kv: (r, i) => [kAlpha(r, i), kF(r), kS(r)], scene: sweep('pif'), adds: 'mix' },
       { id: 'tt7', title: 'Afterburner temperature', body: 'A hotter [[Tt7]] speeds up the single jet. With all the air passing the flame, the gain is large, and so is the fuel per newton.', kv: (r) => [kF(r), kS(r), kEtaT(r)], scene: sweep('Tt7'), adds: 'ab' },
-      { id: 'abcost', title: 'Thrust for fuel', body: 'Lighting the afterburner on a mixed turbofan multiplies the thrust of the same engine, at a far higher fuel use: for takeoff, climb and supersonic dash, as on fighters.', kv: (r, i) => kOffOn(run({ ...i, T0: r.T0, ab: 0 }), r), scene: sweep('Tt7', ['F', 'S']), adds: 'ab' },
-      { id: 'pif', when: sep, title: 'Fan pressure ratio', body: 'For a given bypass ratio, thrust peaks, and fuel per newton bottoms, when both jets leave at the same speed, [[V9]] = [[V19]]. Fuel per kilogram of core air does not depend on the fan.', kv: (r) => [kOptPif(r), kF(r), kS(r)], scene: sweep('pif') },
+      { id: 'abcost', title: 'Thrust for fuel', body: 'Lighting the afterburner on a mixed turbofan multiplies the thrust of the same engine, at a far higher fuel use: for takeoff, climb and supersonic dash, as on fighters.', kv: (r, _i, x) => kOffOn(x.again({ ab: 0 }), r), scene: sweep('Tt7', ['F', 'S']), adds: 'ab' },
+      { id: 'pif', when: sep, title: 'Fan pressure ratio', body: 'For a given bypass ratio, thrust peaks, and fuel per newton bottoms, when both jets leave at the same speed, [[V9]] = [[V19]]. Fuel per kilogram of core air does not depend on the fan.', kv: (r, _i, x) => [kOptPif(r, x), kF(r), kS(r)], scene: sweep('pif') },
       { id: 'pic', title: 'Pressure ratio', body: 'As in the turbojet, more compression raises thermal efficiency and lowers fuel per newton, until the air leaves the compressor too hot to add much fuel.', kv: (r) => [kEtaT(r), kF(r), kS(r)], scene: sweep('pic', ['S', 'etaT']) },
       { id: 'mach', title: 'Flight Mach', body: 'A turbofan loses thrust fast as flight speed rises: the slow bypass jet has little margin over [[V0]]. This is why airliners cruise near Mach 0.8, and why fighters use small bypass ratios.', kv: (r) => [kF(r), kS(r), kEtaP(r)], scene: sweep('M0', ['F', 'etaP']) },
     ] },

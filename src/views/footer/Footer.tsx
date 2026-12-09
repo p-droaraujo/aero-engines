@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { absolute, change, csvFileName, engineOf, inputsOf, pinnedOf, pinnedResult, toCsv, useApp } from '../../navigator';
+import { absolute, change, csvFileName, engineOf, inputsOf, pinnedCycleOf, pinnedOf, pinnedResult, toCsv, useApp } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { Rich } from '../common/Rich';
@@ -22,7 +22,8 @@ function Readouts() {
   const mdot = useApp((s) => inputsOf(s).mdot ?? 0);
   const engine = useApp(engineOf);
   const pin = useApp(pinnedOf);
-  const ref = pin ? pinnedResult(engine, pin) : null;
+  const pinCycle = useApp(pinnedCycleOf);
+  const ref = pin ? pinnedResult(engine, pin, pinCycle) : null;
   const both = r.ok && ref?.ok ? ref : null;
   const { F, mf } = absolute(r, mdot);
   const abs0 = both ? absolute(both, pin!.mdot ?? 0) : null;
@@ -76,8 +77,8 @@ function Actions() {
     const s = useApp.getState();
     const e = engineOf(s), i = inputsOf(s);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([toCsv(e, i, s.results)], { type: 'text/csv' }));
-    a.download = csvFileName(e, i);
+    a.href = URL.createObjectURL(new Blob([toCsv(e, i, s.results, s.cycle)], { type: 'text/csv' }));
+    a.download = csvFileName(e, i, s.cycle);
     a.click();
     URL.revokeObjectURL(a.href);
   };

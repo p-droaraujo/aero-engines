@@ -72,3 +72,9 @@ export const TYPICAL_FIGURES: Figures = {
   pid: 0.96, ramRecovery: true, ec: 0.9, ef: 0.89, pib: 0.95, etab: 0.99, et: 0.89, etL: 0.9, etam: 0.99, etg: 0.99, pin: 0.97, pifn: 0.97, piM: 0.98,
   piAB: 0.95, etaAB: 0.99, gc: AIR, gt: GAS, gAB: GAS, fuelMass: true, p0p9: 1,
 };
+
+/**
+ * The same level for a subsonic engine in a nacelle with a fixed convergent nozzle (Table 6-2, types A and D):
+ * the inlet and the nozzles keep 0.995 of their total pressure. The turbofan and the turboprop.
+ */
+export const SUBSONIC_FIGURES: Figures = { ...TYPICAL_FIGURES, pid: 0.995, pin: 0.995, pifn: 0.995 };

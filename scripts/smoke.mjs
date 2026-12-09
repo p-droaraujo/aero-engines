@@ -47,11 +47,13 @@ for (const href of engines.filter((h) => !h.startsWith('#/theory') && !h.startsW
     }
   }
 }
+// every engine route again in the real cycle
+routes.push(...routes.map((r) => `${r}${r.includes('?') ? '&' : '?'}cycle=real`));
 await page.evaluate(() => { location.hash = '#/theory'; });
 await page.waitForSelector('.toc a');
 routes.push(...(await page.locator('.toc a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))));
 // Compare: each lens, with every engine and with the afterburners on
-for (const l of ['map', 'mach', 'eta']) routes.push(`#/compare/${l}`, `#/compare/${l}?M0=2.5&turbojet.ab=1&turbofan.mix=1&turbofan.ab=1`);
+for (const l of ['map', 'mach', 'eta']) routes.push(`#/compare/${l}`, `#/compare/${l}?M0=2.5&turbojet.ab=1&turbofan.mix=1&turbofan.ab=1`, `#/compare/${l}?cycle=real`, `#/compare/${l}?cycle=real&M0=2.5&turbojet.ab=1&turbofan.mix=1&turbofan.ab=1`);
 
 let n = 0;
 for (const r of routes) {

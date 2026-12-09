@@ -2,24 +2,25 @@
 import { describe, expect, it } from 'vitest';
 import { drawnStages, isa, type Reason } from '../physics';
 import { t } from '../i18n';
-import { ENGINES, ENGINE_ORDER, GLOSSARY, MESSAGES, THEORY, shown, type Block, type Engine, type Inputs } from './index';
+import { ENGINES, ENGINE_ORDER, GLOSSARY, MESSAGES, THEORY, shown, type Block, type Ctx, type Engine, type Inputs } from './index';
 
 const TERM = /\[\[(\w+)(?::[^\]]+)?\]\]/g;
 const blockText = (b: Block): string[] => (typeof b === 'string' ? [b] : 'table' in b ? [...(b.head ?? []), ...b.table.flat()] : b.list);
 
 /** The defaults with every option switched on, so items that only some options show are checked too. */
 const allOn = (e: Engine): Inputs => ({ ...e.defaults, ...Object.fromEntries(e.controls.filter((c) => c.toggle).map((c) => [c.k, c.max])) });
-const run = (e: Engine, i: Inputs) => e.cycle({ ...i, T0: isa(i.h * 1000).T });
+const run = (e: Engine, i: Inputs, real = false) => (real ? e.real({ ...i, T0: isa(i.h * 1000).T }, e.figures) : e.cycle({ ...i, T0: isa(i.h * 1000).T }));
+const ctx = (e: Engine, i: Inputs, real = false): Ctx => ({ real, again: (o) => run(e, { ...i, ...o }, real) });
 
 function engineTexts(e: Engine): string[] {
   const out: string[] = [];
   for (const c of e.controls) out.push(c.label);
   for (const p of Object.values(e.parts)) out.push(p.text);
-  for (const i of [e.defaults, allOn(e)]) {
-    const r = run(e, i);
+  for (const real of [false, true]) for (const i0 of [e.defaults, allOn(e)]) {
+    const i = real ? { ...i0, ...e.realDefaults } : i0, r = run(e, i, real);
     for (const l of e.lenses) for (const it of l.items) {
       if (it.body) out.push(it.body);
-      for (const [k, v] of it.kv?.(r, i) ?? []) out.push(k, v);
+      for (const [k, v] of it.kv?.(r, i, ctx(e, i, real)) ?? []) out.push(k, v);
     }
   }
   return out;
@@ -101,7 +102,7 @@ describe('content integrity', () => {
       for (const pic of [1, 1.5, 10, 40]) {
         const i = { ...e.defaults, pic, ...(id === 'turbofan' ? { pif: 1.5 } : {}) };
         const corePR = id === 'turbofan' ? Math.max(1, pic / 1.5) : pic;
-        const row = comp.kv!(run(e, i), i).find(([k]) => k === t.rows.stages)![1];
+        const row = comp.kv!(run(e, i), i, ctx(e, i)).find(([k]) => k === t.rows.stages)![1];
         expect(parseInt(row, 10), `${id} πc ${pic}: "${row}"`).toBe(drawnStages(corePR));
       }
     }

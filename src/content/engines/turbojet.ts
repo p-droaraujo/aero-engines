@@ -1,4 +1,4 @@
-import { compressorStages, drawnStages, turbineStages, turbojet as cycle } from '../../physics';
+import { TYPICAL_FIGURES, compressorStages, drawnStages, realTurbojet, turbineStages, turbojet as cycle, type Figures } from '../../physics';
 import { fq } from '../../lib/units';
 import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
@@ -10,6 +10,7 @@ import type { Inputs } from '../types';
 const dry = (i: Inputs) => i.ab !== 1;
 /** The afterburner switch decides whether the cycle sees a Tt7. */
 const run = (x: CycleInputs & { ab?: number }) => cycle({ ...x, Tt7: x.ab === 1 ? x.Tt7 : undefined });
+const real = (x: CycleInputs & { ab?: number }, fig: Figures) => realTurbojet({ ...x, Tt7: x.ab === 1 ? x.Tt7 : undefined }, fig);
 
 const stagesNote = (pic: number) => {
   const n = compressorStages(pic);
@@ -20,6 +21,8 @@ export const turbojet: Engine = {
   id: 'turbojet',
   name: 'Turbojet',
   cycle: run,
+  real,
+  figures: TYPICAL_FIGURES,
   controls: [
     { k: 'M0', label: M0_LABEL, min: 0, max: 3, step: 0.05, digits: 2 },
     { k: 'pic', label: '[[pic:Pressure ratio πc]]', min: 1, max: 40, step: 0.5, digits: 1, note: (i) => stagesNote(i.pic ?? 1) },
@@ -63,11 +66,11 @@ export const turbojet: Engine = {
       { id: 'brayton', when: dry, title: 'Brayton cycle', body: 'The same [[brayton:Brayton cycle]] as the ramjet, with the compressor adding a second compression. More compression, higher [[etaT:thermal efficiency]]: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$', kv: (r) => [kEtaT(r)], scene: { inset: 'ts' } },
     ] },
     { id: 'perf', name: 'Performance', items: [
-      { id: 'pic', title: 'Pressure ratio', body: 'More compression raises efficiency, but it also heats the air before the combustor, leaving less room for fuel before Tt4. Specific thrust peaks at $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$', kv: (r) => [kOptPic(r), kF(r), kS(r)], scene: sweep('pic') },
+      { id: 'pic', title: 'Pressure ratio', body: 'More compression raises efficiency, but it also heats the air before the combustor, leaving less room for fuel before Tt4. Specific thrust peaks at $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$', kv: (r, _i, x) => [kOptPic(r, x), kF(r), kS(r)], scene: sweep('pic') },
       { id: 'efficiency', title: 'Efficiency', body: 'Thermal efficiency keeps rising with [[pic:πc]]. Past the thrust peak the jet slows toward the flight speed, so [[etaP:propulsive efficiency]] rises too: less thrust per kilogram of air, less fuel per newton.', kv: (r) => [kEtaT(r), kEtaP(r)], scene: sweep('pic', ['etaT', 'etaP']) },
       { id: 'tt4', title: 'Turbine temperature', body: 'A hotter [[Tt4]] puts more energy into each kilogram of air: more specific thrust, so a smaller engine for the same thrust. The limit is what the turbine blades survive.', kv: (r) => [kF(r), kS(r)], scene: sweep('Tt4') },
       { id: 'tt7', title: 'Afterburner temperature', body: 'A hotter [[Tt7]] speeds up the jet, so the thrust grows. The heat is added at the lowest pressure in the engine, so less of it becomes jet energy: [[etaT:thermal efficiency]] drops and fuel per newton climbs.', kv: (r) => [kF(r), kS(r), kEtaT(r)], scene: sweep('Tt7'), adds: 'ab' },
-      { id: 'abcost', title: 'Thrust for fuel', body: 'The afterburner trades fuel for thrust: it burns far more fuel per kilogram of air for a gain in specific thrust, so every newton costs more fuel. Fighters light it for takeoff, climb and supersonic dash, not for cruise. Lit, thrust peaks at a much higher [[pic:πc]].', kv: (r, i) => [...kOffOn(run({ ...i, T0: r.T0, ab: 0 }), r), kOptPic(r)], scene: sweep('pic', ['F', 'S']), adds: 'ab' },
+      { id: 'abcost', title: 'Thrust for fuel', body: 'The afterburner trades fuel for thrust: it burns far more fuel per kilogram of air for a gain in specific thrust, so every newton costs more fuel. Fighters light it for takeoff, climb and supersonic dash, not for cruise. Lit, thrust peaks at a much higher [[pic:πc]].', kv: (r, _i, x) => [...kOffOn(x.again({ ab: 0 }), r), kOptPic(r, x)], scene: sweep('pic', ['F', 'S']), adds: 'ab' },
       { id: 'mach', title: 'Flight Mach', body: 'As M0 rises, the inlet does more of the compressing and the compressor less. Near Mach 3 the turbojet runs out of room, and the ramjet takes over.', kv: (r) => [['[[tau_r:τr]]', fmt(r.tr, 2)], kF(r)], scene: sweep('M0') },
     ] },
   ],

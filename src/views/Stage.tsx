@@ -114,6 +114,7 @@ function Status() {
 function Hud() {
   const engine = useApp(engineOf);
   const inputs = useApp(inputsOf);
+  const cycle = useApp((s) => s.cycle);
   // options read as their tag when on and drop out when off; controls they hide drop out too
   const meta = engine.controls
     .filter((c) => shown(c, inputs) && !(c.toggle && inputs[c.k] !== 1))
@@ -125,7 +126,7 @@ function Hud() {
     .join(' · ');
   return (
     <>
-      <div className="hud-meta" style={{ left: 36, top: 16 }}>{t.hud(fq('h', inputs.h, 1).toUpperCase())}</div>
+      <div className="hud-meta" style={{ left: 36, top: 16 }}>{t.hud(fq('h', inputs.h, 1).toUpperCase(), cycle === 'real')}</div>
       <div className="hud-meta num" style={{ right: 36, top: 16 }}>{meta}</div>
     </>
   );

@@ -1,4 +1,4 @@
-import { ramjet as cycle } from '../../physics';
+import { TYPICAL_FIGURES, ramjet as cycle, realRamjet } from '../../physics';
 import { fq } from '../../lib/units';
 import { fmt } from '../../lib/format';
 import type { Engine } from '../types';
@@ -8,6 +8,8 @@ export const ramjet: Engine = {
   id: 'ramjet',
   name: 'Ramjet',
   cycle,
+  real: realRamjet,
+  figures: TYPICAL_FIGURES,
   controls: [
     { k: 'M0', label: M0_LABEL, min: 0, max: 5, step: 0.05, digits: 2 },
     { k: 'Tt4', label: '[[Tt4]], combustor exit', min: 1200, max: 2200, step: 10, digits: 0, unit: 'K' },
@@ -39,7 +41,7 @@ export const ramjet: Engine = {
       { id: 'brayton', title: 'Brayton cycle', body: 'Compress, heat at constant pressure, expand: the [[brayton:Brayton cycle]]. Its [[etaT:thermal efficiency]] depends only on how much the air was compressed: $$\\eta_T = 1 - \\frac{1}{\\tau_r}$$', kv: (r) => [kEtaT(r)], scene: { inset: 'ts' } },
     ] },
     { id: 'perf', name: 'Performance', items: [
-      { id: 'mach', title: 'Flight Mach', body: 'Too slow, and there is little compression. Too fast, and the air arrives so hot that little fuel can be added before Tt4. Specific thrust peaks in between, at $$\\tau_r = \\tau_\\lambda^{1/3}$$ At low speed a ramjet makes almost no thrust: a rocket booster or a turbojet has to get it moving.', kv: (r) => [kOptM0(r), kF(r), kS(r)], scene: sweep('M0') },
+      { id: 'mach', title: 'Flight Mach', body: 'Too slow, and there is little compression. Too fast, and the air arrives so hot that little fuel can be added before Tt4. Specific thrust peaks in between, at $$\\tau_r = \\tau_\\lambda^{1/3}$$ At low speed a ramjet makes almost no thrust: a rocket booster or a turbojet has to get it moving.', kv: (r, _i, x) => [kOptM0(r, x), kF(r), kS(r)], scene: sweep('M0') },
       { id: 'efficiency', title: 'Efficiency', body: 'Thermal efficiency keeps rising with M0, since all compression comes from speed. [[etaP:Propulsive efficiency]] rises as V9 gets closer to V0.', kv: (r) => [kEtaT(r), kEtaP(r)], scene: sweep('M0', ['etaT', 'etaP']) },
       { id: 'tt4', title: 'Combustor temperature', body: 'A hotter [[Tt4]] puts more energy into each kilogram of air: more specific thrust, so a smaller engine for the same thrust. The limit is what the walls and the nozzle survive.', kv: (r) => [kF(r), kS(r)], scene: sweep('Tt4') },
     ] },

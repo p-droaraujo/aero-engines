@@ -37,7 +37,7 @@ const coreStagesOf = (i: Inputs) => drawnStages(Math.max(1, (i.pic ?? 1) / (i.pi
 /** The fan's size follows the bypass ratio (the slider's, or the one the mixer sets), in steps of 0.25. */
 const turbofanShape = (i: Inputs) => {
   const mix = i.mix === 1, ab = mix && i.ab === 1;
-  const a = mix ? (compute(ENGINES.turbofan, i).fan?.alpha ?? 1) : (i.alpha ?? 0);
+  const a = mix ? (compute(ENGINES.turbofan, i, useApp.getState().cycle).fan?.alpha ?? 1) : (i.alpha ?? 0);
   return { alpha: Math.round(Math.min(12, Math.max(0, a)) * 4) / 4, mix, ab };
 };
 /** Each engine's model, and the key that changes only when its geometry must be rebuilt. */

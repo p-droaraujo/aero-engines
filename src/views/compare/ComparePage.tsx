@@ -75,7 +75,8 @@ function Cells({ id }: { id: EngineId }) {
     const [a, b] = machRange(id);
     return <td colSpan={5} className="na">{t.compare.flies(fmt(a, 1), fmt(b, 1))}</td>;
   }
-  const r = run(id, i, flight);
+  const cycle = useApp((s) => s.cycle);
+  const r = run(id, i, flight, {}, cycle);
   if (!r.ok) return <td colSpan={5} className="na">{t.noCycle}</td>;
   return (
     <>
@@ -160,8 +161,8 @@ function Actions() {
   const csv = () => {
     const s = useApp.getState();
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([compareCsv(s.inputs, s.compare)], { type: 'text/csv' }));
-    a.download = compareCsvName(s.compare.flight);
+    a.href = URL.createObjectURL(new Blob([compareCsv(s.inputs, s.compare, s.cycle)], { type: 'text/csv' }));
+    a.download = compareCsvName(s.compare.flight, s.cycle);
     a.click();
     URL.revokeObjectURL(a.href);
   };

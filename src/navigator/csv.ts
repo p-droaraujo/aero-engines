@@ -1,5 +1,5 @@
-import { shown, type Engine, type Inputs } from '../content';
-import type { CycleResult } from '../physics';
+import { shown, type CycleMode, type Engine, type Inputs } from '../content';
+import type { CycleResult, Figures } from '../physics';
 import { cv, quantityOfUnit, unitOf, units, type Quantity } from '../lib/units';
 
 /**
@@ -22,9 +22,14 @@ export function absolute(r: CycleResult, mdot: number): { F: number; mf: number 
   return { F, mf: r.S * 1e-6 * F * 3600 };
 }
 
-export function toCsv(e: Engine, i: Inputs, r: CycleResult): string {
+export function toCsv(e: Engine, i: Inputs, r: CycleResult, m: CycleMode = 'ideal', fig: Figures = e.figures): string {
   const rows: (string | number)[][] = [['quantity', 'value', 'unit']];
-  rows.push(['engine', e.name, ''], ['model', 'ideal cycle (ISA atmosphere)', '']);
+  rows.push(['engine', e.name, ''], ['model', m === 'real' ? 'real cycle, component losses (ISA atmosphere)' : 'ideal cycle (ISA atmosphere)', '']);
+  if (m === 'real') {
+    // the component figures, then the gas on each side of the burner
+    for (const [k, v] of Object.entries(fig)) if (typeof v === 'number') rows.push([k, v, '']);
+    rows.push(['gamma_c', fig.gc.gamma, ''], ['cp_c', csvNum('s', fig.gc.cp, 0), unitOf('s')], ['gamma_t', fig.gt.gamma, ''], ['cp_t', csvNum('s', fig.gt.cp, 0), unitOf('s')]);
+  }
   for (const c of e.controls) {
     if (!shown(c, i)) continue;
     const q = quantityOfUnit(c.unit), x = i[c.k];
@@ -46,6 +51,6 @@ export function toCsv(e: Engine, i: Inputs, r: CycleResult): string {
   return rows.map((x) => x.map(cell).join(',')).join('\n') + '\n';
 }
 
-export function csvFileName(e: Engine, i: Inputs): string {
-  return csvFile(`${e.id}-${e.controls.filter((c) => shown(c, i)).map((c) => `${c.k}${i[c.k]}`).join('_')}`);
+export function csvFileName(e: Engine, i: Inputs, m: CycleMode = 'ideal'): string {
+  return csvFile(`${e.id}-${m === 'real' ? 'real-' : ''}${e.controls.filter((c) => shown(c, i)).map((c) => `${c.k}${i[c.k]}`).join('_')}`);
 }
