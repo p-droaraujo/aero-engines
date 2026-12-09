@@ -7,7 +7,7 @@ export const pt: Strings = {
   brand: 'Propulsion Lab',
   brandHome: 'Propulsion Lab, início',
   tabs: { theory: 'Teoria', engines: 'Motores', compare: 'Comparar' },
-  cycle: { title: 'Ciclo', ideal: 'Ideal', real: 'Real' },
+  cycle: { title: 'Ciclo', ideal: 'Ideal', real: 'Real', idealValue: (v: string) => `ideal ${v}` },
   madeBy: 'feito por',
   darkTheme: 'Tema escuro',
   lens: 'Lente',

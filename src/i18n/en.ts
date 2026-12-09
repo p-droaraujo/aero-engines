@@ -8,7 +8,7 @@ export const en = {
   brand: 'Propulsion Lab',
   brandHome: 'Propulsion Lab, home',
   tabs: { theory: 'Theory', engines: 'Engines', compare: 'Compare' },
-  cycle: { title: 'Cycle', ideal: 'Ideal', real: 'Real' },
+  cycle: { title: 'Cycle', ideal: 'Ideal', real: 'Real', idealValue: (v: string) => `ideal ${v}` },
   madeBy: 'made by',
   darkTheme: 'Dark theme',
   lens: 'Lens',

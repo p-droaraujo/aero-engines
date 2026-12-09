@@ -92,6 +92,8 @@ aside { padding: 18px 18px; overflow: auto; display: flex; flex-direction: colum
 .card p:empty { display: none; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin-top: 8px; font-size: 12px; }
 .kv dt { color: var(--ink-3); } .kv dd { font-variant-numeric: tabular-nums; text-align: right; }
+/* real cycle: the ideal value under the real one */
+.kv dd .was { display: block; font-size: 11px; color: var(--ink-3); }
 .btn { font: 500 12px "IBM Plex Mono"; min-height: 36px; padding: 0 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); cursor: pointer; }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn:active:not(:disabled) { transform: scale(0.97); transition: transform 120ms var(--ease-out); }

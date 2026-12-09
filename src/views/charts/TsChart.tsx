@@ -1,5 +1,5 @@
 import { CP, type CycleResult, type Station } from '../../physics';
-import { engineOf, itemOf, pinnedCycleOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
+import { compute, engineOf, itemOf, pinnedCycleOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
 import { t } from '../../i18n';
 import { useTip } from '../common/tip';
 import { Axes, niceStep, PADL, PADR, plotH, ticks, useChartBox } from './axes';
@@ -13,19 +13,21 @@ const S_MAX = 2400, T_MAX = 2600;
 const drawable = (r: CycleResult) => r.why !== 'compressor-too-hot' && r.why !== 'ram-too-hot' && r.why !== 'at-rest' && r.why !== 'afterburner-cold';
 
 /**
- * The closed cycle as a path: equal entropy is a vertical (isentropic) step, rising entropy is a heating
- * at constant pressure, T = Ta·e^((s − sa)/cp); then it closes along the p0 isobar from 9 back to 0.
+ * The closed cycle as a path. Equal entropy is a vertical (isentropic) step. Any other leg is a straight line in
+ * ln T against s, T = Ta·(Tb/Ta)^((s − sa)/(sb − sa)): a heating at constant pressure (T = Ta·e^((s − sa)/cp))
+ * and a compression or expansion at constant polytropic efficiency (the real cycle's) are both that line.
+ * The path closes along the p0 isobar from 9 back to 0, drawn the same way.
  */
+function leg(p: string[], [sa, Ta]: [number, number], [sb, Tb]: [number, number], sx: (s: number) => number, sy: (T: number) => number) {
+  if (Math.abs(sb - sa) < 1e-9) { p.push(`L${sx(sb)} ${sy(Tb)}`); return; }
+  for (let k = 1; k <= 24; k++) { const u = k / 24; p.push(`L${sx(sa + (sb - sa) * u)} ${sy(Ta * (Tb / Ta) ** u)}`); }
+}
 function cyclePath(r: CycleResult, sx: (s: number) => number, sy: (T: number) => number): string {
   const p: string[] = [`M${sx(0)} ${sy(r.T0)}`];
-  r.ts.forEach(([, s, T], i) => {
-    if (i === 0) return;
-    const [, sa, Ta] = r.ts[i - 1]!;
-    if (s > sa + 1e-9) for (let k = 1; k <= 24; k++) { const sk = sa + ((s - sa) * k) / 24; p.push(`L${sx(sk)} ${sy(Ta * Math.exp((sk - sa) / CP))}`); }
-    else p.push(`L${sx(s)} ${sy(T)}`);
-  });
-  const s9 = r.ts.at(-1)![1];
-  for (let k = 23; k >= 0; k--) { const sk = (s9 * k) / 24; p.push(`L${sx(sk)} ${sy(r.T0 * Math.exp(sk / CP))}`); }
+  r.ts.forEach(([, s, T], i) => { if (i > 0) leg(p, [r.ts[i - 1]![1], r.ts[i - 1]![2]], [s, T], sx, sy); });
+  const [, s9, T9] = r.ts.at(-1)!;
+  // a cycle with no jet ends where it started; else the jet's heat leaves at p0
+  leg(p, [s9, T9 > 0 ? T9 : r.T0 * Math.exp(s9 / CP)], [0, r.T0], sx, sy);
   return p.join(' ');
 }
 
@@ -45,7 +47,10 @@ export function TsChart() {
   const engine = useApp(engineOf);
   const pin = useApp(pinnedOf);
   const pinCycle = useApp(pinnedCycleOf);
-  const ref = pin ? pinnedResult(engine, pin, pinCycle) : null;
+  const cycle = useApp((s) => s.cycle);
+  const inputs = useApp((s) => s.inputs[s.engine]);
+  // the pin, or else, in the real cycle, the ideal one: how far the losses move each point
+  const ref = pin ? pinnedResult(engine, pin, pinCycle) : cycle === 'real' ? compute(engine, inputs, 'ideal') : null;
   const ghost = ref && drawable(ref) ? cyclePath(ref, sx, sy) : null;
   // the axes in the shown units: ticks on round shown values, placed through SI
   const xt = ticks(0, cv('s', S_MAX), 5), xd = xt[1]! < 1 ? 1 : 0;

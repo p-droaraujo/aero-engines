@@ -307,6 +307,14 @@ check((await hash()).startsWith('#/compare/') && (await hash()).includes('cycle=
 await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
 await page.waitForTimeout(300);
 
+// the real cycle beside the ideal one: the item's values and the T–s
+await page.evaluate(() => { location.hash = '#/turbojet/cycle/compression?cycle=real&M0=2&pic=10'; });
+await page.waitForTimeout(600);
+check(/ideal 390 → 753/.test(await page.locator('.card .kv').innerText()) && (await page.locator('.inset path.curve.ghost').count()) === 1, 'Real: each value shows the ideal one under it, and the T–s draws the ideal cycle behind');
+await page.evaluate(() => { location.hash = '#/turbojet/cycle/compression?M0=2&pic=10'; });
+await page.waitForTimeout(400);
+check(!/ideal/.test(await page.locator('.card .kv').innerText()) && (await page.locator('.inset path.curve.ghost').count()) === 0, 'Ideal: neither');
+
 // the Components group: Real only, folded at first; a figure goes into the link and Restore takes it out
 await page.evaluate(() => { location.hash = '#/turbojet/perf/pic'; });
 await page.waitForTimeout(500);
