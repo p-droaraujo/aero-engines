@@ -58,7 +58,8 @@ function same(a: CycleResult, b: CycleResult) {
   for (const st of b.stations) expect(near(a.T[st]!, b.T[st]!, 1e-9), `T${st}`).toBe(true);
   if (b.fan) {
     expect(near(a.fan!.alpha, b.fan.alpha, 1e-7, 1e-9), 'α').toBe(true);
-    expect(near(a.fan!.V19, b.fan.V19, 1e-7, 1e-6), 'V19').toBe(true);
+    // V19 is a square root: near πf = 1 it is the root of rounding noise, so millimetres per second of slack
+    expect(near(a.fan!.V19, b.fan.V19, 1e-7, 1e-3), 'V19').toBe(true);
     if (b.fan.share !== null) expect(near(a.fan!.share!, b.fan.share, 1e-7, 1e-7), 'share').toBe(true);
   }
   a.ts.forEach(([st, s, T], i) => {
