@@ -69,7 +69,7 @@ export default function TheoryPage() {
             <h2><span className="n">{String(i + 1).padStart(2, '0')}</span>{s.title}</h2>
             {s.body.map((b, j) => <BlockView key={j} b={b} />)}
             {s.id === 'sources' && <Sources />}
-            {s.see && <div className="see">{s.see.map(([h, l]) => <a key={h} href={`#/${h}${cycle === 'real' ? `${h.includes('?') ? '&' : '?'}cycle=real` : ''}`}>{l} →</a>)}</div>}
+            {s.see && <div className="see">{s.see.map(([h, l]) => <a key={h} href={`#/${h}${cycle === 'real' && !h.includes('cycle=') ? `${h.includes('?') ? '&' : '?'}cycle=real` : ''}`}>{l} →</a>)}</div>}
           </section>
         ))}
       </article>

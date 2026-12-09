@@ -186,7 +186,7 @@ export const PT: ContentText = {
           tt: { title: 'Divisão de potência', body: 'Baixar [[tt:τt]] passa energia do jato para a hélice. O empuxo tem pico quando o jato do núcleo sai com a velocidade de voo dividida pela eficiência da hélice: $$V_9 = \\frac{V_0}{\\eta_{prop}}$$' },
           etaProp: { title: 'Eficiência da hélice', body: 'O empuxo cresce quase na mesma proporção que [[etaProp:ηprop]], já que a maior parte vem da hélice. O combustível por quilograma de ar não muda, então o combustível por newton cai à medida que a hélice melhora.' },
           pic: { title: 'Razão de pressão', body: 'Como em toda turbina a gás, mais compressão significa maior eficiência térmica e menos combustível por newton.' },
-          mach: { title: 'Mach de voo', body: 'A hélice transforma potência em empuxo, e empuxo é potência dividida por velocidade: quanto mais rápido o voo, menos empuxo com a mesma potência. Perto de Mach 0,7 as pontas das pás se aproximam da velocidade do som e a hélice perde eficiência, o que este modelo ideal não mostra.' },
+          mach: { title: 'Mach de voo', body: 'A hélice transforma potência em empuxo, e empuxo é potência dividida por velocidade: quanto mais rápido o voo, menos empuxo com a mesma potência. Perto de Mach 0,7 as pontas das pás se aproximam da velocidade do som e a hélice perde eficiência, o que nenhum dos dois ciclos daqui modela.' },
         },
       },
     },
@@ -254,7 +254,7 @@ export const PT: ContentText = {
     V9: { name: 'V9, velocidade do jato', def: 'Velocidade do gás que sai do bocal. Quanto mais V9 supera V0, mais empuxo.' },
     f: { name: 'Razão combustível–ar f', def: 'Quilogramas de combustível queimados por quilograma de ar que passa pelo motor.' },
     mdot: { name: 'Vazão de ar ṁ0', def: 'Quilogramas de ar que passam pelo motor a cada segundo: o tamanho dele. O ciclo trabalha por kg de ar; ṁ0 transforma os resultados em empuxo, F = ṁ0·F/ṁ0. O turbofan conta o ar do núcleo e do bypass; o turboélice, só o do núcleo.' },
-    thrust: { name: 'Empuxo F', def: 'A força que o motor entrega: ṁ0·F/ṁ0. É o ciclo ideal, então um motor real com a mesma vazão de ar entrega menos.' },
+    thrust: { name: 'Empuxo F', def: 'A força que o motor entrega: ṁ0·F/ṁ0, do ciclo em uso. O ciclo ideal a superestima; o real fica mais perto de um motor com a mesma vazão de ar.' },
     mf: { name: 'Vazão de combustível ṁf', def: 'Combustível queimado por hora: S·F. O mesmo empuxo com S menor queima menos combustível.' },
     F: { name: 'Empuxo específico F/ṁ0', def: 'Empuxo por kg/s de ar que passa pelo motor. Maior significa um motor menor para o mesmo empuxo.' },
     S: { name: 'Consumo específico de combustível S', def: 'Combustível queimado por unidade de empuxo. Menor é melhor.' },
@@ -298,7 +298,7 @@ export const PT: ContentText = {
       'Todo motor a jato executa os mesmos quatro processos. No ciclo ideal, compressão e expansão não perdem nada: são isentrópicas.',
       { head: ['Processo', 'Onde acontece'], table: [['Compressão', '0 → 2 → 3: aríete na entrada de ar, depois o compressor'], ['Adição de calor', '3 → 4: a câmara de combustão, a pressão constante'], ['Expansão', '4 → 5 → 9: a turbina, depois o bocal'], ['Rejeição de calor', '9 → 0: o jato quente esfria na atmosfera, a pressão constante']] },
       'Num [[ts:diagrama T–s]], as etapas isentrópicas são retas verticais e o aquecimento a pressão constante é uma curva que sobe. A área que o ciclo envolve é o trabalho líquido por quilograma de ar.',
-      'A eficiência térmica depende só da razão de temperatura total da compressão. Num ramjet, $\\tau_c = 1$. $$\\eta_T = 1 - \\frac{1}{\\tau_r\\,\\tau_c}$$',
+      'No ciclo ideal, a eficiência térmica depende só da razão de temperatura total da compressão. Num ramjet, $\\tau_c = 1$. $$\\eta_T = 1 - \\frac{1}{\\tau_r\\,\\tau_c}$$',
     ], see: ['Brayton no ramjet', 'Brayton no turbojato'] },
     heat: { title: 'Combustível e calor', body: [
       'A câmara de combustão eleva a temperatura total até [[Tt4]], o ponto mais quente do ciclo e seu principal limite de projeto. O balanço de energia dá a [[f:razão combustível–ar]], com $h_{PR}$ o poder calorífico do combustível ({{H:42.8}}, o mínimo de poder calorífico líquido que o Jet A e o Jet A-1 podem ter): $$f = \\frac{c_p\\,(T_{t4}-T_{t3})}{h_{PR}}$$',
@@ -336,7 +336,7 @@ export const PT: ContentText = {
       'Empuxo é potência sobre velocidade, $F/\\dot m_0 = (C_{prop}+C_{core})\\,c_p\\,T_0/V_0$, então um turboélice é mais forte em voo lento. A melhor divisão de potência deixa o jato do núcleo sair a $V_9 = V_0/\\eta_{prop}$.',
     ], see: ['Hélice', 'Varredura da divisão de potência'] },
     ideal: { title: 'O modelo ideal', body: [
-      'Todo número neste app vem do ciclo ideal. Ele acerta as tendências e os limites de cada motor e superestima o desempenho real. Suas hipóteses:',
+      'No modo Ideal, todo número vem do ciclo ideal. Ele acerta as tendências e os limites de cada motor e superestima o desempenho real. Suas hipóteses:',
       { list: [
         'O ar é um gás perfeito com propriedades constantes: $\\gamma = 1{,}4$, $c_p$ = {{s:1004}}.',
         'Entrada de ar, compressor, turbina e bocal são isentrópicos: sem perdas.',
@@ -348,6 +348,21 @@ export const PT: ContentText = {
       ] },
       'Motores reais perdem parte disso em cada componente. Eficiências de componente e perdas de pressão transformam o ciclo ideal no real.',
     ] },
+    real: { title: 'O ciclo real', body: [
+      'O modo Real mantém as mesmas estações e as mesmas escolhas de projeto, e dá a cada componente uma figura de mérito: 1 para um componente perfeito, um pouco menos para um real. Os valores são típicos de motores atuais, e o grupo Componentes do painel os altera.',
+      { head: ['Figura', 'O que mede', 'Típico'], table: [
+        ['[[pid:πd]]', 'Entrada de ar: pressão total mantida. Acima de Mach 1 os choques levam mais: $\\eta_r = 1 - 0{,}075\\,(M_0-1)^{1{,}35}$', '0,96 supersônico, 0,995 subsônico'],
+        ['[[ec:ec]], [[ef:ef]]', 'Compressor e fan: eficiência politrópica', '0,90, 0,89'],
+        ['[[pib:πb]], [[etab:ηb]]', 'Combustor: pressão total mantida, parcela da energia do combustível liberada', '0,95, 0,99'],
+        ['[[et:et]], [[etL:etL]]', 'Turbina e a turbina de potência do turboélice: eficiência politrópica', '0,89, 0,90'],
+        ['[[etam:ηm]], [[etg:ηg]]', 'Eixo e a caixa de redução do turboélice: potência transmitida', '0,99, 0,99'],
+        ['[[piM:πM]], [[piAB:πAB]], [[etaAB:ηAB]]', 'Misturador e pós-combustor', '0,98, 0,95, 0,99'],
+        ['[[pin:πn]], [[pifn:πfn]]', 'Bocais: pressão total mantida', '0,97 supersônico, 0,995 subsônico'],
+      ] },
+      'Uma eficiência politrópica descreve cada pequeno passo de uma compressão ou expansão. Abaixo de 1, o compressor aquece mais o ar para a mesma razão de pressão, e a turbina precisa de uma queda de pressão maior para o mesmo trabalho: $$\\tau_c = \\pi_c^{(\\gamma-1)/(\\gamma\\,e_c)} \\qquad \\pi_t = \\tau_t^{\\gamma/((\\gamma-1)\\,e_t)}$$',
+      'O gás também muda. O ar antes do combustor mantém $\\gamma = 1{,}4$ e $c_p$ = {{s:1004}}; o gás de combustão depois dele tem $\\gamma = 1{,}3$ e $c_p$ = {{s:1239}}. A massa de combustível deixa de ser desprezada: saem do motor $1 + f$ quilogramas para cada quilograma de ar. O bocal continua expandindo o gás até a pressão externa.',
+      'No diagrama T–s, compressão e expansão reais se inclinam para a direita: a entropia sobe onde os passos ideais são verticais. O ciclo real dá menos empuxo e gasta mais combustível por newton, e seus melhores projetos mudam de lugar, então o modo Real encontra cada pico numericamente. No projeto padrão do turboélice, o melhor τt sobe de 0,45 para 0,57.',
+    ], see: ['Compressão real no turbojato', 'Varredura real da divisão de potência'] },
   },
 
   messages: {

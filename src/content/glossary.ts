@@ -67,7 +67,7 @@ export const GLOSSARY: Record<string, Term> = {
   V9: { name: 'V9, jet speed', def: 'Speed of the gas leaving the nozzle. The more V9 exceeds V0, the more thrust.' },
   f: { name: 'Fuel–air ratio f', def: 'Kilograms of fuel burned per kilogram of air through the engine.' },
   mdot: { name: 'Air mass flow ṁ0', def: 'Kilograms of air through the engine each second: its size. The cycle works per kg of air; ṁ0 turns the results into thrust, F = ṁ0·F/ṁ0. The turbofan counts core and bypass air, the turboprop only the core air.' },
-  thrust: { name: 'Thrust F', def: 'The force the engine gives: ṁ0·F/ṁ0. This is the ideal cycle, so a real engine with the same air flow gives less.' },
+  thrust: { name: 'Thrust F', def: 'The force the engine gives: ṁ0·F/ṁ0, from the cycle in use. The ideal cycle overestimates it; the real one is closer to an engine with the same air flow.' },
   mf: { name: 'Fuel flow ṁf', def: 'Fuel burned per hour: S·F. The same thrust from a lower S burns less fuel.' },
   F: { name: 'Specific thrust F/ṁ0', def: 'Thrust per kg/s of air through the engine. Higher means a smaller engine for the same thrust.' },
   S: { name: 'Specific fuel consumption S', def: 'Fuel burned per unit of thrust. Lower is better.' },

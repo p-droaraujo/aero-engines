@@ -51,7 +51,7 @@ export const en = {
   against: 'against',
   noCycle: 'no cycle',
   axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', Tt7: 'Tt7', ab: 'AB', pif: 'πf', alpha: 'α', mix: 'MIX', tt: 'τt', etaProp: 'ηprop', h: 'h', mdot: 'ṁ0' } as Record<string, string>,
-  theory: { title: 'Theory', lede: 'Ideal cycle analysis of jet engines.', sections: 'Sections', symbols: 'Symbols', sources: 'Sources' },
+  theory: { title: 'Theory', lede: 'Cycle analysis of jet engines, ideal and real.', sections: 'Sections', symbols: 'Symbols', sources: 'Sources' },
   error: { title: 'Something went wrong.', reload: 'Reload' },
   rows: { stages: 'Stages', stagesOnShaft: 'Stages on the shaft', peakM0: 'Peak at M0', peakPic: 'Peak at πc', offOn: 'off → on', peakPif: 'Peak at πf', bestAlpha: 'Lowest S at α', bypassShare: 'Thrust from the bypass', propShare: 'Thrust from the propeller', shaftPower: 'Shaft power', peakTt: 'Peak at τt', idleStage: '1, idle' },
   notes: {
