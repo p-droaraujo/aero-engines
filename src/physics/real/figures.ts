@@ -31,6 +31,8 @@ export interface Figures {
   /** core nozzle and fan nozzle total pressure ratios */
   pin: number;
   pifn: number;
+  /** mixer total pressure ratio, friction only (mixed-flow turbofan) */
+  piM: number;
   /** afterburner total pressure ratio and efficiency */
   piAB: number;
   etaAB: number;
@@ -50,7 +52,7 @@ const GAS: Gas = { gamma: 1.3, cp: 1239 };
 
 /** Every component perfect: the real cycle reduces to the ideal one. */
 export const IDEAL_FIGURES: Figures = {
-  pid: 1, ramRecovery: false, ec: 1, ef: 1, pib: 1, etab: 1, et: 1, etam: 1, pin: 1, pifn: 1, piAB: 1, etaAB: 1,
+  pid: 1, ramRecovery: false, ec: 1, ef: 1, pib: 1, etab: 1, et: 1, etam: 1, pin: 1, pifn: 1, piM: 1, piAB: 1, etaAB: 1,
   gc: AIR, gt: AIR, gAB: AIR, fuelMass: false, p0p9: 1,
 };
 
@@ -59,8 +61,9 @@ export const IDEAL_FIGURES: Figures = {
  * Diffuser and nozzle depend on the installation; these are for a supersonic engine in the airframe with
  * a variable convergent-divergent nozzle (types C and F). Subsonic engines in nacelles with a fixed
  * convergent nozzle reach 0.995 on both (types A and D). Mechanical efficiency: Example 7-1.
+ * Mixer friction loss: Example 7-10.
  */
 export const TYPICAL_FIGURES: Figures = {
-  pid: 0.96, ramRecovery: true, ec: 0.9, ef: 0.89, pib: 0.95, etab: 0.99, et: 0.89, etam: 0.99, pin: 0.97, pifn: 0.97,
+  pid: 0.96, ramRecovery: true, ec: 0.9, ef: 0.89, pib: 0.95, etab: 0.99, et: 0.89, etam: 0.99, pin: 0.97, pifn: 0.97, piM: 0.98,
   piAB: 0.95, etaAB: 0.99, gc: AIR, gt: GAS, gAB: GAS, fuelMass: true, p0p9: 1,
 };
