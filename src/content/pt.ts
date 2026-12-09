@@ -27,13 +27,20 @@ const LENSES: Record<LensId, string> = { anatomy: 'Anatomia', cycle: 'Ciclo', pe
 const M0 = 'Mach de voo [[M0]]';
 const H = '[[h:Altitude]]';
 const MDOT = '[[mdot:Vazão de ar ṁ0]]';
+/** the component figures of the real cycle (each engine lists the ones it has) */
+const FIG = {
+  pid: '[[pid:Entrada πd]]', ef: '[[ef:Fan ef]]', ec: '[[ec:Compressor ec]]', pib: '[[pib:Combustor πb]]', etab: '[[etab:Combustor ηb]]',
+  et: '[[et:Turbina et]]', etL: '[[etL:Turbina livre etL]]', etam: '[[etam:Eixo ηm]]', etg: '[[etg:Caixa de redução ηg]]', piM: '[[piM:Misturador πM]]',
+  piAB: '[[piAB:Pós-combustor πAB]]', etaAB: '[[etaAB:Pós-combustor ηAB]]', pin: '[[pin:Bocal πn]]', pifn: '[[pifn:Bocal do fan πfn]]',
+};
+const figs = (...k: (keyof typeof FIG)[]) => Object.fromEntries(k.map((x) => [x, FIG[x]]));
 
 export const PT: ContentText = {
   engines: {
     ramjet: {
       name: 'Ramjet',
       lenses: LENSES,
-      controls: { M0, Tt4: '[[Tt4]], saída da câmara', h: H, mdot: MDOT },
+      controls: { M0, Tt4: '[[Tt4]], saída da câmara', h: H, mdot: MDOT, ...figs('pid', 'pib', 'etab', 'pin') },
       parts: {
         inlet: { name: 'Entrada de ar', short: 'Entrada', text: 'Desacelera o ar da velocidade de voo até uma velocidade subsônica baixa, e é essa desaceleração que o comprime. Em voo supersônico, as ondas de choque do [[spike:cone de entrada]] fazem a maior parte do trabalho.' },
         burner: { name: 'Câmara de combustão', short: 'Câmara', text: 'As [[fuelinjector:barras de injeção]] lançam combustível no ar lento. Atrás dos [[flameholder:estabilizadores de chama]], uma esteira de gás recirculando mantém a chama acesa.' },
@@ -63,7 +70,7 @@ export const PT: ContentText = {
     turbojet: {
       name: 'Turbojato',
       lenses: LENSES,
-      controls: { M0, pic: '[[pic:Razão de pressão πc]]', Tt4: '[[Tt4]], entrada da turbina', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H, mdot: MDOT },
+      controls: { M0, pic: '[[pic:Razão de pressão πc]]', Tt4: '[[Tt4]], entrada da turbina', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H, mdot: MDOT, ...figs('pid', 'ec', 'pib', 'etab', 'et', 'etam', 'piAB', 'etaAB', 'pin') },
       parts: {
         inlet: { name: 'Entrada de ar', short: 'Entrada', text: 'Desacelera o ar e o entrega uniforme ao compressor. As [[igv:palhetas-guia de entrada]] ajustam o ângulo do ar antes do primeiro estágio.' },
         comp: { name: 'Compressor', short: 'Compressor', text: 'Cada estágio tem um [[rotor]], que gira e adiciona energia ao ar, seguido de um [[stator:estator]], fixo, que transforma essa velocidade em pressão. A [[pic:razão de pressão πc]] define quantos estágios são necessários.' },
@@ -103,7 +110,7 @@ export const PT: ContentText = {
     turbofan: {
       name: 'Turbofan',
       lenses: LENSES,
-      controls: { M0, pic: '[[pic:Razão de pressão global πc]]', pif: '[[pif:Razão de pressão do fan πf]]', alpha: '[[alpha:Razão de bypass α]]', Tt4: '[[Tt4]], entrada da turbina', mix: '[[mixer:Misturador]]', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H, mdot: MDOT },
+      controls: { M0, pic: '[[pic:Razão de pressão global πc]]', pif: '[[pif:Razão de pressão do fan πf]]', alpha: '[[alpha:Razão de bypass α]]', Tt4: '[[Tt4]], entrada da turbina', mix: '[[mixer:Misturador]]', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H, mdot: MDOT, ...figs('pid', 'ef', 'ec', 'pib', 'etab', 'et', 'etam', 'piM', 'piAB', 'etaAB', 'pin', 'pifn') },
       parts: {
         fan: { name: 'Fan', short: 'Fan', text: 'Uma única fileira de [[fanblade:pás do fan]] largas atrás do [[spinner:spinner]]. Ele comprime todo o ar um pouco; o [[splitter:divisor de fluxo]] então manda a maior parte em volta do núcleo.' },
         comp: { name: 'Compressor', short: 'Compressor', text: 'Só o ar do núcleo passa por ele. Cada estágio junta um [[rotor]] e um [[stator:estator]], como no turbojato, até a [[pic:razão de pressão global πc]].' },
@@ -147,7 +154,7 @@ export const PT: ContentText = {
     turboprop: {
       name: 'Turboélice',
       lenses: LENSES,
-      controls: { M0, pic: '[[pic:Razão de pressão πc]]', Tt4: '[[Tt4]], entrada da turbina', tt: '[[tt:Expansão na turbina τt]]', etaProp: '[[etaProp:Eficiência da hélice ηprop]]', h: H, mdot: '[[mdot:Vazão de ar do núcleo ṁ0]]' },
+      controls: { M0, pic: '[[pic:Razão de pressão πc]]', Tt4: '[[Tt4]], entrada da turbina', tt: '[[tt:Expansão na turbina τt]]', etaProp: '[[etaProp:Eficiência da hélice ηprop]]', h: H, mdot: '[[mdot:Vazão de ar do núcleo ṁ0]]', ...figs('pid', 'ec', 'pib', 'etab', 'et', 'etL', 'etam', 'etg', 'pin') },
       parts: {
         prop: { name: 'Hélice', short: 'Hélice', text: 'Seis [[propblade:pás da hélice]] num cubo, como no ATR 72; o Dash 8-100 usa quatro. Elas movem uma massa de ar muito grande um pouco: a maior parte do empuxo, com alta [[etaP:eficiência propulsiva]], desde que o voo seja lento.' },
         rgb: { name: 'Caixa de redução', short: 'Redução', text: 'A turbina de potência gira rápido demais para a hélice. A [[rgb:caixa de redução]] no nariz reduz a rotação do eixo de 13 a 23 vezes, conforme o motor (15 no PT6A), e multiplica o torque.' },
@@ -255,6 +262,20 @@ export const PT: ContentText = {
     etaP: { name: 'Eficiência propulsiva ηP', def: 'Parcela da energia cinética do jato que vira trabalho de empuxo. Ela cai quando V9 é muito maior que V0.' },
     brayton: { name: 'Ciclo Brayton', def: 'Comprimir, aquecer a pressão constante, expandir, rejeitar calor a pressão constante. O ciclo ideal de todo motor a jato.' },
     ts: { name: 'Diagrama T–s', def: 'Temperatura em função da entropia. Compressão e expansão ideais são retas verticais; o aquecimento a pressão constante é uma curva que sobe.' },
+    pid: { name: 'Razão de pressão da entrada πd', def: 'Fração da pressão total que a entrada mantém, Pt2/Pt0. O atrito e, acima de Mach 1, as ondas de choque levam o resto; uma entrada supersônica perde mais quanto mais rápido voa.' },
+    ec: { name: 'Eficiência politrópica do compressor ec', def: 'O quanto cada pequeno passo da compressão se aproxima do ideal. Com ec abaixo de 1 o compressor precisa de mais trabalho, e o ar sai mais quente, para o mesmo πc.' },
+    ef: { name: 'Eficiência politrópica do fan ef', def: 'A mesma figura que ec, para o fan.' },
+    pib: { name: 'Razão de pressão do combustor πb', def: 'Fração da pressão total que o combustor mantém: aquecer e misturar um gás em movimento custa um pouco de pressão.' },
+    etab: { name: 'Eficiência do combustor ηb', def: 'Fração da energia do combustível que chega ao gás; o resto sai sem queimar.' },
+    et: { name: 'Eficiência politrópica da turbina et', def: 'O quanto cada pequeno passo da expansão se aproxima do ideal. Com et abaixo de 1 a turbina precisa expandir mais o gás para o mesmo trabalho.' },
+    etL: { name: 'Eficiência politrópica da turbina livre etL', def: 'A mesma figura que et, para a turbina que move a hélice.' },
+    etam: { name: 'Eficiência mecânica ηm', def: 'Fração do trabalho da turbina que chega ao compressor pelo eixo; os mancais levam o resto.' },
+    etg: { name: 'Eficiência da caixa de redução ηg', def: 'Fração do trabalho da turbina livre que chega à hélice pela caixa de redução.' },
+    pin: { name: 'Razão de pressão do bocal πn', def: 'Fração da pressão total que o bocal mantém, pelo atrito nas paredes.' },
+    pifn: { name: 'Razão de pressão do bocal do fan πfn', def: 'A mesma figura que πn, para o bocal do bypass.' },
+    piM: { name: 'Razão de pressão do misturador πM', def: 'Fração da pressão total mantida onde os fluxos do núcleo e do bypass se misturam.' },
+    piAB: { name: 'Razão de pressão do pós-combustor πAB', def: 'Fração da pressão total que o pós-combustor mantém.' },
+    etaAB: { name: 'Eficiência do pós-combustor ηAB', def: 'Fração da energia do combustível do pós-combustor que chega ao gás.' },
   },
 
   theory: {

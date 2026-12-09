@@ -2,6 +2,7 @@ import { SUBSONIC_FIGURES, compressorStages, drawnStages, realTurboprop, turbine
 import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine } from '../types';
+import { figControls, figDefaults } from '../figures';
 import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEta0, kEtaT, kF, kOptTt, kPower, kPropShare, kS, kT, kV, kf, sweep } from '../rows';
 
 /** Power turbine stages drawn in the model. */
@@ -23,8 +24,9 @@ export const turboprop: Engine = {
     { k: 'etaProp', label: '[[etaProp:Propeller efficiency ηprop]]', min: 0.6, max: 0.95, step: 0.01, digits: 2 },
     altitude,
     massFlow('[[mdot:Core air flow ṁ0]]'),
+    ...figControls('turboprop'),
   ],
-  defaults: { M0: 0.6, pic: 15, Tt4: 1500, tt: 0.5, etaProp: 0.83, h: 6, mdot: MDOT_DEFAULT },
+  defaults: { M0: 0.6, pic: 15, Tt4: 1500, tt: 0.5, etaProp: 0.83, h: 6, mdot: MDOT_DEFAULT, ...figDefaults('turboprop', SUBSONIC_FIGURES) },
   // the hot gas (γt 1.3) drops more pressure for the same τt: at 0.5 it would leave below ambient pressure
   realDefaults: { tt: 0.6 },
   parts: {

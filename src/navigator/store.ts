@@ -65,6 +65,8 @@ export interface AppState {
   setPinned: (on: boolean) => void;
   /** switch every engine to the ideal or the real cycle */
   setCycle: (m: CycleMode) => void;
+  /** the current engine's parameters, or its component figures, back to their defaults (options stay as they are) */
+  restore: (group: 'params' | 'figs') => void;
 }
 
 const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -233,6 +235,15 @@ export const useApp = create<AppState>()((set, get) => {
       if (on) { pinned[s.engine] = { ...s.inputs[s.engine] }; pinnedCycle[s.engine] = s.cycle; }
       else { delete pinned[s.engine]; delete pinnedCycle[s.engine]; }
       set({ pinned, pinnedCycle });
+      writeUrl(format(routeOf(get())), false);
+    },
+
+    restore: (group) => {
+      const s = get(), e = ENGINES[s.engine], d = defaultsOf(e, s.cycle);
+      const i = { ...s.inputs[s.engine] };
+      for (const c of e.controls) if (!c.toggle && !!c.fig === (group === 'figs') && d[c.k] !== undefined) i[c.k] = d[c.k]!;
+      const inputs = { ...s.inputs, [s.engine]: i };
+      set({ inputs, results: compute(e, i, s.cycle) });
       writeUrl(format(routeOf(get())), false);
     },
 

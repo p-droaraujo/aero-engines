@@ -26,12 +26,11 @@ export function toCsv(e: Engine, i: Inputs, r: CycleResult, m: CycleMode = 'idea
   const rows: (string | number)[][] = [['quantity', 'value', 'unit']];
   rows.push(['engine', e.name, ''], ['model', m === 'real' ? 'real cycle, component losses (ISA atmosphere)' : 'ideal cycle (ISA atmosphere)', '']);
   if (m === 'real') {
-    // the component figures, then the gas on each side of the burner
-    for (const [k, v] of Object.entries(fig)) if (typeof v === 'number') rows.push([k, v, '']);
+    // the gas on each side of the burner; the figures follow as inputs
     rows.push(['gamma_c', fig.gc.gamma, ''], ['cp_c', csvNum('s', fig.gc.cp, 0), unitOf('s')], ['gamma_t', fig.gt.gamma, ''], ['cp_t', csvNum('s', fig.gt.cp, 0), unitOf('s')]);
   }
   for (const c of e.controls) {
-    if (!shown(c, i)) continue;
+    if (!shown(c, i) || (c.fig && m !== 'real')) continue;
     const q = quantityOfUnit(c.unit), x = i[c.k];
     rows.push(q && x !== undefined ? [c.k, units.sys === 'si' ? x : csvNum(q, x, 0), unitOf(q)] : [c.k, x ?? '', c.unit ?? '']);
   }

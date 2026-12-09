@@ -1,5 +1,6 @@
-import { GLOSSARY, shown, type InputKey } from '../../content';
-import { ctxOf, engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
+import { useState } from 'react';
+import { GLOSSARY, shown, type Control, type InputKey } from '../../content';
+import { ctxOf, defaultsOf, engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { ValueEdit } from '../common/ValueEdit';
@@ -117,28 +118,58 @@ function Card() {
   );
 }
 
+/**
+ * A group of sliders that folds: Parameters (the design and the flight) and, in the real cycle, Components
+ * (the figures of each part). Its restore button appears once a value leaves its default.
+ */
+function Group({ id, title, controls, open0, group }: { id: string; title: string; controls: Control[]; open0: boolean; group: 'params' | 'figs' }) {
+  const [open, setOpen] = useState(open0);
+  const engine = useApp(engineOf);
+  const inputs = useApp(inputsOf);
+  const cycle = useApp((s) => s.cycle);
+  const setInput = useApp((s) => s.setInput);
+  const restore = useApp((s) => s.restore);
+  const d = defaultsOf(engine, cycle);
+  const changed = controls.some((c) => inputs[c.k] !== d[c.k]);
+  return (
+    <div className="group">
+      <div className="ghead">
+        <button className="fold" aria-expanded={open} aria-controls={`g-${id}`} onClick={() => setOpen(!open)}>
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" /></svg>
+          {title}
+        </button>
+        {changed && <button className="restore" onClick={() => restore(group)}>{t.restore}</button>}
+      </div>
+      <div id={`g-${id}`} className="gbody" hidden={!open}>
+        {controls.map((c) => <Slider key={c.k} c={c} v={inputs[c.k] ?? c.min} note={c.note?.(inputs)} set={setInput} />)}
+      </div>
+    </div>
+  );
+}
+
+function Slider({ c, v, note, set }: { c: Control; v: number; note?: string; set: (k: InputKey, v: number) => void }) {
+  return (
+    <div className="ctl">
+      <label htmlFor={`in-${c.k}`}>
+        <span><Rich text={c.label} /></span> <ValueEdit v={v} digits={c.digits} unit={c.unit} min={c.min} max={c.max} label={plain(c.label)} onCommit={(x) => set(c.k, x)} />
+      </label>
+      <input id={`in-${c.k}`} type="range" min={c.min} max={c.max} step={c.step} value={v} onChange={(e) => set(c.k, Number(e.target.value))} />
+      {note && <div className="hint2 num">{note}</div>}
+    </div>
+  );
+}
+
 function Controls() {
   const engine = useApp(engineOf);
   const inputs = useApp(inputsOf);
-  const setInput = useApp((s) => s.setInput);
+  const real = useApp((s) => s.cycle === 'real');
+  // optional components are added and removed from the item chips
+  const live = engine.controls.filter((c) => !c.toggle && shown(c, inputs));
   return (
-    <div className="group">
-      <div className="h">{t.parameters}</div>
-      {engine.controls.map((c) => {
-        // optional components are added and removed from the item chips
-        if (c.toggle || !shown(c, inputs)) return null;
-        const v = inputs[c.k] ?? c.min;
-        return (
-          <div className="ctl" key={c.k}>
-            <label htmlFor={`in-${c.k}`}>
-              <span><Rich text={c.label} /></span> <ValueEdit v={v} digits={c.digits} unit={c.unit} min={c.min} max={c.max} label={plain(c.label)} onCommit={(x) => setInput(c.k, x)} />
-            </label>
-            <input id={`in-${c.k}`} type="range" min={c.min} max={c.max} step={c.step} value={v} onChange={(e) => setInput(c.k, Number(e.target.value))} />
-            {c.note && <div className="hint2 num">{c.note(inputs)}</div>}
-          </div>
-        );
-      })}
-    </div>
+    <>
+      <Group key={`p-${engine.id}`} id="params" title={t.parameters} controls={live.filter((c) => !c.fig)} open0 group="params" />
+      {real && <Group key={`f-${engine.id}`} id="figs" title={t.components} controls={live.filter((c) => c.fig)} open0={false} group="figs" />}
+    </>
   );
 }
 
