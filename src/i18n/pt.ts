@@ -18,7 +18,7 @@ export const pt: Strings = {
   resizeChart: 'Redimensionar',
   xProfile: 'P-dro no X',
   source: 'Código-fonte no GitHub',
-  tools: { explode: 'Explodir', casing: 'Carcaça', flow: 'Escoamento', grid: 'Grade', rotation: 'Rotação', recenter: 'Recentralizar' },
+  tools: { explode: 'Explodir', casing: 'Carcaça', flow: 'Escoamento', grid: 'Grade', labels: 'Rótulos', rotation: 'Rotação', recenter: 'Recentralizar' },
   noWebgl: 'Este navegador não tem WebGL.',
   hud: (alt: string) => `CICLO IDEAL · ISA ${alt}`,
   readouts: {

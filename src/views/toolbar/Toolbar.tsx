@@ -8,7 +8,7 @@ export function Toolbar({ hasCasing }: { hasCasing: boolean }) {
   const view = useApp((s) => s.view);
   const setView = useApp((s) => s.setView);
   const doRecenter = useApp((s) => s.doRecenter);
-  const toggle = (k: 'casing' | 'flow' | 'grid' | 'spin') => () => setView({ [k]: !view[k] });
+  const toggle = (k: 'casing' | 'flow' | 'grid' | 'spin' | 'labels') => () => setView({ [k]: !view[k] });
   return (
     <div className="tools" role="toolbar" aria-label={t.view}>
       <div className="legend"><Term k="Tt">Tt</Term><span>{fq('T', 200)}</span><div className="ramp" /><span>{fq('T', 2000)}</span></div>
@@ -21,6 +21,9 @@ export function Toolbar({ hasCasing }: { hasCasing: boolean }) {
       </button>
       <button className="tool" aria-pressed={view.flow} data-tip={t.tools.flow} aria-label={t.tools.flow} onClick={toggle('flow')}>
         <svg viewBox="0 0 16 16"><path d="M1 5.5c2.3-2 4.7 2 7 0s4.7 2 7 0M1 10.5c2.3-2 4.7 2 7 0s4.7 2 7 0" /></svg>
+      </button>
+      <button className="tool" aria-pressed={view.labels} data-tip={t.tools.labels} aria-label={t.tools.labels} onClick={toggle('labels')}>
+        <svg viewBox="0 0 16 16"><rect x="2" y="1.5" width="12" height="6" rx="1" /><path d="M8 7.5v4" /><circle cx="8" cy="13" r="1.5" /></svg>
       </button>
       <button className="tool" aria-pressed={view.grid} data-tip={t.tools.grid} aria-label={t.tools.grid} onClick={toggle('grid')}>
         <svg viewBox="0 0 16 16"><path d="M1.5 5.5h13M1.5 10.5h13M5.5 1.5v13M10.5 1.5v13" /></svg>
