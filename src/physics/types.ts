@@ -123,6 +123,8 @@ export interface RealResult {
   /** compressor and turbine adiabatic efficiencies that the polytropic ones give, or null without them */
   etaC: number | null;
   etaTurb: number | null;
+  /** power turbine adiabatic efficiency (turboprop) */
+  etaL?: number;
   /** fan adiabatic efficiency, for engines with a fan */
   etaF?: number;
   /** fan nozzle exit total-to-static pressure ratio, Pt19/P19 (separate exhausts) */

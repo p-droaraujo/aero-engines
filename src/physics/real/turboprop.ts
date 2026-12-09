@@ -1,0 +1,111 @@
+import { HPR } from '../gas';
+import type { CycleInputs, CycleResult, Reason, Station } from '../types';
+import { gasR, type Figures, type Gas } from './figures';
+import { ramRecovery } from './turbojet';
+
+/** γ/(γ−1): π = τ^(γ/(γ−1)) */
+const ex = (g: Gas): number => g.gamma / (g.gamma - 1);
+/** entropy of a total state relative to the free stream, in the station's own gas */
+const sOf = (g: Gas, Tt: number, T0: number, Pt: number): number => g.cp * Math.log(Tt / T0) - gasR(g) * Math.log(Pt);
+const turbineEta = (tt: number, et: number) => (tt > 0 && tt < 1 ? (1 - tt) / (1 - tt ** (1 / et)) : 1);
+
+/** What the cycle fixes before the power turbine: everything but τtL. */
+function core({ M0, Tt4, T0, pic = 1 }: CycleInputs, fig: Figures) {
+  const { gc, gt } = fig;
+  const a0 = Math.sqrt(gc.gamma * gasR(gc) * T0); // 7-114a
+  const tr = 1 + ((gc.gamma - 1) / 2) * M0 * M0; // 7-114c
+  const pr = tr ** ex(gc);
+  const pid = fig.pid * (fig.ramRecovery ? ramRecovery(M0) : 1); // 7-114e to g
+  const tl = (gt.cp * Tt4) / (gc.cp * T0); // 7-114h
+  const tc = pic ** (1 / (ex(gc) * fig.ec)); // 7-114i
+  const etaC = tc > 1 ? (pic ** (1 / ex(gc)) - 1) / (tc - 1) : 1; // 7-114j
+  const burn = (fig.etab * HPR) / (gc.cp * T0);
+  const f = fig.fuelMass ? (tl - tr * tc) / (burn - tl) : (tl - tr * tc) / burn; // 7-114k
+  const m = fig.fuelMass ? 1 + f : 1;
+  const ttH = 1 - (1 / (fig.etam * m)) * (tr / tl) * (tc - 1); // 7-114l: the gas generator turbine drives the compressor
+  const ptH = ttH > 0 ? ttH ** (ex(gt) / fig.et) : 0; // 7-114m
+  // total to static pressure at the nozzle exit before the power turbine's share, P0/P9 = 1
+  const pre = fig.p0p9 * pr * pid * pic * fig.pib * ptH * fig.pin;
+  return { a0, tr, pr, pid, tl, tc, etaC, f, m, ttH, ptH, pre };
+}
+
+/**
+ * Real turboprop (Mattingly 1996, Sec. 7-7, Eqs. 7-114). The gas generator turbine drives the compressor;
+ * the power turbine, through a gearbox, drives the propeller. The design choice is the total turbine
+ * temperature ratio τt = τtH·τtL, as in the ideal turboprop (ch. 5), which is this cycle with IDEAL_FIGURES.
+ * Work coefficients, C = power/(ṁ0·cpc·T0), per kilogram of core air:
+ *   propeller  Cprop = ηprop·ηg·ηm·(1 + f)·τλ·τtH·(1 − τtL)
+ *   core jet   Cc = (γc − 1)·M0·((1 + f)·V9/a0 − M0)
+ * The nozzle is fully expanded, P9 = P0; the book's convergent nozzle may choke instead.
+ */
+export function realTurboprop(inputs: CycleInputs, fig: Figures): CycleResult {
+  const { M0, Tt4, T0, tt = 0.5, etaProp = 0.83 } = inputs;
+  const { gc, gt } = fig;
+  const Rc = gasR(gc), Rt = gasR(gt);
+  const { a0, tr, pr, pid, tl, tc, etaC, f, m, ttH, ptH, pre } = core(inputs, fig);
+  const ttL = tt / ttH;
+  const ptL = ttL > 0 ? ttL ** (ex(gt) / fig.etL) : 0; // 7-114w
+  const pt9p9 = pre * ptL; // 7-114x
+  const Tt2 = T0 * tr, Tt3 = Tt2 * tc, Tt45 = Tt4 * ttH, Tt5 = Tt45 * ttL;
+  let why: Reason | null = null;
+  // the same order of checks as the ideal turboprop
+  if (Tt3 >= Tt4) why = 'compressor-too-hot';
+  else if (tr * tc <= 1 || M0 <= 0) why = 'at-rest';
+  else if (!(ttH > 0)) why = 'turbine-work';
+  else if (ttL >= 1) why = 'no-shaft-power';
+  else if (pt9p9 <= 1) why = 'exhaust-pressure';
+  const M9 = why ? 0 : Math.sqrt((2 / (gt.gamma - 1)) * (pt9p9 ** (1 / ex(gt)) - 1));
+  const T9T0 = why ? 1 : ((tl * tt) / pt9p9 ** (1 / ex(gt))) * (gc.cp / gt.cp);
+  // 7-114aa: (V9/a0)² = 2·τλ·τt/(γc − 1)·[1 − (Pt9/P9)^−((γt−1)/γt)]
+  const V9a0 = why ? 0 : M9 * Math.sqrt((gt.gamma * Rt * T9T0) / (gc.gamma * Rc));
+  const Cprop = why ? 0 : etaProp * fig.etg * fig.etam * m * tl * ttH * (1 - ttL); // 7-114ab
+  const Cc = why ? 0 : (gc.gamma - 1) * M0 * (m * V9a0 - M0); // 7-114ac
+  const C = Cprop + Cc; // 7-114ad
+  const F = M0 > 0 ? (C * gc.cp * T0) / (a0 * M0) : 0; // 7-114ae
+  if (!why && F <= 0) why = 'no-thrust';
+  const ok = why === null;
+  const fuel = (f * HPR) / (gc.cp * T0);
+  // what the engine makes: shaft power into the propeller plus the jet's kinetic energy gain (7-104)
+  const made = Cprop / etaProp + ((gc.gamma - 1) / 2) * (m * V9a0 ** 2 - M0 ** 2);
+  const etaT = ok ? made / fuel : 0; // 7-114ai
+  const etaP = ok ? C / made : 0; // 7-114aj
+  const P2 = pr * pid, P3 = P2 * (inputs.pic ?? 1), P4 = P3 * fig.pib, P5 = P4 * ptH * ptL;
+  const ts: [Station, number, number][] = [[0, 0, T0], [2, sOf(gc, Tt2, T0, P2), Tt2], [3, sOf(gc, Tt3, T0, P3), Tt3],
+    [4, sOf(gt, Tt4, T0, P4), Tt4], [5, sOf(gt, Tt5, T0, P5), Tt5], [9, sOf(gt, Tt5, T0, P5 * fig.pin), ok ? T9T0 * T0 : Tt5]];
+  return {
+    ok, status: ok ? 'ok' : why === 'no-thrust' || why === 'at-rest' ? 'no-thrust' : 'no-cycle', why,
+    stations: [0, 2, 3, 4, 5, 9],
+    T: { 0: T0, 2: Tt2, 3: Tt3, 4: Tt4, 5: Tt5, 7: Tt5, 9: Tt5 },
+    ts, T0, a0, tr, tl: Tt4 / T0, tlAB: null, tc, tt, F, f,
+    S: ok ? (f / F) * 1e6 : 0, // 7-114af
+    etaT, etaP, eta0: etaT * etaP, V0: a0 * M0, V9: V9a0 * a0, fan: null,
+    prop: {
+      Cprop, Ccore: Cc, share: C > 0 ? Cprop / C : 0,
+      // shaft power into the propeller, after the gearbox, kW per kg/s of core air
+      power: ok ? (Cprop / etaProp) * gc.cp * T0 / 1000 : 0, ttH, ttL,
+    },
+    real: { pid, etaC, etaTurb: turbineEta(ttH, fig.et), etaL: turbineEta(ttL, fig.etL), pt9p9, M9 },
+  };
+}
+
+/**
+ * τt = τtH·τtL* that maximizes the work coefficient, so the thrust, at a fixed fuel flow (Mattingly Eqs. 7-114q
+ * to 7-114t, for P9 = P0). τtL* appears on both sides, so it is iterated from the value it takes for etL = 1.
+ * With IDEAL_FIGURES it is the ideal optimumTt.
+ */
+export function realOptimumTt(inputs: CycleInputs, fig: Figures): number {
+  const { M0, etaProp = 0.83 } = inputs;
+  const { gc, gt } = fig;
+  const { tl, ttH, pre, ptH } = core(inputs, fig);
+  const x = 1 / ex(gt);
+  const Pi = (pre / ptH) ** x; // 7-114r: (πr·πd·πc·πb·πn)^((γt−1)/γt)
+  const A = (((gc.gamma - 1) / 2) * M0 * M0) / (tl * ttH * (etaProp * fig.etg * fig.etam) ** 2); // 7-114q
+  const hp = ttH ** (-1 / fig.et) / Pi;
+  let t = hp + A; // 7-114s
+  for (let i = 0; i < 200; i++) {
+    const next = hp * t ** (-(1 - fig.etL) / fig.etL) + A * (1 + ((1 - fig.etL) / fig.etL) * hp * t ** (-1 / fig.etL)) ** 2; // 7-114t
+    if (Math.abs(next - t) < 1e-12) { t = next; break; }
+    t = next;
+  }
+  return ttH * t;
+}
