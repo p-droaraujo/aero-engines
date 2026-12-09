@@ -6,3 +6,5 @@ export { ramjet } from './cycles/ramjet';
 export { turbojet, optimumPic, optimumPicAB, optimumRamjetMach } from './cycles/turbojet';
 export { turbofan, optimumPif, optimumAlpha } from './cycles/turbofan';
 export { turboprop, optimumTt } from './cycles/turboprop';
+export { realTurbojet, realRamjet, ramRecovery } from './real/turbojet';
+export { IDEAL_FIGURES, TYPICAL_FIGURES, gasR, type Figures, type Gas } from './real/figures';

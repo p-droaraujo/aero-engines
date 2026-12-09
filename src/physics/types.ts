@@ -112,6 +112,21 @@ export interface CycleResult {
   fan: FanResult | null;
   /** the propeller, or null for engines without one */
   prop: PropResult | null;
+  /** real cycles only: what the losses leave */
+  real?: RealResult;
+}
+
+/** What a real cycle adds (Mattingly ch. 7). */
+export interface RealResult {
+  /** diffuser total pressure ratio, πd max times the ram recovery ηr */
+  pid: number;
+  /** compressor and turbine adiabatic efficiencies that the polytropic ones give, or null without them */
+  etaC: number | null;
+  etaTurb: number | null;
+  /** nozzle exit total-to-static pressure ratio, Pt9/P9 */
+  pt9p9: number;
+  /** jet Mach number */
+  M9: number;
 }
 
 export type Cycle = (inputs: CycleInputs) => CycleResult;
