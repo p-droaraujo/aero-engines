@@ -19,7 +19,7 @@ export const en = {
   resizeChart: 'Resize',
   xProfile: 'P-dro on X',
   source: 'Source code on GitHub',
-  tools: { explode: 'Explode', casing: 'Casing', flow: 'Flow', grid: 'Grid', rotation: 'Rotation', recenter: 'Recenter' },
+  tools: { explode: 'Explode', casing: 'Casing', flow: 'Flow', grid: 'Grid', labels: 'Labels', rotation: 'Rotation', recenter: 'Recenter' },
   noWebgl: 'WebGL is not available in this browser.',
   hud: (alt: string) => `IDEAL CYCLE · ISA ${alt}`,
   readouts: {

@@ -200,6 +200,14 @@ await page.mouse.move(c.x + 400, c.y + 400); await page.mouse.down(); await page
 await page.locator('.tool[aria-label="Recenter"]').click();
 await page.waitForTimeout(800);
 
+// Labels: off hides the parts' labels (the active part keeps its own), on brings them back
+const shownLabels = () => page.evaluate(() => [...document.querySelectorAll('.label')].filter((l) => l.style.display !== 'none').length);
+const labelsOn = await shownLabels(), labelsBtn = page.locator('.tool[aria-label="Labels"]');
+await labelsBtn.click(); await page.waitForTimeout(300);
+const hidden = await shownLabels();
+await labelsBtn.click(); await page.waitForTimeout(300);
+check(labelsOn > 1 && hidden <= 1 && (await shownLabels()) === labelsOn && (await labelsBtn.getAttribute('aria-pressed')) === 'true', `Labels hides the part labels (${labelsOn} → ${hidden}) and shows them again`);
+
 // Compare: the tab, lenses, the table as legend, a click on a curve, a design shared with the engine tab, CSV
 await page.locator('nav.engines a', { hasText: 'Compare' }).click();
 await page.waitForSelector('.compare .chart svg path');

@@ -331,7 +331,7 @@ export class SceneController {
     col.needsUpdate = true;
   }
 
-  private placeLabels(active: string | null) {
+  private placeLabels(active: string | null, all: boolean) {
     const { w, h } = this.size, placed: { x: number; y: number; w: number }[] = [];
     const order = Object.values(this.E.parts).sort((A, B) => A.anchor[0] - B.anchor[0]);
     for (const p of order) {
@@ -339,7 +339,7 @@ export class SceneController {
       p.group.updateMatrixWorld();
       const v = this.tmp.set(...p.anchor).applyMatrix4(p.group.matrixWorld).project(this.camera);
       const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h;
-      const off = !p.group.visible || x < 20 || x > w - 20 || y < 60 || y > h - 20;
+      const off = (!all && p.id !== active) || !p.group.visible || x < 20 || x > w - 20 || y < 60 || y > h - 20;
       for (const el of [l.el, l.line, l.dot]) el.style.display = off ? 'none' : '';
       if (off) continue;
       const lw = l.el.offsetWidth + 8, lh = l.el.offsetHeight + 6;
@@ -412,7 +412,7 @@ export class SceneController {
     }
     this.lightTag(s.hoverTag ?? s.pickedTag);
     this.controls.update();
-    this.placeLabels(active);
+    this.placeLabels(active, s.view.labels);
   }
 
   /** Recenter also resets zoom (the toolbar button). */
