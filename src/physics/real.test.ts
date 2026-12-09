@@ -229,8 +229,12 @@ describe('R7. turboprop losses', () => {
       if (o.ok) expect(r.F).toBeGreaterThan(o.F);
     }
   }), RUNS));
-  it('typical losses cost fuel against the ideal cycle', () => fc.assert(fc.property(design, (i) => {
-    const r = realTurboprop(i, TYPICAL_FIGURES), id = turboprop(i);
+  // at one τt the two cycles are not the same design: the hot gas expands differently, and at a high τt and low M0
+  // the real S can come out a hair under the ideal one. Each at its own best τt, the losses always cost fuel.
+  it('typical losses cost fuel against the ideal cycle, each at its best τt', () => fc.assert(fc.property(design, (i) => {
+    const ri = turboprop({ ...i, tt: 0.5 });
+    const id = turboprop({ ...i, tt: optimumTt(i.M0, ri.tr, ri.tl, ri.tc, i.etaProp) });
+    const r = realTurboprop({ ...i, tt: realOptimumTt(i, TYPICAL_FIGURES) }, TYPICAL_FIGURES);
     if (r.ok && id.ok) expect(r.S).toBeGreaterThan(id.S);
   }), RUNS));
   for (const k of ['etL', 'etg', 'etam', 'ec', 'et'] as const) {
