@@ -59,7 +59,7 @@ export const THEORY: TheorySection[] = [
     'Thrust is power over speed, $F/\\dot m_0 = (C_{prop}+C_{core})\\,c_p\\,T_0/V_0$, so a turboprop is strongest when slow. The best split of power leaves the core jet at $V_9 = V_0/\\eta_{prop}$.',
   ], see: [['turboprop/cycle/propeller', 'Propeller'], ['turboprop/perf/tt', 'Power split sweep']] },
   { id: 'ideal', title: 'The ideal model', body: [
-    'In the Ideal mode, every number comes from the ideal cycle. It gets the trends and the limits of each engine right, and it overestimates real performance. Its assumptions:',
+    'In the Ideal mode, every number comes from the ideal cycle. It gets the trends and the limits of each engine right, and it overestimates real efficiency. Its assumptions:',
     { list: [
       'Air is a perfect gas with constant properties: $\\gamma = 1.4$, $c_p$ = {{s:1004}}.',
       'Inlet, compressor, turbine and nozzle are isentropic: no losses.',
@@ -74,16 +74,17 @@ export const THEORY: TheorySection[] = [
   { id: 'real', title: 'The real cycle', body: [
     'The Real mode keeps the same stations and the same design choices, and gives every component a figure of merit: 1 for a perfect component, a little less for a real one. The values are typical of current engines, and the Components group of the panel changes them.',
     { head: ['Figure', 'What it measures', 'Typical'], table: [
-      ['[[pid:πd]]', 'Inlet: total pressure kept. Above Mach 1 the shocks take more: $\\eta_r = 1 - 0.075\\,(M_0-1)^{1.35}$', '0.96 supersonic, 0.995 subsonic'],
+      ['[[pid:πd]]', 'Inlet: total pressure kept. Above Mach 1 the shocks take more: $\\eta_r = 1 - 0.075\\,(M_0-1)^{1.35}$', '0.96 ramjet and turbojet (supersonic installation), 0.995 turbofan and turboprop (subsonic nacelle)'],
       ['[[ec:ec]], [[ef:ef]]', 'Compressor and fan: polytropic efficiency', '0.90, 0.89'],
       ['[[pib:πb]], [[etab:ηb]]', 'Burner: total pressure kept, share of the fuel energy released', '0.95, 0.99'],
       ['[[et:et]], [[etL:etL]]', 'Turbine and the turboprop power turbine: polytropic efficiency', '0.89, 0.90'],
       ['[[etam:ηm]], [[etg:ηg]]', 'Shaft and the turboprop gearbox: power passed on', '0.99, 0.99'],
-      ['[[piM:πM]], [[piAB:πAB]], [[etaAB:ηAB]]', 'Mixer and afterburner', '0.98, 0.95, 0.99'],
-      ['[[pin:πn]], [[pifn:πfn]]', 'Nozzles: total pressure kept', '0.97 supersonic, 0.995 subsonic'],
+      ['[[piM:πM]], [[M6:M6]]', 'Mixer: total pressure its walls keep, and the core Mach number at its entry, which sets the mixing loss', '0.98, 0.4'],
+      ['[[piAB:πAB]], [[etaAB:ηAB]]', 'Afterburner: total pressure kept, share of the fuel energy released', '0.95, 0.99'],
+      ['[[pin:πn]], [[pifn:πfn]]', 'Nozzles: total pressure kept', '0.97 ramjet and turbojet, 0.995 turbofan and turboprop'],
     ] },
     'A polytropic efficiency describes each small step of a compression or expansion. Below 1, the compressor heats the air more for the same pressure ratio, and the turbine needs a larger pressure drop for the same work: $$\\tau_c = \\pi_c^{(\\gamma-1)/(\\gamma\\,e_c)} \\qquad \\pi_t = \\tau_t^{\\gamma/((\\gamma-1)\\,e_t)}$$',
-    'The gas changes too. Air before the burner keeps $\\gamma = 1.4$ and $c_p$ = {{s:1004}}; the combustion gas after it has $\\gamma = 1.3$ and $c_p$ = {{s:1239}}. The fuel mass is no longer neglected: $1 + f$ kilograms leave the engine for each kilogram of air. The nozzle still expands the gas to the outside pressure.',
-    'On the T–s diagram, real compression and expansion lean to the right: entropy rises where the ideal steps are vertical. The real cycle always burns more fuel per newton. Its specific thrust can still match or pass the ideal one: at the same Tt4 the combustion gas holds more energy per kilogram, the fuel mass leaves with the jet, and the burner needs more fuel to get there. The best designs move too, so the Real mode finds each peak numerically. At the turboprop\'s default design, the best τt rises from 0.45 to 0.57, and the same τt is a larger pressure drop in the hotter gas: the Real mode starts at 0.6, where the ideal one starts at 0.5.',
+    'The gas changes too. Air before the burner keeps $\\gamma = 1.4$ and $c_p$ = {{s:1004}}; the combustion gas after it has $\\gamma = 1.3$ and $c_p$ = {{s:1239}}. The fuel mass is no longer neglected: $1 + f$ kilograms leave the engine for each kilogram of air. The mixed turbofan mixes its two streams in a duct of constant area: the faster the core gas enters it, the more total pressure the mixing costs. The nozzle still expands the gas to the outside pressure; a fixed convergent nozzle would choke instead, and at the turbofan\'s default design give about 3 % less thrust.',
+    'On the T–s diagram, real compression and expansion lean to the right: entropy rises where the ideal steps are vertical. In the mixed turbofan the step from 5 to 6 runs left: the mixture\'s entropy per kilogram is an average with the cold bypass air, though mixing adds entropy to that average. At typical figures the real cycle burns more fuel per newton; for the turboprop, when each cycle runs at its own best τt. Its specific thrust can still match or pass the ideal one: at the same Tt4 the combustion gas holds more energy per kilogram, the fuel mass leaves with the jet, and the burner needs more fuel to get there. The best designs move too, so the Real mode finds each peak numerically. At the turboprop\'s default design, the best τt rises from 0.45 to 0.57, and the same τt is a larger pressure drop in the hotter gas: the Real mode starts at 0.6, where the ideal one starts at 0.5.',
   ], see: [['turbojet/cycle/compression?cycle=real', 'Real compression on the turbojet'], ['turboprop/perf/tt?cycle=real', 'Real power split sweep']] },
 ];
