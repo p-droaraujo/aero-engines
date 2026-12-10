@@ -15,7 +15,7 @@ export const gasR = (g: Gas): number => ((g.gamma - 1) / g.gamma) * g.cp;
 export interface Figures {
   /** diffuser total pressure ratio at subsonic flight (πd max); supersonic flight multiplies it by ηr */
   pid: number;
-  /** apply the standard supersonic ram recovery ηr = 1 − 0.075(M0 − 1)^1.35 (Eq. 7-20e) */
+  /** apply the standard supersonic ram recovery ηr = 1 − 0.075(M0 − 1)^1.35 (Eq. 7-20h) */
   ramRecovery: boolean;
   /** compressor polytropic efficiency */
   ec: number;

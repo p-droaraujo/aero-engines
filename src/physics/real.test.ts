@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
+import { HPR } from './gas';
 import { IDEAL_FIGURES, TYPICAL_FIGURES, ramjet, ramRecovery, realRamjet, realTurbojet, turbojet, type CycleResult, type Figures } from './index';
 
 const near = (a: number, b: number, r = 1e-9, abs = 1e-9) => Math.abs(a - b) <= Math.max(abs, r * Math.abs(b));
@@ -44,6 +45,50 @@ describe('R1. Example 7-1, real turbojet', () => {
     ['V9/a0', r.V9 / r.a0, 4.25],
   ])('%s', (_k, got, want) => expect(Math.abs(got - want) / want).toBeLessThan(1e-3));
   it('ram recovery at Mach 2 is 0.925', () => expect(ramRecovery(2)).toBeCloseTo(0.925, 3));
+  // at Mach 2 the exponent drops out, (M0 − 1)^n = 1; Mach 3 checks it
+  it('ram recovery at Mach 3 is 0.8088', () => expect(ramRecovery(3)).toBeCloseTo(0.8088, 4));
+});
+
+describe('R1. Example 7-5, afterburning turbojet (read from the book\'s graph)', () => {
+  // the book's inputs in SI: T0 390 °R, Tt4 3000 °R, Tt7 3500 °R; cp in Btu/(lbm·°R) × 4186.8
+  const fig: Figures = {
+    ...TYPICAL_FIGURES,
+    pid: 0.98, pib: 0.98, piAB: 0.98, pin: 0.98, ec: 0.89, et: 0.91, etab: 0.99, etaAB: 0.96, etam: 0.98, p0p9: 1,
+    gc: { gamma: 1.4, cp: 0.24 * 4186.8 }, gt: { gamma: 1.33, cp: 0.276 * 4186.8 }, gAB: { gamma: 1.3, cp: 0.295 * 4186.8 },
+  };
+  const R = 5 / 9, lbf = (F: number) => F / 9.80665; // N·s/kg to lbf/(lbm/s)
+  const run = (pic: number, lit: boolean) => realTurbojet({ M0: 2, T0: 390 * R, Tt4: 3000 * R, pic, Tt7: lit ? 3500 * R : undefined }, fig);
+  // a graph reads to about 2 %; 4 % still catches a missing factor such as πAB or (1 + f)
+  it.each([
+    ['dry, πc 4', run(4, false), 78],
+    ['dry, πc 14', run(14, false), 71],
+    ['lit, πc 14', run(14, true), 110],
+  ])('%s', (_k, r, want) => expect(Math.abs(lbf(r.F) - want) / want).toBeLessThan(0.04));
+});
+
+describe('R1. the afterburner balances', () => {
+  const design = fc.record({ M0, T0, Tt4, pic: fc.double({ min: 2, max: 40, noNaN: true }), Tt7 });
+  it('energy: (1 + f + fAB)·cpAB·Tt7 = (1 + f)·cpt·Tt5 + ηAB·fAB·hPR (Sec. 7-3)', () => fc.assert(fc.property(design, (i) => {
+    const lit = realTurbojet(i, TYPICAL_FIGURES), dry = realTurbojet({ ...i, Tt7: undefined }, TYPICAL_FIGURES);
+    if (!lit.ok) return;
+    const f = dry.f, fAB = lit.f - f, { gt, gAB, etaAB } = TYPICAL_FIGURES;
+    expect(near((1 + f + fAB) * gAB.cp * i.Tt7, (1 + f) * gt.cp * lit.T[5]! + etaAB * fAB * HPR, 1e-9)).toBe(true);
+  }), RUNS));
+  it('pressure: Pt9/P9 lit = πAB × Pt9/P9 dry, at the same Tt4', () => fc.assert(fc.property(design, (i) => {
+    const lit = realTurbojet(i, TYPICAL_FIGURES), dry = realTurbojet({ ...i, Tt7: undefined }, TYPICAL_FIGURES);
+    if (lit.ok && dry.ok) expect(near(lit.real!.pt9p9, TYPICAL_FIGURES.piAB * dry.real!.pt9p9, 1e-12)).toBe(true);
+  }), RUNS));
+});
+
+describe('R1. the gas left below ambient pressure', () => {
+  // the turbine still drives the compressor (τt > 0), but the turbine and the losses take more pressure than the inlet and compressor give
+  it('Tt4 just above Tt3 at πc 20', () => {
+    const tr = 1 + 0.2 * 0.8 ** 2, Tt3 = 220 * tr * 20 ** (1 / (3.5 * TYPICAL_FIGURES.ec));
+    const r = realTurbojet({ M0: 0.8, T0: 220, Tt4: Tt3 + 1, pic: 20 }, TYPICAL_FIGURES);
+    expect(r.tt).toBeGreaterThan(0);
+    expect(r.why).toBe('nozzle-pressure');
+  });
+  it('pressure losses at πc near 1', () => expect(realTurbojet({ M0: 0.28, T0: 288.15, Tt4: 1600, pic: 1.04 }, TYPICAL_FIGURES).why).toBe('nozzle-pressure'));
 });
 
 /** every number a view reads, equal between two results */
