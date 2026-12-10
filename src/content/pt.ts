@@ -30,7 +30,7 @@ const MDOT = '[[mdot:Vazão de ar ṁ0]]';
 /** the component figures of the real cycle (each engine lists the ones it has) */
 const FIG = {
   pid: '[[pid:Entrada πd]]', ef: '[[ef:Fan ef]]', ec: '[[ec:Compressor ec]]', pib: '[[pib:Combustor πb]]', etab: '[[etab:Combustor ηb]]',
-  et: '[[et:Turbina et]]', etL: '[[etL:Turbina livre etL]]', etam: '[[etam:Eixo ηm]]', etg: '[[etg:Caixa de redução ηg]]', piM: '[[piM:Misturador πM]]',
+  et: '[[et:Turbina et]]', etL: '[[etL:Turbina de potência etL]]', etam: '[[etam:Eixo ηm]]', etg: '[[etg:Caixa de redução ηg]]', piM: '[[piM:Misturador πM]]', M6: '[[M6:Mach do misturador M6]]',
   piAB: '[[piAB:Pós-combustor πAB]]', etaAB: '[[etaAB:Pós-combustor ηAB]]', pin: '[[pin:Bocal πn]]', pifn: '[[pifn:Bocal do fan πfn]]',
 };
 const figs = (...k: (keyof typeof FIG)[]) => Object.fromEntries(k.map((x) => [x, FIG[x]]));
@@ -61,7 +61,7 @@ export const PT: ContentText = {
           brayton: { title: 'Ciclo Brayton', body: 'Comprimir, aquecer a pressão constante, expandir: o [[brayton:ciclo Brayton]]. Sua [[etaT:eficiência térmica]] depende só de quanto o ar foi comprimido: $$\\eta_T = 1 - \\frac{1}{\\tau_r}$$' },
         },
         perf: {
-          mach: { title: 'Mach de voo', body: 'Lento demais, e há pouca compressão. Rápido demais, e o ar chega tão quente que cabe pouco combustível antes de Tt4. O empuxo específico tem um pico no meio, em $$\\tau_r = \\tau_\\lambda^{1/3}$$ Em baixa velocidade, um ramjet quase não gera empuxo: um foguete auxiliar ou um turbojato precisa colocá-lo em movimento.' },
+          mach: { title: 'Mach de voo', body: 'Lento demais, e há pouca compressão. Rápido demais, e o ar chega tão quente que cabe pouco combustível antes de Tt4. O empuxo específico tem um pico no meio, no ciclo ideal em $$\\tau_r = \\tau_\\lambda^{1/3}$$ Em baixa velocidade, um ramjet quase não gera empuxo: um foguete auxiliar ou um turbojato precisa colocá-lo em movimento.' },
           efficiency: { title: 'Eficiência', body: 'A eficiência térmica sobe sempre com M0, já que toda a compressão vem da velocidade. A [[etaP:eficiência propulsiva]] sobe à medida que V9 se aproxima de V0.' },
           tt4: { title: 'Temperatura da câmara', body: 'Um [[Tt4]] mais alto coloca mais energia em cada quilograma de ar: mais empuxo específico, ou seja, um motor menor para o mesmo empuxo. O limite é o que as paredes e o bocal suportam.' },
         },
@@ -98,7 +98,7 @@ export const PT: ContentText = {
           brayton: { title: 'Ciclo Brayton', body: 'O mesmo [[brayton:ciclo Brayton]] do ramjet, com o compressor somando uma segunda compressão. Mais compressão, maior [[etaT:eficiência térmica]]: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$' },
         },
         perf: {
-          pic: { title: 'Razão de pressão', body: 'Mais compressão aumenta a eficiência, mas também aquece o ar antes da câmara, deixando menos espaço para combustível até Tt4. O empuxo específico tem pico em $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$' },
+          pic: { title: 'Razão de pressão', body: 'Mais compressão aumenta a eficiência, mas também aquece o ar antes da câmara, deixando menos espaço para combustível até Tt4. No ciclo ideal, o empuxo específico tem pico em $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$' },
           efficiency: { title: 'Eficiência', body: 'A eficiência térmica sobe sempre com [[pic:πc]]. Depois do pico de empuxo, o jato desacelera em direção à velocidade de voo, então a [[etaP:eficiência propulsiva]] também sobe: menos empuxo por quilograma de ar, menos combustível por newton.' },
           tt4: { title: 'Temperatura da turbina', body: 'Um [[Tt4]] mais alto coloca mais energia em cada quilograma de ar: mais empuxo específico, ou seja, um motor menor para o mesmo empuxo. O limite é o que as palhetas da turbina suportam.' },
           tt7: { title: 'Temperatura do pós-combustor', body: 'Um [[Tt7]] mais alto acelera o jato, então o empuxo cresce. O calor entra na menor pressão do motor, então uma parte menor dele vira energia do jato: a [[etaT:eficiência térmica]] cai e o combustível por newton sobe.' },
@@ -110,7 +110,7 @@ export const PT: ContentText = {
     turbofan: {
       name: 'Turbofan',
       lenses: LENSES,
-      controls: { M0, pic: '[[pic:Razão de pressão global πc]]', pif: '[[pif:Razão de pressão do fan πf]]', alpha: '[[alpha:Razão de bypass α]]', Tt4: '[[Tt4]], entrada da turbina', mix: '[[mixer:Misturador]]', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H, mdot: MDOT, ...figs('pid', 'ef', 'ec', 'pib', 'etab', 'et', 'etam', 'piM', 'piAB', 'etaAB', 'pin', 'pifn') },
+      controls: { M0, pic: '[[pic:Razão de pressão global πc]]', pif: '[[pif:Razão de pressão do fan πf]]', alpha: '[[alpha:Razão de bypass α]]', Tt4: '[[Tt4]], entrada da turbina', mix: '[[mixer:Misturador]]', ab: '[[afterburner:Pós-combustor]]', Tt7: '[[Tt7]], saída do pós-combustor', h: H, mdot: MDOT, ...figs('pid', 'ef', 'ec', 'pib', 'etab', 'et', 'etam', 'piM', 'M6', 'piAB', 'etaAB', 'pin', 'pifn') },
       parts: {
         fan: { name: 'Fan', short: 'Fan', text: 'Uma única fileira de [[fanblade:pás do fan]] largas atrás do [[spinner:spinner]]. Ele comprime todo o ar um pouco; o [[splitter:divisor de fluxo]] então manda a maior parte em volta do núcleo.' },
         comp: { name: 'Compressor', short: 'Compressor', text: 'Só o ar do núcleo passa por ele. Cada estágio junta um [[rotor]] e um [[stator:estator]], como no turbojato, até a [[pic:razão de pressão global πc]].' },
@@ -141,11 +141,11 @@ export const PT: ContentText = {
           efficiency: { title: 'Eficiência', body: 'A eficiência térmica é a do núcleo, como no turbojato: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$ O fan aumenta a [[etaP:eficiência propulsiva]]: a mesma energia empurra mais ar, mais devagar, mais perto da velocidade de voo.' },
         },
         perf: {
-          alpha: { title: 'Razão de bypass', body: 'Mais ar de bypass espalha a energia do núcleo por mais massa: o empuxo específico cai, e o combustível por newton também, até um mínimo em que o jato do núcleo é a média entre o jato do fan e o voo: $$V_9 = \\frac{V_{19}+V_0}{2}$$' },
+          alpha: { title: 'Razão de bypass', body: 'Mais ar de bypass espalha a energia do núcleo por mais massa: o empuxo específico cai, e o combustível por newton também, até um mínimo. No ciclo ideal, ele fica onde o jato do núcleo é a média entre o jato do fan e o voo: $$V_9 = \\frac{V_{19}+V_0}{2}$$' },
           pifmix: { title: 'Razão de pressão do fan, misturado', body: 'Com um misturador, [[pif:πf]] fixa a razão de bypass: uma pressão de fan maior deixa menos para a turbina dar, então menos ar pode passar em volta do núcleo. πf baixo dá o bypass alto de um avião de linha; πf alto, o bypass baixo de um caça e um jato mais rápido.' },
           tt7: { title: 'Temperatura do pós-combustor', body: 'Um [[Tt7]] mais alto acelera o jato único. Com todo o ar passando pela chama, o ganho é grande, e o combustível por newton também.' },
           abcost: { title: 'Empuxo por combustível', body: 'Acender o pós-combustor num turbofan misturado multiplica o empuxo do mesmo motor, com um consumo muito maior: para decolagem, subida e arrancada supersônica, como nos caças.' },
-          pif: { title: 'Razão de pressão do fan', body: 'Para uma razão de bypass dada, o empuxo tem pico, e o combustível por newton tem mínimo, quando os dois jatos saem com a mesma velocidade, [[V9]] = [[V19]]. O combustível por quilograma de ar do núcleo não depende do fan.' },
+          pif: { title: 'Razão de pressão do fan', body: 'Para uma razão de bypass dada, o empuxo tem pico, e o combustível por newton tem mínimo, no ciclo ideal quando os dois jatos saem com a mesma velocidade, [[V9]] = [[V19]]. O combustível por quilograma de ar do núcleo não depende do fan.' },
           pic: { title: 'Razão de pressão', body: 'Como no turbojato, mais compressão aumenta a eficiência térmica e reduz o combustível por newton, até o ar sair do compressor quente demais para receber muito combustível.' },
           mach: { title: 'Mach de voo', body: 'Um turbofan perde empuxo depressa quando a velocidade de voo sobe: o jato lento de bypass tem pouca folga sobre [[V0]]. Por isso aviões de linha cruzam perto de Mach 0,8, e caças usam razões de bypass pequenas.' },
         },
@@ -183,7 +183,7 @@ export const PT: ContentText = {
           efficiency: { title: 'Eficiência', body: 'A eficiência térmica é a do núcleo, $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$ e a [[eta0:eficiência global]] compara o trabalho do empuxo com a energia do combustível, $$\\eta_0 = \\frac{F\\,V_0}{f\\,h_{PR}}$$' },
         },
         perf: {
-          tt: { title: 'Divisão de potência', body: 'Baixar [[tt:τt]] passa energia do jato para a hélice. O empuxo tem pico quando o jato do núcleo sai com a velocidade de voo dividida pela eficiência da hélice: $$V_9 = \\frac{V_0}{\\eta_{prop}}$$' },
+          tt: { title: 'Divisão de potência', body: 'Baixar [[tt:τt]] passa energia do jato para a hélice. No ciclo ideal, o empuxo tem pico quando o jato do núcleo sai com a velocidade de voo dividida pela eficiência da hélice: $$V_9 = \\frac{V_0}{\\eta_{prop}}$$' },
           etaProp: { title: 'Eficiência da hélice', body: 'O empuxo cresce quase na mesma proporção que [[etaProp:ηprop]], já que a maior parte vem da hélice. O combustível por quilograma de ar não muda, então o combustível por newton cai à medida que a hélice melhora.' },
           pic: { title: 'Razão de pressão', body: 'Como em toda turbina a gás, mais compressão significa maior eficiência térmica e menos combustível por newton.' },
           mach: { title: 'Mach de voo', body: 'A hélice transforma potência em empuxo, e empuxo é potência dividida por velocidade: quanto mais rápido o voo, menos empuxo com a mesma potência. Perto de Mach 0,7 as pontas das pás se aproximam da velocidade do som e a hélice perde eficiência, o que este modelo ideal não mostra.' },
@@ -262,18 +262,19 @@ export const PT: ContentText = {
     etaP: { name: 'Eficiência propulsiva ηP', def: 'Parcela da energia cinética do jato que vira trabalho de empuxo. Ela cai quando V9 é muito maior que V0.' },
     brayton: { name: 'Ciclo Brayton', def: 'Comprimir, aquecer a pressão constante, expandir, rejeitar calor a pressão constante. O ciclo ideal de todo motor a jato.' },
     ts: { name: 'Diagrama T–s', def: 'Temperatura em função da entropia. Compressão e expansão ideais são retas verticais; o aquecimento a pressão constante é uma curva que sobe.' },
-    pid: { name: 'Razão de pressão da entrada πd', def: 'Fração da pressão total que a entrada mantém, Pt2/Pt0. O atrito e, acima de Mach 1, as ondas de choque levam o resto; uma entrada supersônica perde mais quanto mais rápido voa.' },
+    pid: { name: 'Razão de pressão da entrada πd', def: 'Fração da pressão total que a entrada mantém, Pt2/Pt0, em voo subsônico, onde o atrito leva o resto. Acima de Mach 1 as ondas de choque levam mais: a recuperação padrão de choque multiplica esse valor, então uma entrada supersônica perde mais quanto mais rápido voa.' },
     ec: { name: 'Eficiência politrópica do compressor ec', def: 'O quanto cada pequeno passo da compressão se aproxima do ideal. Com ec abaixo de 1 o compressor precisa de mais trabalho, e o ar sai mais quente, para o mesmo πc.' },
     ef: { name: 'Eficiência politrópica do fan ef', def: 'A mesma figura que ec, para o fan.' },
     pib: { name: 'Razão de pressão do combustor πb', def: 'Fração da pressão total que o combustor mantém: aquecer e misturar um gás em movimento custa um pouco de pressão.' },
     etab: { name: 'Eficiência do combustor ηb', def: 'Fração da energia do combustível que chega ao gás; o resto sai sem queimar.' },
     et: { name: 'Eficiência politrópica da turbina et', def: 'O quanto cada pequeno passo da expansão se aproxima do ideal. Com et abaixo de 1 a turbina precisa expandir mais o gás para o mesmo trabalho.' },
-    etL: { name: 'Eficiência politrópica da turbina livre etL', def: 'A mesma figura que et, para a turbina que move a hélice.' },
-    etam: { name: 'Eficiência mecânica ηm', def: 'Fração do trabalho da turbina que chega ao compressor pelo eixo; os mancais levam o resto.' },
-    etg: { name: 'Eficiência da caixa de redução ηg', def: 'Fração do trabalho da turbina livre que chega à hélice pela caixa de redução.' },
+    etL: { name: 'Eficiência politrópica da turbina de potência etL', def: 'A mesma figura que et, para a turbina que move a hélice.' },
+    etam: { name: 'Eficiência mecânica ηm', def: 'Fração do trabalho da turbina que o eixo repassa, ao compressor ou, num turboélice, à caixa de redução da hélice; os mancais levam o resto.' },
+    etg: { name: 'Eficiência da caixa de redução ηg', def: 'Fração do trabalho da turbina de potência que chega à hélice pela caixa de redução.' },
     pin: { name: 'Razão de pressão do bocal πn', def: 'Fração da pressão total que o bocal mantém, pelo atrito nas paredes.' },
     pifn: { name: 'Razão de pressão do bocal do fan πfn', def: 'A mesma figura que πn, para o bocal do bypass.' },
-    piM: { name: 'Razão de pressão do misturador πM', def: 'Fração da pressão total mantida onde os fluxos do núcleo e do bypass se misturam.' },
+    piM: { name: 'Razão de pressão do misturador πM', def: 'Fração da pressão total que as paredes do misturador mantêm contra o atrito. Misturar o núcleo quente com o ar frio do bypass custa mais pressão total além disso, conforme [[M6]].' },
+    M6: { name: 'Mach de entrada do misturador M6', def: 'Número de Mach do gás do núcleo ao entrar no misturador, que define o tamanho dele. Um M6 baixo dá dutos grandes e pouca perda na mistura, mas um motor mais longo e pesado; um M6 alto dá um misturador compacto que perde mais pressão total, e perto de 0,7 o escoamento misturado chega à velocidade do som. Valores típicos vão de 0,3 a 0,5.' },
     piAB: { name: 'Razão de pressão do pós-combustor πAB', def: 'Fração da pressão total que o pós-combustor mantém.' },
     etaAB: { name: 'Eficiência do pós-combustor ηAB', def: 'Fração da energia do combustível do pós-combustor que chega ao gás.' },
   },
@@ -356,9 +357,11 @@ export const PT: ContentText = {
     'turbine-work': 'Sem ciclo: a turbina não consegue fornecer o trabalho que a compressão exige. Reduza πc ou M0 (num turbofan, também πf ou α).',
     'no-thrust': 'Sem empuxo: o jato não é mais rápido que o voo (V9 ≤ V0).',
     'afterburner-cold': 'Sem ciclo: Tt7 não passa da temperatura de saída da turbina, então o pós-combustor não tem o que aquecer. Aumente Tt7.',
-    'mixer-pressure': 'Sem ciclo: o ar de bypass não alcança a pressão do gás do núcleo, então as correntes não se misturam. Aumente πf ou reduza πc.',
+    'mixer-pressure': 'Sem ciclo: a turbina não consegue baixar o gás do núcleo até a pressão do bypass e ainda pagar a compressão, então as correntes não se misturam. Reduza πf ou aumente πc.',
     'no-shaft-power': 'Sem potência para a hélice: a turbina para onde só o compressor está pago. Reduza τt.',
     'exhaust-pressure': 'Sem ciclo: as turbinas expandem o gás abaixo da pressão ambiente, então ele não sai pelo bocal. Aumente τt.',
+    'mixer-sonic': 'Sem ciclo: o escoamento no misturador chegaria à velocidade do som. Reduza M6, o que aumenta o misturador.',
+    'nozzle-pressure': 'Sem ciclo: o gás chega ao bocal abaixo da pressão ambiente, então não sai. Aumente Tt4 ou reduza o trabalho que a turbina aciona; com πc perto de 1, aumente πc.',
     'at-rest': 'Sem empuxo: parado e sem compressor, nada comprime o ar.',
   },
 
