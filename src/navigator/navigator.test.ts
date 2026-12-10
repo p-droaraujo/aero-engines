@@ -423,6 +423,28 @@ describe('component figures', () => {
     st().setCycle('ideal');
   });
 
+  it('a real link applied in a session resets the figures it leaves out, as a fresh open does', () => {
+    st().applyRoute(parse('#/turbojet/anatomy/overview?cycle=real&pic=14&ec=0.85'));
+    const changed = st().results.F;
+    st().applyRoute(parse('#/turbojet/anatomy/overview?cycle=real&pic=14'));
+    expect(inputsOf(st()).ec).toBe(ENGINES.turbojet.defaults.ec);
+    expect(st().results.F).toBeGreaterThan(changed);
+    st().setCycle('ideal');
+  });
+
+  it('the mixed turbofan has the mixer Mach M6, typical 0.4, and it costs thrust', () => {
+    st().applyRoute(parse('#/turbofan/anatomy/overview?cycle=real&mix=1'));
+    expect(inputsOf(st()).M6).toBe(0.4);
+    const F = st().results.F;
+    st().setInput('M6', 0.6);
+    expect(st().results.F).toBeLessThan(F);
+    expect(format(routeOf(st()))).toContain('M6=0.6');
+    st().setInput('M6', 0.8);
+    expect(st().results.why).toBe('mixer-sonic');
+    st().restore('figs');
+    st().setCycle('ideal');
+  });
+
   it('Compare carries the figures that differ, in Real only', () => {
     st().applyRoute(parse('#/compare/map?cycle=real&turbofan.ef=0.85'));
     expect(st().inputs.turbofan.ef).toBe(0.85);

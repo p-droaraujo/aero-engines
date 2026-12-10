@@ -6,7 +6,7 @@ import type { Control, EngineId, InputKey, Inputs } from './types';
  * Their values live with the engine's inputs, so the link, the pin and Compare carry them like any input;
  * a link writes only those that differ from the engine's typical figures.
  */
-export type FigKey = 'pid' | 'ec' | 'ef' | 'pib' | 'etab' | 'et' | 'etL' | 'etam' | 'etg' | 'pin' | 'pifn' | 'piM' | 'piAB' | 'etaAB';
+export type FigKey = 'pid' | 'ec' | 'ef' | 'pib' | 'etab' | 'et' | 'etL' | 'etam' | 'etg' | 'pin' | 'pifn' | 'piM' | 'M6' | 'piAB' | 'etaAB';
 
 const eff = { min: 0.8, max: 1, step: 0.005, digits: 3, fig: true as const };
 const loss = { min: 0.85, max: 1, step: 0.005, digits: 3, fig: true as const };
@@ -24,6 +24,7 @@ const ALL: (Control & { k: FigKey; on: EngineId[] })[] = [
   { k: 'etam', label: '[[etam:Shaft ηm]]', ...eff, on: ['turbojet', 'turbofan', 'turboprop'] },
   { k: 'etg', label: '[[etg:Gearbox ηg]]', ...eff, on: ['turboprop'] },
   { k: 'piM', label: '[[piM:Mixer πM]]', ...loss, on: ['turbofan'], when: mixed },
+  { k: 'M6', label: '[[M6:Mixer Mach M6]]', min: 0.1, max: 0.8, step: 0.01, digits: 2, fig: true, on: ['turbofan'], when: mixed },
   { k: 'piAB', label: '[[piAB:Afterburner πAB]]', ...loss, on: ['turbojet', 'turbofan'], adds: 'ab' },
   { k: 'etaAB', label: '[[etaAB:Afterburner ηAB]]', ...eff, on: ['turbojet', 'turbofan'], adds: 'ab' },
   { k: 'pin', label: '[[pin:Nozzle πn]]', ...loss, on: ['ramjet', 'turbojet', 'turbofan', 'turboprop'] },

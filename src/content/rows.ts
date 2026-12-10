@@ -46,7 +46,7 @@ export const kOptM0 = (r: CycleResult, x: Ctx): Row => [t.rows.peakM0, shownPeak
 export const kOptPic = (r: CycleResult, x: Ctx): Row => [t.rows.peakPic, shownPeak(x.real ? peak(x, 'pic', 1, 60, maxF) : r.tlAB === null ? optimumPic(r.tr, r.tl) : optimumPicAB(r.tr, r.tl), 1)];
 export const kV19 = (r: CycleResult): Row => ['[[V19]]', dash(r, () => fq('V', r.fan?.V19 ?? 0))];
 export const kShare = (r: CycleResult): Row => [t.rows.bypassShare, dash(r, () => (r.fan?.share == null ? '—' : `${fmt(r.fan.share * 100, 0)}${NB}%`))];
-export const kOptPif = (r: CycleResult, x: Ctx): Row => [t.rows.peakPif, shownPeak(x.real ? peak(x, 'pif', 1, 6, maxF) : optimumPif(r.tr, r.tl, r.tc, r.fan?.alpha ?? 0), 2)];
+export const kOptPif = (r: CycleResult, x: Ctx): Row => [t.rows.peakPif, shownPeak(x.real ? peak(x, 'pif', 1, 12, maxF) : optimumPif(r.tr, r.tl, r.tc, r.fan?.alpha ?? 0), 2)];
 export const kOptAlpha = (r: CycleResult, x: Ctx): Row =>
   [t.rows.bestAlpha, shownPeak(x.real ? peak(x, 'alpha', 0, 20, minS) : optimumAlpha(r.V0 / r.a0, r.tr, r.tl, r.tc, r.fan?.tf ?? 1), 1)];
 export const kPropShare = (r: CycleResult): Row => [t.rows.propShare, dash(r, () => `${fmt((r.prop?.share ?? 0) * 100, 0)}${NB}%`)];

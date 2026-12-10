@@ -15,7 +15,7 @@ export const gasR = (g: Gas): number => ((g.gamma - 1) / g.gamma) * g.cp;
 export interface Figures {
   /** diffuser total pressure ratio at subsonic flight (πd max); supersonic flight multiplies it by ηr */
   pid: number;
-  /** apply the standard supersonic ram recovery ηr = 1 − 0.075(M0 − 1)^1.35 (Eq. 7-20e) */
+  /** apply the standard supersonic ram recovery ηr = 1 − 0.075(M0 − 1)^1.35 (Eq. 7-20h) */
   ramRecovery: boolean;
   /** compressor polytropic efficiency */
   ec: number;
@@ -37,6 +37,8 @@ export interface Figures {
   pifn: number;
   /** mixer total pressure ratio, friction only (mixed-flow turbofan) */
   piM: number;
+  /** core Mach number at the mixer entry, which sizes the mixer; 0 is mixing at rest, with no mixing loss */
+  M6: number;
   /** afterburner total pressure ratio and efficiency */
   piAB: number;
   etaAB: number;
@@ -56,7 +58,7 @@ const GAS: Gas = { gamma: 1.3, cp: 1239 };
 
 /** Every component perfect: the real cycle reduces to the ideal one. */
 export const IDEAL_FIGURES: Figures = {
-  pid: 1, ramRecovery: false, ec: 1, ef: 1, pib: 1, etab: 1, et: 1, etL: 1, etam: 1, etg: 1, pin: 1, pifn: 1, piM: 1, piAB: 1, etaAB: 1,
+  pid: 1, ramRecovery: false, ec: 1, ef: 1, pib: 1, etab: 1, et: 1, etL: 1, etam: 1, etg: 1, pin: 1, pifn: 1, piM: 1, M6: 0, piAB: 1, etaAB: 1,
   gc: AIR, gt: AIR, gAB: AIR, fuelMass: false, p0p9: 1,
 };
 
@@ -66,10 +68,10 @@ export const IDEAL_FIGURES: Figures = {
  * a variable convergent-divergent nozzle (types C and F). Subsonic engines in nacelles with a fixed
  * convergent nozzle reach 0.995 on both (types A and D). Mechanical efficiency: Example 7-1. Power turbine:
  * the uncooled figure of the same level. Gearbox: Example 7-12.
- * Mixer friction loss: Example 7-10.
+ * Mixer friction loss and core Mach number: Example 7-10.
  */
 export const TYPICAL_FIGURES: Figures = {
-  pid: 0.96, ramRecovery: true, ec: 0.9, ef: 0.89, pib: 0.95, etab: 0.99, et: 0.89, etL: 0.9, etam: 0.99, etg: 0.99, pin: 0.97, pifn: 0.97, piM: 0.98,
+  pid: 0.96, ramRecovery: true, ec: 0.9, ef: 0.89, pib: 0.95, etab: 0.99, et: 0.89, etL: 0.9, etam: 0.99, etg: 0.99, pin: 0.97, pifn: 0.97, piM: 0.98, M6: 0.4,
   piAB: 0.95, etaAB: 0.99, gc: AIR, gt: GAS, gAB: GAS, fuelMass: true, p0p9: 1,
 };
 
