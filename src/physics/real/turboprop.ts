@@ -5,25 +5,25 @@ import { ramRecovery } from './turbojet';
 
 /** γ/(γ−1): π = τ^(γ/(γ−1)) */
 const ex = (g: Gas): number => g.gamma / (g.gamma - 1);
-/** entropy of a total state relative to the free stream, in the station's own gas */
-const sOf = (g: Gas, Tt: number, T0: number, Pt: number): number => g.cp * Math.log(Tt / T0) - gasR(g) * Math.log(Pt);
+/** entropy change of a leg in its own gas, from its total temperature and pressure ratios */
+const ds = (g: Gas, tau: number, pi: number): number => g.cp * Math.log(tau) - gasR(g) * Math.log(pi);
 const turbineEta = (tt: number, et: number) => (tt > 0 && tt < 1 ? (1 - tt) / (1 - tt ** (1 / et)) : 1);
 
 /** What the cycle fixes before the power turbine: everything but τtL. */
 function core({ M0, Tt4, T0, pic = 1 }: CycleInputs, fig: Figures) {
   const { gc, gt } = fig;
-  const a0 = Math.sqrt(gc.gamma * gasR(gc) * T0); // 7-114a
-  const tr = 1 + ((gc.gamma - 1) / 2) * M0 * M0; // 7-114c
-  const pr = tr ** ex(gc);
-  const pid = fig.pid * (fig.ramRecovery ? ramRecovery(M0) : 1); // 7-114e to g
-  const tl = (gt.cp * Tt4) / (gc.cp * T0); // 7-114h
-  const tc = pic ** (1 / (ex(gc) * fig.ec)); // 7-114i
-  const etaC = tc > 1 ? (pic ** (1 / ex(gc)) - 1) / (tc - 1) : 1; // 7-114j
+  const a0 = Math.sqrt(gc.gamma * gasR(gc) * T0); // 7-114c
+  const tr = 1 + ((gc.gamma - 1) / 2) * M0 * M0; // 7-114e
+  const pr = tr ** ex(gc); // 7-114f
+  const pid = fig.pid * (fig.ramRecovery ? ramRecovery(M0) : 1); // 7-114g to 7-114i
+  const tl = (gt.cp * Tt4) / (gc.cp * T0); // 7-114j
+  const tc = pic ** (1 / (ex(gc) * fig.ec)); // 7-114k
+  const etaC = tc > 1 ? (pic ** (1 / ex(gc)) - 1) / (tc - 1) : 1; // 7-114l
   const burn = (fig.etab * HPR) / (gc.cp * T0);
-  const f = fig.fuelMass ? (tl - tr * tc) / (burn - tl) : (tl - tr * tc) / burn; // 7-114k
+  const f = fig.fuelMass ? (tl - tr * tc) / (burn - tl) : (tl - tr * tc) / burn; // 7-114m
   const m = fig.fuelMass ? 1 + f : 1;
-  const ttH = 1 - (1 / (fig.etam * m)) * (tr / tl) * (tc - 1); // 7-114l: the gas generator turbine drives the compressor
-  const ptH = ttH > 0 ? ttH ** (ex(gt) / fig.et) : 0; // 7-114m
+  const ttH = 1 - (1 / (fig.etam * m)) * (tr / tl) * (tc - 1); // 7-114n: the gas generator turbine drives the compressor
+  const ptH = ttH > 0 ? ttH ** (ex(gt) / fig.et) : 0; // 7-114o
   // total to static pressure at the nozzle exit before the power turbine's share, P0/P9 = 1
   const pre = fig.p0p9 * pr * pid * pic * fig.pib * ptH * fig.pin;
   return { a0, tr, pr, pid, tl, tc, etaC, f, m, ttH, ptH, pre };
@@ -42,9 +42,9 @@ export function realTurboprop(inputs: CycleInputs, fig: Figures): CycleResult {
   const { M0, Tt4, T0, tt = 0.5, etaProp = 0.83 } = inputs;
   const { gc, gt } = fig;
   const Rc = gasR(gc), Rt = gasR(gt);
-  const { a0, tr, pr, pid, tl, tc, etaC, f, m, ttH, ptH, pre } = core(inputs, fig);
+  const { a0, tr, pid, tl, tc, etaC, f, m, ttH, ptH, pre } = core(inputs, fig);
   const ttL = tt / ttH;
-  const ptL = ttL > 0 ? ttL ** (ex(gt) / fig.etL) : 0; // 7-114w
+  const ptL = ttL > 0 ? ttL ** (ex(gt) / fig.etL) : 0; // 7-114v
   const pt9p9 = pre * ptL; // 7-114x
   const Tt2 = T0 * tr, Tt3 = Tt2 * tc, Tt45 = Tt4 * ttH, Tt5 = Tt45 * ttL;
   let why: Reason | null = null;
@@ -56,28 +56,30 @@ export function realTurboprop(inputs: CycleInputs, fig: Figures): CycleResult {
   else if (pt9p9 <= 1) why = 'exhaust-pressure';
   const M9 = why ? 0 : Math.sqrt((2 / (gt.gamma - 1)) * (pt9p9 ** (1 / ex(gt)) - 1));
   const T9T0 = why ? 1 : ((tl * tt) / pt9p9 ** (1 / ex(gt))) * (gc.cp / gt.cp);
-  // 7-114aa: (V9/a0)² = 2·τλ·τt/(γc − 1)·[1 − (Pt9/P9)^−((γt−1)/γt)]
+  // 7-114ab: (V9/a0)² = 2·τλ·τt/(γc − 1)·[1 − (Pt9/P9)^−((γt−1)/γt)]
   const V9a0 = why ? 0 : M9 * Math.sqrt((gt.gamma * Rt * T9T0) / (gc.gamma * Rc));
-  const Cprop = why ? 0 : etaProp * fig.etg * fig.etam * m * tl * ttH * (1 - ttL); // 7-114ab
-  const Cc = why ? 0 : (gc.gamma - 1) * M0 * (m * V9a0 - M0); // 7-114ac
-  const C = Cprop + Cc; // 7-114ad
-  const F = M0 > 0 ? (C * gc.cp * T0) / (a0 * M0) : 0; // 7-114ae
+  const Cprop = why ? 0 : etaProp * fig.etg * fig.etam * m * tl * ttH * (1 - ttL); // 7-114ac
+  const Cc = why ? 0 : (gc.gamma - 1) * M0 * (m * V9a0 - M0); // 7-114ad; its pressure term drops out with P0/P9 = 1
+  const C = Cprop + Cc; // 7-114ae
+  const F = M0 > 0 ? (C * gc.cp * T0) / (a0 * M0) : 0; // 7-114af
   if (!why && F <= 0) why = 'no-thrust';
   const ok = why === null;
   const fuel = (f * HPR) / (gc.cp * T0);
-  // what the engine makes: shaft power into the propeller plus the jet's kinetic energy gain (7-104)
+  // what the engine makes: shaft power into the propeller plus the jet's kinetic energy gain. ηT is that over the
+  // fuel, as for the other engines, so ηT·ηP = η0; the book's Eq. 7-104 divides Ctot by the fuel instead, which is η0
   const made = Cprop / etaProp + ((gc.gamma - 1) / 2) * (m * V9a0 ** 2 - M0 ** 2);
-  const etaT = ok ? made / fuel : 0; // 7-114ai
-  const etaP = ok ? C / made : 0; // 7-114aj
-  const P2 = pr * pid, P3 = P2 * (inputs.pic ?? 1), P4 = P3 * fig.pib, P5 = P4 * ptH * ptL;
-  const ts: [Station, number, number][] = [[0, 0, T0], [2, sOf(gc, Tt2, T0, P2), Tt2], [3, sOf(gc, Tt3, T0, P3), Tt3],
-    [4, sOf(gt, Tt4, T0, P4), Tt4], [5, sOf(gt, Tt5, T0, P5), Tt5], [9, sOf(gt, Tt5, T0, P5 * fig.pin), ok ? T9T0 * T0 : Tt5]];
+  const etaT = ok ? made / fuel : 0;
+  const etaP = ok ? C / made : 0; // 7-105 (7-114ak)
+  // T–s: entropy added leg by leg in the gas of each leg, from the free stream, as in the turbojet
+  const s2 = ds(gc, 1, pid), s3 = s2 + ds(gc, tc, inputs.pic ?? 1), s4 = s3 + ds(gt, Tt4 / Tt3, fig.pib);
+  const s5 = s4 + (ptH > 0 && ptL > 0 ? ds(gt, tt, ptH * ptL) : 0);
+  const ts: [Station, number, number][] = [[0, 0, T0], [2, s2, Tt2], [3, s3, Tt3], [4, s4, Tt4], [5, s5, Tt5], [9, s5 + ds(gt, 1, fig.pin), ok ? T9T0 * T0 : Tt5]];
   return {
     ok, status: ok ? 'ok' : why === 'no-thrust' || why === 'at-rest' ? 'no-thrust' : 'no-cycle', why,
     stations: [0, 2, 3, 4, 5, 9],
     T: { 0: T0, 2: Tt2, 3: Tt3, 4: Tt4, 5: Tt5, 7: Tt5, 9: Tt5 },
     ts, T0, a0, tr, tl: Tt4 / T0, tlAB: null, tc, tt, F, f,
-    S: ok ? (f / F) * 1e6 : 0, // 7-114af
+    S: ok ? (f / F) * 1e6 : 0, // 7-114ag
     etaT, etaP, eta0: etaT * etaP, V0: a0 * M0, V9: V9a0 * a0, fan: null,
     prop: {
       Cprop, Ccore: Cc, share: C > 0 ? Cprop / C : 0,
