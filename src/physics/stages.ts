@@ -1,6 +1,6 @@
 /**
  * How many compressor stages a pressure ratio needs. One axial stage compresses about 1.3×
- * (Mattingly p. 357 and Sec. 9-3, Examples 9-1 and 9-2), so N = ln πc / ln 1.3.
+ * (Mattingly Sec. 6-5, pp. 357–358), so N = ln πc / ln 1.3.
  * The model, the slider note and the glossary all read this one constant.
  */
 export const STAGE_PR = 1.3;
