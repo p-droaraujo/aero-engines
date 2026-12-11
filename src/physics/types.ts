@@ -12,9 +12,10 @@ export type Station = 0 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 13 | 19;
  * - afterburner-cold: Tt7 is not above the gas entering the afterburner, so it has nothing to heat.
  * - mixer-pressure: the bypass air cannot reach the core's exit pressure, so the streams cannot mix (α would be negative).
  * - no-shaft-power: the turbine stops at or above what the compressor needs, so nothing is left for the propeller.
- * - exhaust-pressure: the turbine expands the gas below ambient pressure, so it cannot leave the nozzle.
+ * - exhaust-pressure: the turbine expands the gas below ambient pressure, so it cannot leave the nozzle (turboprop, τt too low).
+ * - nozzle-pressure: the gas reaches the nozzle below ambient pressure while the turbine still drives the compressor (real cycles).
  */
-export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust' | 'afterburner-cold' | 'mixer-pressure' | 'no-shaft-power' | 'exhaust-pressure';
+export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust' | 'afterburner-cold' | 'mixer-pressure' | 'no-shaft-power' | 'exhaust-pressure' | 'nozzle-pressure';
 
 export type Status = 'ok' | 'no-cycle' | 'no-thrust';
 
@@ -112,6 +113,21 @@ export interface CycleResult {
   fan: FanResult | null;
   /** the propeller, or null for engines without one */
   prop: PropResult | null;
+  /** real cycles only: what the losses leave */
+  real?: RealResult;
+}
+
+/** What a real cycle adds (Mattingly ch. 7). */
+export interface RealResult {
+  /** diffuser total pressure ratio, πd max times the ram recovery ηr */
+  pid: number;
+  /** compressor and turbine adiabatic efficiencies that the polytropic ones give, or null without them */
+  etaC: number | null;
+  etaTurb: number | null;
+  /** nozzle exit total-to-static pressure ratio, Pt9/P9 */
+  pt9p9: number;
+  /** jet Mach number */
+  M9: number;
 }
 
 export type Cycle = (inputs: CycleInputs) => CycleResult;
