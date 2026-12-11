@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { stepDigits } from '../charts/axes';
 import { ENGINES, ENGINE_ORDER, type CycleMode, type EngineId, type Inputs } from '../../content';
 import type { CycleResult } from '../../physics';
 import { SWEEP, flies, hasF, machRange, run, sweep, useApp, type CompareState, type Flight, type Pt } from '../../navigator';
@@ -54,9 +55,9 @@ function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, I
     const X = (v: number) => box.x + ((v - xs.a) / (xs.b - xs.a)) * box.w, Y = (v: number) => box.y + box.h - ((v - ys.a) / (ys.b - ys.a)) * box.h;
     for (const v of ys.ticks) {
       els.push(<line key={key()} className="gr" x1={box.x} x2={box.x + box.w} y1={Y(v)} y2={Y(v)} />);
-      els.push(<text key={key()} className="tick" x={box.x - 8} y={Y(v) + 4} textAnchor="end">{fmt(v, o.yd ?? ((ys.ticks[1] ?? 1) - (ys.ticks[0] ?? 0) < 1 ? 1 : 0))}</text>);
+      els.push(<text key={key()} className="tick" x={box.x - 8} y={Y(v) + 4} textAnchor="end">{fmt(v, o.yd ?? stepDigits((ys.ticks[1] ?? 1) - (ys.ticks[0] ?? 0)))}</text>);
     }
-    for (const v of xs.ticks) els.push(<text key={key()} className="tick" x={X(v)} y={box.y + box.h + 18} textAnchor="middle">{fmt(v, o.xd ?? 0)}</text>);
+    for (const v of xs.ticks) els.push(<text key={key()} className="tick" x={X(v)} y={box.y + box.h + 18} textAnchor="middle">{fmt(v, o.xd ?? stepDigits((xs.ticks[1] ?? 1) - (xs.ticks[0] ?? 0)))}</text>);
     els.push(<path key={key()} className="ax" d={`M${box.x} ${box.y}V${box.y + box.h}H${box.x + box.w}`} />);
     if (o.xl) els.push(<text key={key()} className="atitle" x={box.x + box.w} y={box.y + box.h + 36} textAnchor="end">{o.xl}</text>);
     els.push(<text key={key()} className="atitle" x={box.x - 8} y={box.y - 12}>{o.yl}</text>);
@@ -93,7 +94,7 @@ function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, I
     const all = data.flatMap((d) => [d.now, ...d.sw.map((p) => p.r)]).filter((r) => r.ok);
     const xs = lens === 'map' ? nice(0, Math.max(cv('Fs', 100), ...all.map(gx))) : nice(0, 1);
     const ys = lens === 'map' ? nice(0, Math.max(cv('S', 10), ...all.map(gy))) : nice(0, 1);
-    const { X, Y } = plot(box0, xs, ys, lens === 'map' ? { xl: t.compare.axes.F(unitOf('Fs')), yl: t.compare.axes.S(unitOf('S')) } : { xl: t.compare.axes.etaP, yl: t.compare.axes.etaT, xd: 1, yd: 1 });
+    const { X, Y } = plot(box0, xs, ys, lens === 'map' ? { xl: t.compare.axes.F(unitOf('Fs')), yl: t.compare.axes.S(unitOf('S')) } : { xl: t.compare.axes.etaP, yl: t.compare.axes.etaT });
     if (lens === 'eta') for (const e0 of [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]) {
       const pts: [number, number][] = [];
       for (let p = e0; p <= 1.0001; p += 0.01) pts.push([X(p), Y(e0 / p)]);

@@ -61,6 +61,19 @@ for (const r of routes) {
   await page.waitForTimeout(r.includes('theory') || r.includes('compare') ? 250 : 350);
   const title = await page.evaluate(() => (location.hash.startsWith('#/compare') ? document.querySelector('.compare h2')?.textContent && document.querySelector('.chart svg path') && 'ok' : document.querySelector('.card h3')?.textContent ?? document.querySelector('.theory h1')?.textContent));
   if (!title) errors.push(`${r}: nothing rendered`);
+  // each axis's tick labels read apart (no "2, 2"); an axis is a run of ticks on one line going one way
+  const dup = await page.evaluate(() => [...document.querySelectorAll('svg')].flatMap((svg) => {
+    const runs = [];
+    let cur = null;
+    for (const t of svg.querySelectorAll('text.tick')) {
+      const y = t.getAttribute('text-anchor') === 'end', line = (y ? 'y' : 'x') + t.getAttribute(y ? 'x' : 'y'), at = +t.getAttribute(y ? 'y' : 'x');
+      // y ticks go up (smaller y), x ticks go right
+      if (!cur || cur.line !== line || (y ? at >= cur.at : at <= cur.at)) runs.push((cur = { line, labels: [] }));
+      cur.at = at; cur.labels.push(t.textContent);
+    }
+    return runs.map((r) => r.labels).filter((l) => new Set(l).size < l.length).map((l) => l.join(', '));
+  }));
+  for (const d of dup) errors.push(`${r}: repeated tick labels ${d}`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${r.replace(/[#/]/g, '_')}.png` });
   n++;
 }

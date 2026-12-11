@@ -27,6 +27,9 @@ export function niceStep(span: number, n: number): number {
   return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * m;
 }
 
+/** Decimals that show every tick of a step apart: 0.5 needs one, 0.05 two, 2 none. */
+export const stepDigits = (step: number): number => Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+
 export function ticks(min: number, max: number, n: number): number[] {
   const s = niceStep(max - min, n), out: number[] = [];
   for (let v = Math.ceil(min / s) * s; v <= max + 1e-9; v += s) out.push(+v.toFixed(6));
