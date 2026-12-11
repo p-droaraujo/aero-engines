@@ -5,6 +5,7 @@ import { turbofan } from './engines/turbofan';
 import { turboprop } from './engines/turboprop';
 
 export * from './types';
+export { figuresOf, isFig, type FigKey } from './figures';
 export { GLOSSARY } from './glossary';
 export { THEORY } from './theory';
 export { SOURCES } from './sources';

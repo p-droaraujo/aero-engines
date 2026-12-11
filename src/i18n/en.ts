@@ -60,6 +60,8 @@ export const en = {
     coreStages: (n: number) => (n === 0 ? 'The fan does all the compression' : `${n} core compressor stage${n > 1 ? 's' : ''} after the fan`),
   },
   remove: 'Remove',
+  components: 'Components',
+  restore: 'Restore defaults',
   typeValue: 'Type a value',
   compare: {
     flight: 'Flight',

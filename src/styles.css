@@ -142,6 +142,16 @@ nav.engines { margin-left: 0; }
 .card .katex { color: var(--ink); }
 .group { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .group > .h { font-size: 11px; color: var(--ink-3); letter-spacing: 1px; text-transform: uppercase; }
+/* a group that folds: its title is the toggle; restore sits on the right once something changed */
+.ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fold { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; cursor: pointer; font-size: 11px; color: var(--ink-3); letter-spacing: 1px; text-transform: uppercase; }
+.fold:hover { color: var(--ink); }
+.fold svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform 160ms var(--ease-out); }
+.fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+.restore { border: 0; background: none; padding: 2px 0; cursor: pointer; font: 500 11px "IBM Plex Mono"; color: var(--signal); }
+.restore:hover { text-decoration: underline; }
+.gbody { display: flex; flex-direction: column; gap: 10px; }
+.gbody[hidden] { display: none; }
 .inset { position: absolute; left: 28px; bottom: 28px; width: 360px; background: var(--card); border: 1px solid var(--line); padding: 10px 12px 8px; }
 .inset[hidden] { display: none; }
 .inset .t { font: 700 13px "Space Grotesk"; color: var(--ink); }

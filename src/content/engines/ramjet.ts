@@ -2,6 +2,7 @@ import { TYPICAL_FIGURES, ramjet as cycle, realRamjet } from '../../physics';
 import { fq } from '../../lib/units';
 import { fmt } from '../../lib/format';
 import type { Engine } from '../types';
+import { figControls, figDefaults } from '../figures';
 import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEtaP, kEtaT, kF, kOptM0, kS, kT, kTt, kV, kf, sweep } from '../rows';
 
 export const ramjet: Engine = {
@@ -15,8 +16,9 @@ export const ramjet: Engine = {
     { k: 'Tt4', label: '[[Tt4]], combustor exit', min: 1200, max: 2200, step: 10, digits: 0, unit: 'K' },
     altitude,
     massFlow(),
+    ...figControls('ramjet'),
   ],
-  defaults: { M0: 2.2, Tt4: 1660, h: 11, mdot: MDOT_DEFAULT },
+  defaults: { M0: 2.2, Tt4: 1660, h: 11, mdot: MDOT_DEFAULT, ...figDefaults('ramjet', TYPICAL_FIGURES) },
   parts: {
     inlet: { name: 'Inlet', short: 'Inlet', stations: [0, 2], text: 'Slows the air from flight speed to a low subsonic speed, and slowing down is what compresses it. At supersonic speed, shock waves off the [[spike]] do most of the work.' },
     burner: { name: 'Combustor', short: 'Combustor', stations: [2, 4], text: '[[fuelinjector:Spray bars]] inject fuel into the slow air. Behind the [[flameholder:flameholders]], a wake of recirculating gas keeps the flame lit.' },

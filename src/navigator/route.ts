@@ -93,13 +93,16 @@ export function format(r: Route): string {
   }
   const e = ENGINES[r.engine];
   const l = e.lenses[r.lens]!;
-  const now = e.controls.filter((c) => r.inputs[c.k] !== undefined && shown(c, r.inputs as Inputs));
+  // the component figures only in the real cycle, and only where they differ from the engine's typical ones
+  const keep = (c: (typeof e.controls)[number], v: number | undefined, m: CycleMode) => !c.fig || (m === 'real' && v !== e.defaults[c.k]);
+  const now = e.controls.filter((c) => r.inputs[c.k] !== undefined && shown(c, r.inputs as Inputs) && keep(c, r.inputs[c.k], r.cycle ?? 'ideal'));
   const cyc = r.cycle ?? 'ideal';
   const q = [
     ...(cyc === 'real' ? ['cycle=real'] : []),
     ...now.map((c) => `${c.k}=${r.inputs[c.k]}`),
     ...(r.pinned ? ['ref', ...(r.pinnedCycle && r.pinnedCycle !== cyc ? [`ref.cycle=${r.pinnedCycle}`] : []), ...e.controls
-      .filter((c) => r.pinned![c.k] !== undefined && shown(c, r.pinned as Inputs) && !(now.includes(c) && r.inputs[c.k] === r.pinned![c.k]))
+      .filter((c) => r.pinned![c.k] !== undefined && shown(c, r.pinned as Inputs) && !(now.includes(c) && r.inputs[c.k] === r.pinned![c.k])
+        && (!c.fig || ((r.pinnedCycle ?? cyc) === 'real' && r.pinned![c.k] !== (now.includes(c) ? r.inputs[c.k] : e.defaults[c.k]))))
       .map((c) => `ref.${c.k}=${r.pinned![c.k]}`)] : []),
   ].join('&');
   return `#/${e.id}/${l.id}/${l.items[r.item]!.id}${q ? `?${q}` : ''}`;

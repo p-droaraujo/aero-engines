@@ -307,6 +307,26 @@ check((await hash()).startsWith('#/compare/') && (await hash()).includes('cycle=
 await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
 await page.waitForTimeout(300);
 
+// the Components group: Real only, folded at first; a figure goes into the link and Restore takes it out
+await page.evaluate(() => { location.hash = '#/turbojet/perf/pic'; });
+await page.waitForTimeout(500);
+check((await page.getByRole('button', { name: 'Components' }).count()) === 0, 'Ideal: no Components group');
+await page.locator('header .cycle button', { hasText: 'Real' }).click();
+await page.waitForTimeout(400);
+const fold = page.getByRole('button', { name: 'Components' });
+check((await fold.getAttribute('aria-expanded')) === 'false' && !(await page.locator('#in-ec').isVisible()), 'Real: Components is there, folded');
+await fold.click();
+const F0 = await page.locator('footer').innerText();
+await set('in-ec', 0.85);
+await page.waitForTimeout(300);
+check((await hash()).includes('ec=0.85') && (await page.locator('footer').innerText()) !== F0, 'a lower ec goes into the link and changes the results');
+const comps = page.locator('aside .group', { has: page.getByRole('button', { name: 'Components' }) });
+await comps.getByRole('button', { name: 'Restore defaults' }).click();
+await page.waitForTimeout(300);
+check(!/[?&]ec=/.test(await hash()) && (await comps.getByRole('button', { name: 'Restore defaults' }).count()) === 0, 'Restore defaults takes the figures back and hides itself');
+await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
+await page.waitForTimeout(300);
+
 check(errors.length === 0, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
 await browser.close();
 process.exit(failed ? 1 : 0);

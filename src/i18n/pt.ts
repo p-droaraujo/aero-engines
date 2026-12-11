@@ -59,6 +59,8 @@ export const pt: Strings = {
     coreStages: (n: number) => (n === 0 ? 'O fan faz toda a compressão' : `${n} ${n > 1 ? 'estágios' : 'estágio'} de compressor do núcleo depois do fan`),
   },
   remove: 'Remover',
+  components: 'Componentes',
+  restore: 'Restaurar padrões',
   typeValue: 'Digite um valor',
   compare: {
     flight: 'Voo',

@@ -17,10 +17,11 @@ import { back, factorOf, units, type Quantity } from '../lib/units';
 const reachable: fc.Arbitrary<Route> = fc.constantFrom(...ENGINE_ORDER).chain((engine: EngineId) => {
   const e = ENGINES[engine];
   const values = fc.record(Object.fromEntries(e.controls.map((c) => [c.k, fc.integer({ min: 0, max: Math.round((c.max - c.min) / c.step) }).map((n) => +(c.min + n * c.step).toFixed(6))]))) as fc.Arbitrary<Inputs>;
-  return fc.tuple(fc.integer({ min: 0, max: e.lenses.length - 1 }), values).chain(([lens, all]) => {
-    const inputs = Object.fromEntries(e.controls.filter((c) => shown(c, all)).map((c) => [c.k, all[c.k]])) as Partial<Inputs>;
+  return fc.tuple(fc.integer({ min: 0, max: e.lenses.length - 1 }), values, fc.boolean()).chain(([lens, all, real]) => {
+    // the component figures are in the link only in the real cycle, and only where they differ from the defaults
+    const inputs = Object.fromEntries(e.controls.filter((c) => shown(c, all) && (!c.fig || (real && all[c.k] !== e.defaults[c.k]))).map((c) => [c.k, all[c.k]])) as Partial<Inputs>;
     const items = e.lenses[lens]!.items.flatMap((it, i) => (shown(it, all) ? [i] : []));
-    return fc.tuple(fc.constantFrom(...items), fc.boolean()).map(([item, real]) => ({ mode: 'engine' as const, engine, lens, item, inputs, ...(real ? { cycle: 'real' as const } : {}) }));
+    return fc.constantFrom(...items).map((item) => ({ mode: 'engine' as const, engine, lens, item, inputs, ...(real ? { cycle: 'real' as const } : {}) }));
   });
 });
 
@@ -235,13 +236,18 @@ const design = (engine: EngineId) => {
   const e = ENGINES[engine];
   return fc.record(Object.fromEntries(e.controls.map((c) => [c.k, fc.integer({ min: 0, max: Math.round((c.max - c.min) / c.step) }).map((n) => +(c.min + n * c.step).toFixed(6))]))) as fc.Arbitrary<Inputs>;
 };
+/** a pin's design as a link holds it: the component figures go through their own test (below) */
 const shownOf = (engine: EngineId, i: Inputs): Partial<Inputs> =>
-  Object.fromEntries(ENGINES[engine].controls.filter((c) => shown(c, i)).map((c) => [c.k, i[c.k]])) as Partial<Inputs>;
+  Object.fromEntries(ENGINES[engine].controls.filter((c) => shown(c, i) && !c.fig).map((c) => [c.k, i[c.k]])) as Partial<Inputs>;
 
 describe('pinned reference', () => {
   it('a route with a pin round-trips', () =>
     fc.assert(fc.property(reachable.chain((r) => design((r as Extract<Route, { mode: 'engine' }>).engine).map((p) => ({ r, p }))), ({ r, p }) => {
-      const withPin = { ...(r as Extract<Route, { mode: 'engine' }>), pinned: shownOf((r as Extract<Route, { mode: 'engine' }>).engine, p) };
+      const er = r as Extract<Route, { mode: 'engine' }>, e = ENGINES[er.engine], pin = shownOf(er.engine, p);
+      // where the link has no ref.* for a figure, the pin takes the current one (as for any input)
+      const full = { ...e.defaults, ...er.inputs, ...pin } as Inputs;
+      for (const c of e.controls) if (c.fig && er.inputs[c.k] !== undefined && shown(c, full)) pin[c.k] = er.inputs[c.k];
+      const withPin = { ...er, pinned: pin };
       expect(parse(format(withPin))).toEqual(withPin);
     }), { numRuns: 1000 }));
 
@@ -372,6 +378,79 @@ describe('cycle mode', () => {
     const F = (p: number) => compute(e, { ...i, pic: p }, 'real').F;
     expect(F(best)).toBeGreaterThan(F(best * 0.97));
     expect(F(best)).toBeGreaterThan(F(best * 1.03));
+  });
+});
+
+describe('component figures', () => {
+  const st = () => useApp.getState();
+  it('a figure changes the real cycle only, and the link carries it only in Real and only when it differs', () => {
+    st().applyRoute(parse('#/turbojet/anatomy/overview?cycle=real'));
+    const F0 = st().results.F;
+    expect(format(routeOf(st()))).not.toMatch(/[?&]ec=/);
+    st().setInput('ec', 0.85);
+    expect(st().results.F).toBeLessThan(F0);
+    const link = format(routeOf(st()));
+    expect(link).toContain('ec=0.85');
+    st().setCycle('ideal');
+    expect(format(routeOf(st()))).not.toMatch(/[?&]ec=/);
+    st().applyRoute(parse(link));
+    expect(inputsOf(st()).ec).toBe(0.85);
+    st().restore('figs');
+    expect(inputsOf(st()).ec).toBe(ENGINES.turbojet.defaults.ec);
+    expect(st().results.F).toBeCloseTo(F0, 9);
+    st().setCycle('ideal');
+  });
+
+  it('a pin keeps its figures through a link', () => {
+    st().applyRoute(parse('#/turbojet/anatomy/overview?cycle=real&ec=0.85'));
+    st().setPinned(true);
+    st().restore('figs');
+    const link = format(routeOf(st()));
+    expect(link).toContain('ref.ec=0.85');
+    st().setPinned(false);
+    st().applyRoute(parse(link));
+    expect(pinnedOf(st())!.ec).toBe(0.85);
+    expect(inputsOf(st()).ec).toBe(ENGINES.turbojet.defaults.ec);
+    st().setPinned(false);
+    st().setCycle('ideal');
+  });
+
+  it('restoring the parameters leaves the options and the figures alone', () => {
+    st().applyRoute(parse('#/turbojet/anatomy/overview?cycle=real&pic=30&ab=1&ec=0.85'));
+    st().restore('params');
+    const i = inputsOf(st());
+    expect([i.pic, i.ab, i.ec]).toEqual([ENGINES.turbojet.defaults.pic, 1, 0.85]);
+    st().setCycle('ideal');
+  });
+
+  it('a real link applied in a session resets the figures it leaves out, as a fresh open does', () => {
+    st().applyRoute(parse('#/turbojet/anatomy/overview?cycle=real&pic=14&ec=0.85'));
+    const changed = st().results.F;
+    st().applyRoute(parse('#/turbojet/anatomy/overview?cycle=real&pic=14'));
+    expect(inputsOf(st()).ec).toBe(ENGINES.turbojet.defaults.ec);
+    expect(st().results.F).toBeGreaterThan(changed);
+    st().setCycle('ideal');
+  });
+
+  it('the mixed turbofan has the mixer Mach M6, typical 0.4, and it costs thrust', () => {
+    st().applyRoute(parse('#/turbofan/anatomy/overview?cycle=real&mix=1'));
+    expect(inputsOf(st()).M6).toBe(0.4);
+    const F = st().results.F;
+    st().setInput('M6', 0.6);
+    expect(st().results.F).toBeLessThan(F);
+    expect(format(routeOf(st()))).toContain('M6=0.6');
+    st().setInput('M6', 0.8);
+    expect(st().results.why).toBe('mixer-sonic');
+    st().restore('figs');
+    st().setCycle('ideal');
+  });
+
+  it('Compare carries the figures that differ, in Real only', () => {
+    st().applyRoute(parse('#/compare/map?cycle=real&turbofan.ef=0.85'));
+    expect(st().inputs.turbofan.ef).toBe(0.85);
+    expect(format(routeOf(st()))).toContain('turbofan.ef=0.85');
+    st().setCycle('ideal');
+    expect(format(routeOf(st()))).not.toContain('ef=');
   });
 });
 

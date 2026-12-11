@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ENGINES, ENGINE_ORDER, shown, type CycleMode, type EngineId, type Engine, type InputKey, type Inputs, type Item, type Lens } from '../content';
+import { ENGINES, ENGINE_ORDER, isFig, shown, type CycleMode, type EngineId, type Engine, type InputKey, type Inputs, type Item, type Lens } from '../content';
 import type { CycleResult, Station } from '../physics';
 import { carry, compute, defaultsOf } from './cycle';
 import { format, parse, type Route } from './route';
@@ -65,6 +65,8 @@ export interface AppState {
   setPinned: (on: boolean) => void;
   /** switch every engine to the ideal or the real cycle */
   setCycle: (m: CycleMode) => void;
+  /** the current engine's parameters, or its component figures, back to their defaults (options stay as they are) */
+  restore: (group: 'params' | 'figs') => void;
 }
 
 const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -76,6 +78,16 @@ const visibleItem = (e: Engine, lens: number, item: number, i: Inputs): number =
   const items = e.lenses[lens]!.items;
   return items[item] && shown(items[item], i) ? item : Math.max(0, items.findIndex((it) => shown(it, i)));
 };
+
+/**
+ * A link's inputs over the session's. A real link writes only the figures that differ from the typical ones,
+ * so the figures it leaves out go back to typical: the link then gives the same cycle as when opened fresh.
+ */
+function linked(e: Engine, cur: Inputs, link: Partial<Inputs>, cycle: CycleMode): Inputs {
+  const out: Inputs = { ...cur, ...link };
+  if (cycle === 'real') for (const k of Object.keys(e.defaults) as InputKey[]) if (isFig(k) && link[k] === undefined) out[k] = e.defaults[k];
+  return out;
+}
 
 /** Every engine's inputs carried from one mode to the other. */
 const carried = (all: Record<EngineId, Inputs>, from: CycleMode, to: CycleMode): Record<EngineId, Inputs> =>
@@ -147,7 +159,7 @@ export const useApp = create<AppState>()((set, get) => {
       if (r.mode === 'compare') {
         const s = get(), cycle = r.cycle ?? 'ideal';
         const inputs = carried(s.inputs, s.cycle, cycle);
-        for (const id of ENGINE_ORDER) if (r.inputs[id]) inputs[id] = { ...inputs[id], ...r.inputs[id] };
+        for (const id of ENGINE_ORDER) if (r.inputs[id]) inputs[id] = linked(ENGINES[id], inputs[id], r.inputs[id], cycle);
         set({
           mode: 'compare', cycle, hoverTag: null, inputs, results: compute(ENGINES[s.engine], inputs[s.engine], cycle),
           compare: { ...s.compare, lens: r.lens, flight: { ...s.compare.flight, ...r.flight }, hidden: r.hidden },
@@ -157,7 +169,7 @@ export const useApp = create<AppState>()((set, get) => {
       }
       const s = get(), cycle = r.cycle ?? 'ideal';
       const base = carried(s.inputs, s.cycle, cycle);
-      const inputs = { ...base, [r.engine]: { ...base[r.engine], ...r.inputs } };
+      const inputs = { ...base, [r.engine]: linked(ENGINES[r.engine], base[r.engine], r.inputs, cycle) };
       const item = visibleItem(ENGINES[r.engine], r.lens, r.item, inputs[r.engine]);
       // the link holds the engine's pin: no ref.* means no pin
       const pinned = { ...s.pinned }, pinnedCycle = { ...s.pinnedCycle };
@@ -233,6 +245,15 @@ export const useApp = create<AppState>()((set, get) => {
       if (on) { pinned[s.engine] = { ...s.inputs[s.engine] }; pinnedCycle[s.engine] = s.cycle; }
       else { delete pinned[s.engine]; delete pinnedCycle[s.engine]; }
       set({ pinned, pinnedCycle });
+      writeUrl(format(routeOf(get())), false);
+    },
+
+    restore: (group) => {
+      const s = get(), e = ENGINES[s.engine], d = defaultsOf(e, s.cycle);
+      const i = { ...s.inputs[s.engine] };
+      for (const c of e.controls) if (!c.toggle && !!c.fig === (group === 'figs') && d[c.k] !== undefined) i[c.k] = d[c.k]!;
+      const inputs = { ...s.inputs, [s.engine]: i };
+      set({ inputs, results: compute(e, i, s.cycle) });
       writeUrl(format(routeOf(get())), false);
     },
 

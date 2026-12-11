@@ -3,6 +3,7 @@ import { fq } from '../../lib/units';
 import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine, Inputs } from '../types';
+import { figControls, figDefaults } from '../figures';
 import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEtaP, kEtaT, kF, kOffOn, kOptAlpha, kOptPif, kS, kShare, kT, kV, kV19, kf, stagesRow, sweep } from '../rows';
 
 const sep = (i: Inputs) => i.mix !== 1;
@@ -36,8 +37,9 @@ export const turbofan: Engine = {
     { k: 'Tt7', label: '[[Tt7]], afterburner exit', min: 1400, max: 2400, step: 10, digits: 0, unit: 'K', adds: 'ab' },
     altitude,
     massFlow(),
+    ...figControls('turbofan'),
   ],
-  defaults: { M0: 0.8, pic: 24, pif: 1.8, alpha: 5, Tt4: 1670, mix: 0, ab: 0, Tt7: 2200, h: 11, mdot: MDOT_DEFAULT },
+  defaults: { M0: 0.8, pic: 24, pif: 1.8, alpha: 5, Tt4: 1670, mix: 0, ab: 0, Tt7: 2200, h: 11, mdot: MDOT_DEFAULT, ...figDefaults('turbofan', SUBSONIC_FIGURES) },
   parts: {
     fan: { name: 'Fan', short: 'Fan', stations: [2, 13], text: 'A single row of wide [[fanblade:fan blades]] behind the [[spinner]]. It compresses all the air a little; the [[splitter]] then sends most of it around the core.' },
     comp: { name: 'Compressor', short: 'Compressor', stations: [2, 3], text: 'Only the core air goes through it. Each stage pairs a [[rotor]] and a [[stator]], as in the turbojet, up to the [[pic:overall pressure ratio πc]].' },

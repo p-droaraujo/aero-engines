@@ -1,10 +1,13 @@
-import type { Ctx, CycleMode, Engine, Inputs } from '../content';
+import { figuresOf, type Ctx, type CycleMode, type Engine, type Inputs } from '../content';
 import { isa, type CycleResult, type Figures } from '../physics';
 
-/** One engine's cycle at the inputs given, in the mode given; T0 from the ISA at the altitude. */
-export function compute(e: Engine, i: Inputs, m: CycleMode = 'ideal', fig: Figures = e.figures): CycleResult {
+/**
+ * One engine's cycle at the inputs given, in the mode given; T0 from the ISA at the altitude.
+ * The real cycle runs with the engine's typical figures, overridden by the figures among the inputs.
+ */
+export function compute(e: Engine, i: Inputs, m: CycleMode = 'ideal', base: Figures = e.figures): CycleResult {
   const x = { ...i, T0: isa(i.h * 1000).T };
-  return m === 'real' ? e.real(x, fig) : e.cycle(x);
+  return m === 'real' ? e.real(x, figuresOf(base, i)) : e.cycle(x);
 }
 
 /** The engine's defaults in a mode: the real cycle changes a few. */

@@ -43,7 +43,7 @@ export const flies = (id: EngineId, M0: number): boolean => M0 >= machRange(id)[
 
 /** The design controls of an engine that the comparison lets you change: not the flight condition, not the size (Compare is per kg of air). */
 export const designControls = (id: EngineId, i: Inputs): Control[] =>
-  ENGINES[id].controls.filter((c) => !(FLIGHT_KEYS as InputKey[]).includes(c.k) && c.k !== 'mdot' && (c.toggle || shown(c, i)));
+  ENGINES[id].controls.filter((c) => !(FLIGHT_KEYS as InputKey[]).includes(c.k) && c.k !== 'mdot' && !c.fig && (c.toggle || shown(c, i)));
 
 export const merged = (i: Inputs, f: Flight, over: Partial<Inputs> = {}): Inputs => ({ ...i, ...f, ...over });
 export const run = (id: EngineId, i: Inputs, f: Flight, over: Partial<Inputs> = {}, m: CycleMode = 'ideal'): CycleResult =>
@@ -66,6 +66,8 @@ export function sweep(id: EngineId, i: Inputs, f: Flight, k: InputKey, a: number
 export function designDiff(id: EngineId, i: Inputs, m: CycleMode = 'ideal'): Partial<Inputs> {
   const d = defaultsOf(ENGINES[id], m), out: Partial<Inputs> = {};
   for (const c of designControls(id, i)) if (i[c.k] !== undefined && i[c.k] !== d[c.k]) out[c.k] = i[c.k];
+  // the component figures, in the real cycle, where they differ from the engine's typical ones
+  if (m === 'real') for (const c of ENGINES[id].controls) if (c.fig && shown(c, i) && i[c.k] !== undefined && i[c.k] !== d[c.k]) out[c.k] = i[c.k];
   return out;
 }
 

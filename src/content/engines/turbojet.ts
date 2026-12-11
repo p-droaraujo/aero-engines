@@ -3,6 +3,7 @@ import { fq } from '../../lib/units';
 import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine } from '../types';
+import { figControls, figDefaults } from '../figures';
 import { M0_LABEL, MDOT_DEFAULT, altitude, massFlow, core, kEtaP, kEtaT, kF, kOffOn, kOptPic, kS, kT, kV, kf, stagesRow, sweep } from '../rows';
 import type { CycleInputs } from '../../physics';
 import type { Inputs } from '../types';
@@ -31,8 +32,9 @@ export const turbojet: Engine = {
     { k: 'Tt7', label: '[[Tt7]], afterburner exit', min: 1400, max: 2400, step: 10, digits: 0, unit: 'K', adds: 'ab' },
     altitude,
     massFlow(),
+    ...figControls('turbojet'),
   ],
-  defaults: { M0: 2, pic: 10, Tt4: 1670, ab: 0, Tt7: 2200, h: 11, mdot: MDOT_DEFAULT },
+  defaults: { M0: 2, pic: 10, Tt4: 1670, ab: 0, Tt7: 2200, h: 11, mdot: MDOT_DEFAULT, ...figDefaults('turbojet', TYPICAL_FIGURES) },
   parts: {
     inlet: { name: 'Inlet', short: 'Inlet', stations: [0, 2], text: 'Slows the air and delivers it evenly to the compressor. The [[igv:inlet guide vanes]] set the angle of the air before the first stage.' },
     comp: { name: 'Compressor', short: 'Compressor', stations: [2, 3], text: 'Each stage has a [[rotor]], which spins and adds energy to the air, followed by a [[stator]], fixed, which turns that speed into pressure. The [[pic:pressure ratio πc]] sets how many stages are needed.' },

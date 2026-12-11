@@ -1,4 +1,5 @@
 import type { Cycle, CycleInputs, CycleResult, Figures, Reason, Station } from '../physics';
+import type { FigKey } from './figures';
 
 /**
  * Rich text: plain text with two marks only.
@@ -7,7 +8,7 @@ import type { Cycle, CycleInputs, CycleResult, Figures, Reason, Station } from '
 export type Rich = string;
 
 export type EngineId = 'ramjet' | 'turbojet' | 'turbofan' | 'turboprop';
-export type InputKey = 'M0' | 'pic' | 'pif' | 'alpha' | 'Tt4' | 'h' | 'ab' | 'Tt7' | 'mix' | 'tt' | 'etaProp' | 'mdot';
+export type InputKey = 'M0' | 'pic' | 'pif' | 'alpha' | 'Tt4' | 'h' | 'ab' | 'Tt7' | 'mix' | 'tt' | 'etaProp' | 'mdot' | FigKey;
 /** Control values. h is the altitude in km; ab is an option switch, 0 off or 1 on; mdot (kg/s) sizes the engine. */
 export type Inputs = Partial<Record<InputKey, number>> & { M0: number; Tt4: number; h: number };
 
@@ -34,6 +35,8 @@ export interface Control {
   when?: (i: Inputs) => boolean;
   /** the option that adds this control, e.g. Tt7 comes with the afterburner */
   adds?: InputKey;
+  /** a component figure of the real cycle: shown in Real mode only, in the Components group */
+  fig?: true;
 }
 
 export interface Scene {

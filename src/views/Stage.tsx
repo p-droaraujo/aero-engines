@@ -117,7 +117,7 @@ function Hud() {
   const cycle = useApp((s) => s.cycle);
   // options read as their tag when on and drop out when off; controls they hide drop out too
   const meta = engine.controls
-    .filter((c) => shown(c, inputs) && !(c.toggle && inputs[c.k] !== 1))
+    .filter((c) => shown(c, inputs) && !c.fig && !(c.toggle && inputs[c.k] !== 1))
     .map((c) => {
       if (c.toggle) return t.axisLabel[c.k] ?? c.k;
       const q = quantityOfUnit(c.unit), v = inputs[c.k] ?? 0;
