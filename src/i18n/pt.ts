@@ -7,7 +7,7 @@ export const pt: Strings = {
   brand: 'Propulsion Lab',
   brandHome: 'Propulsion Lab, início',
   tabs: { theory: 'Teoria', engines: 'Motores', compare: 'Comparar' },
-  cycle: { title: 'Ciclo', ideal: 'Ideal', real: 'Real' },
+  cycle: { title: 'Ciclo', ideal: 'Ideal', real: 'Real', idealValue: (v: string) => `ideal ${v}` },
   madeBy: 'feito por',
   darkTheme: 'Tema escuro',
   lens: 'Lente',
@@ -37,7 +37,7 @@ export const pt: Strings = {
   unpin: 'Desafixar',
   copied: 'Copiado',
   csv: 'CSV',
-  ts: { title: 'Diagrama T–s', units: (T: string, s: string) => `T [${T}] · s − s0 [${s}]`, aria: 'Diagrama temperatura–entropia do ciclo atual' },
+  ts: { title: 'Diagrama T–s', units: (T: string, s: string) => `T [${T}] · s − s0 [${s}]`, aria: 'Diagrama temperatura–entropia do ciclo atual', ideal: 'ideal', idealAria: 'Ciclo ideal por trás' },
   station: 'Estação',
   stationNames: { 0: 'escoamento livre', 2: 'saída da entrada de ar', 3: 'saída do compressor', 4: 'saída da câmara', 5: 'saída da turbina', 6: 'saída do misturador', 7: 'saída do pós-combustor', 9: 'saída do bocal', 13: 'saída do fan', 19: 'saída do bocal do fan' },
   charts: {
@@ -50,7 +50,7 @@ export const pt: Strings = {
   against: 'em função de',
   noCycle: 'sem ciclo',
   axisLabel: { M0: 'M0', pic: 'πc', Tt4: 'Tt4', Tt7: 'Tt7', ab: 'AB', pif: 'πf', alpha: 'α', mix: 'MIX', tt: 'τt', etaProp: 'ηprop', h: 'h', mdot: 'ṁ0' },
-  theory: { title: 'Teoria', lede: 'Análise do ciclo ideal de motores a jato.', sections: 'Seções', symbols: 'Símbolos', sources: 'Fontes' },
+  theory: { title: 'Teoria', lede: 'Análise de ciclo de motores a jato, ideal e real.', sections: 'Seções', symbols: 'Símbolos', sources: 'Fontes' },
   error: { title: 'Algo deu errado.', reload: 'Recarregar' },
   rows: { stages: 'Estágios', stagesOnShaft: 'Estágios no eixo', peakM0: 'Pico em M0', peakPic: 'Pico em πc', offOn: 'desligado → ligado', peakPif: 'Pico em πf', bestAlpha: 'Menor S em α', bypassShare: 'Empuxo do bypass', propShare: 'Empuxo da hélice', shaftPower: 'Potência no eixo', peakTt: 'Pico em τt', idleStage: '1, em vazio' },
   notes: {

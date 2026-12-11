@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { GLOSSARY, shown, type Control, type InputKey } from '../../content';
-import { ctxOf, defaultsOf, engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
+import { compute, ctxOf, defaultsOf, engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { ValueEdit } from '../common/ValueEdit';
@@ -94,6 +94,8 @@ function Card() {
   const body = part?.text ?? it.body ?? '';
   const cycle = useApp((s) => s.cycle);
   const rows = picked ? [] : (it.kv?.(results, inputs, ctxOf(engine, inputs, cycle)) ?? []);
+  // in the real cycle each value shows what it would be with perfect components
+  const ideal = !picked && cycle === 'real' && it.kv ? it.kv(compute(engine, inputs, 'ideal'), inputs, ctxOf(engine, inputs, 'ideal')) : null;
   const tag = pickedTag ? GLOSSARY[pickedTag] : undefined;
   return (
     <div className="card" aria-live="polite">
@@ -105,12 +107,15 @@ function Card() {
       {body && <p><Rich text={body} /></p>}
       {rows.length > 0 && (
         <dl className="kv">
-          {rows.map(([k, v]) => (
-            <div key={k} style={{ display: 'contents' }}>
-              <dt><Rich text={k} /></dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
+          {rows.map(([k, v], n) => {
+            const w = ideal?.[n]?.[0] === k ? ideal[n]![1] : null;
+            return (
+              <div key={k} style={{ display: 'contents' }}>
+                <dt><Rich text={k} /></dt>
+                <dd>{v}{w !== null && w !== v && <span className="was">{t.cycle.idealValue(w)}</span>}</dd>
+              </div>
+            );
+          })}
         </dl>
       )}
       {tag && <div className="sel"><b>{tag.name}</b> · {qtext(tag.def)}</div>}

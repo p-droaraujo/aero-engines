@@ -307,6 +307,24 @@ check((await hash()).startsWith('#/compare/') && (await hash()).includes('cycle=
 await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
 await page.waitForTimeout(300);
 
+// the real cycle beside the ideal one: the item's values and the T–s
+await page.evaluate(() => { location.hash = '#/turbojet/cycle/compression?cycle=real&M0=2&pic=10'; });
+await page.waitForTimeout(600);
+check(/ideal 390 → 753/.test(await page.locator('.card .kv').innerText()) && (await page.locator('.inset path.curve.ghost').count()) === 1, 'Real: each value shows the ideal one under it, and the T–s draws the ideal cycle behind');
+const idealBtn = page.locator('.inset .legend-toggle');
+await idealBtn.click();
+await page.waitForTimeout(200);
+check((await idealBtn.getAttribute('aria-pressed')) === 'false' && (await page.locator('.inset path.curve.ghost').count()) === 0, 'Real: the ideal toggle hides the ideal cycle on the T–s');
+await page.reload();
+await page.waitForTimeout(800);
+check((await page.locator('.inset .legend-toggle').getAttribute('aria-pressed')) === 'false' && (await page.locator('.inset path.curve.ghost').count()) === 0, 'the choice is remembered');
+await page.locator('.inset .legend-toggle').click();
+await page.waitForTimeout(200);
+check((await page.locator('.inset path.curve.ghost').count()) === 1, 'and shows it again');
+await page.evaluate(() => { location.hash = '#/turbojet/cycle/compression?M0=2&pic=10'; });
+await page.waitForTimeout(400);
+check(!/ideal/.test(await page.locator('.card .kv').innerText()) && (await page.locator('.inset path.curve.ghost').count()) === 0 && (await page.locator('.inset .legend-toggle').count()) === 0, 'Ideal: neither, and no toggle');
+
 // the Components group: Real only, folded at first; a figure goes into the link and Restore takes it out
 await page.evaluate(() => { location.hash = '#/turbojet/perf/pic'; });
 await page.waitForTimeout(500);

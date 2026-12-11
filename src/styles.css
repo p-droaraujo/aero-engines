@@ -92,6 +92,8 @@ aside { padding: 18px 18px; overflow: auto; display: flex; flex-direction: colum
 .card p:empty { display: none; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin-top: 8px; font-size: 12px; }
 .kv dt { color: var(--ink-3); } .kv dd { font-variant-numeric: tabular-nums; text-align: right; }
+/* real cycle: the ideal value under the real one */
+.kv dd .was { display: block; font-size: 11px; color: var(--ink-3); }
 .btn { font: 500 12px "IBM Plex Mono"; min-height: 36px; padding: 0 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); cursor: pointer; }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn:active:not(:disabled) { transform: scale(0.97); transition: transform 120ms var(--ease-out); }
@@ -452,3 +454,12 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; font-varian
   .app { grid-template-rows: auto 100svh auto auto; }
   .inset { max-width: 40%; }
 }
+/* T–s legend that turns the ideal cycle behind the real one on and off */
+.inset .t { display: flex; align-items: center; gap: 10px; }
+.legend-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: none; color: var(--ink-3);
+  font: 500 11px "IBM Plex Mono"; padding: 1px 7px; cursor: pointer; }
+.legend-toggle svg { width: 18px; height: 6px; }
+.legend-toggle line { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.legend-toggle:hover, .legend-toggle:focus-visible { color: var(--ink); border-color: var(--ink-3); }
+.legend-toggle[aria-pressed="false"] { color: var(--ink-3); opacity: .55; text-decoration: line-through; }
+.legend-toggle[aria-pressed="false"] line { stroke-dasharray: none; opacity: .4; }
