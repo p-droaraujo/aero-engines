@@ -6,7 +6,7 @@ import type { CycleMode } from '../../content';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { useTip } from '../common/tip';
-import { Axes, niceStep, PADL, PADR, plotH, ticks, useChartBox } from './axes';
+import { Axes, niceStep, PADL, PADR, plotH, stepDigits, ticks, useChartBox } from './axes';
 import { cv, digitsOf, quantityOfUnit, unitOf, type Quantity } from '../../lib/units';
 
 const N = 80;
@@ -65,6 +65,7 @@ function Chart({ chart, c, rows, min, cur, current, n, ghost }: { n: number; cha
   const sx = (v: number) => PADL + ((v - lo) / (hi - lo)) * (W - PADL - PADR);
   const sy = (v: number) => H - (v / top) * (H - 6);
   const ys = niceStep(top, Math.max(3, Math.round(H / 40))), yt: number[] = [];
+  const nx = Math.max(4, Math.round(W / 70)), xs = niceStep(hi - lo, nx), xt = ticks(lo, hi, nx);
   for (let v = ys; v < top; v += ys) yt.push(v);
   const d = pathOf(pts, sx, sy);
   const peak = chart === 'F' && pts.some((p) => p.y !== null) ? pts.reduce((a, b) => ((b.y ?? -1) > (a.y ?? -1) ? b : a)) : null;
@@ -84,7 +85,7 @@ function Chart({ chart, c, rows, min, cur, current, n, ghost }: { n: number; cha
       <div className="t" style={{ marginTop: 6 }}>{name.t}</div>
       <div className="u">{unit} · {t.vs} {label}</div>
       <svg ref={svg} viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label={`${name.t} ${t.against} ${label}`}>
-        <Axes w={W} h={H} xt={ticks(lo, hi, Math.max(4, Math.round(W / 70)))} yt={yt} sx={sx} sy={sy} xd={c.k === 'pic' || qx ? 0 : c.max - min < 3 ? 1 : 0} yd={ys < 0.1 ? 2 : ys < 1 ? 1 : 0} />
+        <Axes w={W} h={H} xt={xt} yt={yt} sx={sx} sy={sy} xd={stepDigits(xs)} yd={stepDigits(ys)} />
         {ghost && <path className="curve ghost" d={pathOf(gpts, sx, sy)} />}
         {ghost?.r.ok && <circle className="pt ghost" cx={sx(Math.max(lo, X(ghost.at)))} cy={sy(V.v(ghost.r))} r={4} />}
         <path className="curve" d={d} />
