@@ -6,13 +6,18 @@
  * R4 = Example 7-6, the book's step-by-step real turbofan with separate exhausts (numbers only);
  * R5 = turbofan losses and the mixed-exhaust work balance;
  * R5b = the mixed turbofan: the mixer, its balances, and Examples 7-10 and 7-11 (graphs only).
+ * R6 = Example 7-12, the real turboprop (graphs only; the two values its text gives);
+ * R7 = turboprop losses, its optimum τt and its work balances.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { HPR } from './gas';
 import { idealMixer, mixerState } from './real/turbofan';
 import { gasR, type Gas } from './real/figures';
-import { IDEAL_FIGURES, TYPICAL_FIGURES, ramjet, ramRecovery, realRamjet, realTurbofan, realTurbojet, turbofan, turbojet, type CycleResult, type Figures } from './index';
+import {
+  IDEAL_FIGURES, TYPICAL_FIGURES, optimumTt, ramjet, ramRecovery, realOptimumTt, realRamjet, realTurbofan, realTurbojet, realTurboprop, turbofan, turbojet, turboprop,
+  type CycleResult, type Figures,
+} from './index';
 
 const near = (a: number, b: number, r = 1e-9, abs = 1e-9) => Math.abs(a - b) <= Math.max(abs, r * Math.abs(b));
 
@@ -110,6 +115,7 @@ function same(a: CycleResult, b: CycleResult) {
     expect(near(a.fan!.V19, b.fan.V19, 1e-7, 1e-3), 'V19').toBe(true);
     if (b.fan.share !== null) expect(near(a.fan!.share!, b.fan.share, 1e-7, 1e-7), 'share').toBe(true);
   }
+  if (b.prop) for (const k of ['Cprop', 'Ccore', 'share', 'power', 'ttH', 'ttL'] as const) expect(near(a.prop![k], b.prop[k], 1e-7, 1e-7), k).toBe(true);
   a.ts.forEach(([st, s, T], i) => {
     const [st2, s2, T2] = b.ts[i]!;
     expect(st).toBe(st2);
@@ -142,6 +148,16 @@ describe('R2. perfect components give the ideal cycle', () => {
   it('turbofan, mixed exhausts, afterburner off and on', () => fc.assert(fc.property(M0, T0, Tt4, pic5, pif5, fc.option(Tt7), (M, T, t4, c, p, t7) => {
     const i = { M0: M, T0: T, Tt4: t4, pic: c, pif: p, mixed: true, Tt7: t7 ?? undefined };
     same(realTurbofan(i, IDEAL_FIGURES), turbofan(i));
+  }), RUNS));
+  const tt = fc.double({ min: 0.2, max: 0.99, noNaN: true }), eta = fc.double({ min: 0.6, max: 0.95, noNaN: true });
+  const M0p = fc.double({ min: 0.05, max: 0.9, noNaN: true });
+  it('turboprop', () => fc.assert(fc.property(M0p, T0, Tt4, pic5, tt, eta, (M, T, t4, c, x, e) => {
+    const i = { M0: M, T0: T, Tt4: t4, pic: c, tt: x, etaProp: e };
+    same(realTurboprop(i, IDEAL_FIGURES), turboprop(i));
+  }), RUNS));
+  it('turboprop: the optimum turbine expansion is the ideal τt*', () => fc.assert(fc.property(M0p, T0, Tt4, pic5, eta, (M, T, t4, c, e) => {
+    const r = turboprop({ M0: M, T0: T, Tt4: t4, pic: c, etaProp: e });
+    expect(near(realOptimumTt({ M0: M, T0: T, Tt4: t4, pic: c, etaProp: e }, IDEAL_FIGURES), optimumTt(M, r.tr, r.tl, r.tc, e), 1e-9)).toBe(true);
   }), RUNS));
 });
 
@@ -335,4 +351,71 @@ describe('R5b. the mixed turbofan', () => {
     const r = realTurbofan({ M0: 0, T0: 518.7 * R, Tt4: t4 * R, pic: 24, pif: 3.5, mixed: true }, fig);
     expect(Math.abs(r.fan!.alpha - want) / want).toBeLessThan(0.05);
   });
+});
+
+// Example 7-12 (Mattingly 1996, p. 441–443) gives its results as graphs; the text reads two of them off:
+// minimum fuel consumption near πc = 30, where the optimum turbine temperature ratio is τt* = 0.45
+// Read off its graphs, the thrust comes out about 3 % above them, with the same τt*: the graphs fit a propeller
+// chain about 3.5 % less efficient than the listed inputs (ηprop near 0.80), so only the two text values are checked.
+describe('R6. Example 7-12, real turboprop', () => {
+  const g = { gamma: 1.35, cp: 1108 };
+  const fig: Figures = {
+    ...TYPICAL_FIGURES, pid: 0.98, ramRecovery: true, ec: 0.9, et: 0.89, etL: 0.91, pib: 0.96, pin: 0.99, etab: 0.99, etam: 0.99, etg: 0.99,
+    gc: { gamma: 1.4, cp: 1004 }, gt: g, gAB: g, fuelMass: true, p0p9: 1,
+  };
+  const at = (pic: number) => {
+    const i = { M0: 0.8, T0: 240, Tt4: 1370, pic, etaProp: 0.83 };
+    const tt = realOptimumTt(i, fig);
+    return { tt, r: realTurboprop({ ...i, tt }, fig) };
+  };
+  it('τt* = 0.45 at πc = 30', () => expect(at(30).tt).toBeCloseTo(0.45, 3));
+  it('fuel consumption at the optimum τt* is lowest near πc = 30', () => {
+    const S = Array.from({ length: 36 }, (_, k) => at(5 + k).r.S);
+    const best = 5 + S.indexOf(Math.min(...S));
+    expect(best).toBeGreaterThanOrEqual(28);
+    expect(best).toBeLessThanOrEqual(35);
+    expect(at(30).r.S / Math.min(...S) - 1).toBeLessThan(1e-3); // the curve is flat there
+  });
+});
+
+describe('R7. turboprop losses', () => {
+  const design = fc.record({
+    M0: fc.double({ min: 0.2, max: 0.9, noNaN: true }), T0, Tt4, pic: fc.double({ min: 5, max: 40, noNaN: true }),
+    tt: fc.double({ min: 0.3, max: 0.9, noNaN: true }), etaProp: fc.double({ min: 0.7, max: 0.9, noNaN: true }),
+  });
+  const worse = fc.double({ min: 0.6, max: 0.999, noNaN: true });
+  it('the optimum τt from Eq. 7-114t gives the most thrust', () => fc.assert(fc.property(design, (i) => {
+    const best = realOptimumTt(i, TYPICAL_FIGURES), r = realTurboprop({ ...i, tt: best }, TYPICAL_FIGURES);
+    if (!r.ok) return;
+    for (const k of [0.99, 1.01]) {
+      const o = realTurboprop({ ...i, tt: best * k }, TYPICAL_FIGURES);
+      if (o.ok) expect(r.F).toBeGreaterThan(o.F);
+    }
+  }), RUNS));
+  // at one τt the two cycles are not the same design: the hot gas expands differently, and at a high τt and low M0
+  // the real S can come out a hair under the ideal one. Each at its own best τt, the losses always cost fuel.
+  it('typical losses cost fuel against the ideal cycle, each at its best τt', () => fc.assert(fc.property(design, (i) => {
+    const ri = turboprop({ ...i, tt: 0.5 });
+    const id = turboprop({ ...i, tt: optimumTt(i.M0, ri.tr, ri.tl, ri.tc, i.etaProp) });
+    const r = realTurboprop({ ...i, tt: realOptimumTt(i, TYPICAL_FIGURES) }, TYPICAL_FIGURES);
+    if (r.ok && id.ok) expect(r.S).toBeGreaterThan(id.S);
+  }), RUNS));
+  for (const k of ['etL', 'etg', 'etam', 'ec', 'et'] as const) {
+    it(`a lower ${k} never raises F/ṁ0`, () => fc.assert(fc.property(design, worse, (i, x) => {
+      const base = realTurboprop(i, TYPICAL_FIGURES), low = realTurboprop(i, { ...TYPICAL_FIGURES, [k]: TYPICAL_FIGURES[k] * x });
+      if (base.ok && low.ok) expect(low.F).toBeLessThanOrEqual(base.F * (1 + 1e-12));
+    }), RUNS));
+  }
+  it('the turbines balance: the gas generator pays the compressor, the propeller gets the power turbine work through the gearbox', () =>
+    fc.assert(fc.property(design, (i) => {
+      const r = realTurboprop(i, TYPICAL_FIGURES);
+      if (!r.ok) return;
+      const { gc, gt, etam, etg } = TYPICAL_FIGURES, T = r.T, Tt45 = T[4]! * r.prop!.ttH;
+      expect(near(gc.cp * (T[3]! - T[2]!), etam * (1 + r.f) * gt.cp * (T[4]! - Tt45), 1e-9)).toBe(true);
+      expect(near(r.prop!.power * 1000, etg * etam * (1 + r.f) * gt.cp * (Tt45 - T[5]!), 1e-9)).toBe(true);
+    }), RUNS));
+  it('η0 = F·V0/(f·hPR) = ηT·ηP', () => fc.assert(fc.property(design, (i) => {
+    const r = realTurboprop(i, TYPICAL_FIGURES);
+    if (r.ok) expect(near(r.eta0, (r.F * r.V0) / (r.f * 42.8e6), 1e-9)).toBe(true);
+  }), RUNS));
 });
