@@ -32,7 +32,7 @@ function core({ M0, Tt4, T0, pic = 1 }: CycleInputs, fig: Figures) {
 /**
  * Real turboprop (Mattingly 1996, Sec. 7-7, Eqs. 7-114). The gas generator turbine drives the compressor;
  * the power turbine, through a gearbox, drives the propeller. The design choice is the total turbine
- * temperature ratio τt = τtH·τtL, as in the ideal turboprop (ch. 5), which is this cycle with IDEAL_FIGURES.
+ * temperature ratio τt = τtH·τtL, as in the ideal turboprop (Sec. 5-13), which is this cycle with IDEAL_FIGURES.
  * Work coefficients, C = power/(ṁ0·cpc·T0), per kilogram of core air:
  *   propeller  Cprop = ηprop·ηg·ηm·(1 + f)·τλ·τtH·(1 − τtL)
  *   core jet   Cc = (γc − 1)·M0·((1 + f)·V9/a0 − M0)

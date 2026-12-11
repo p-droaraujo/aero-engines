@@ -55,7 +55,7 @@ export function mixerState(g6: Gas, g16: Gas, g6A: Gas, M6: number, a1: number, 
  * constant-area mixer (Eqs. 7-68 to 7-81) set by the core Mach number M6 at its entry; the mixer's
  * total pressure ratio is that mixing loss times the friction loss πM max. M6 = 0 is the limit of
  * mixing at rest, with no mixing loss, as in the ideal cycle.
- * The ideal turbofans (ch. 5) are these cycles with IDEAL_FIGURES.
+ * The ideal turbofans (Secs. 5-9 and 5-12) are these cycles with IDEAL_FIGURES.
  */
 export function realTurbofan(inputs: CycleInputs, fig: Figures): CycleResult {
   return inputs.mixed ? mixed(inputs, fig) : separate(inputs, fig);
