@@ -22,7 +22,9 @@ function separate({ M0, Tt4, T0, pic = 1, pif = 1, alpha = 0 }: CycleInputs): Cy
   let why: Reason | null = null;
   if (T0 * tr * tc >= Tt4) why = 'compressor-too-hot';
   else if (tr * tc <= 1) why = 'at-rest';
-  else if (!(tt > 0 && tr * tc * tt > 1)) why = 'turbine-work';
+  else if (!(tt > 0)) why = 'turbine-work';
+  // the turbine drives the fan and compressor but leaves the core below ambient pressure
+  else if (!(tr * tc * tt > 1)) why = 'nozzle-pressure';
   const V9a0 = why ? 0 : Math.sqrt((2 / (GAMMA - 1)) * (tl / (tr * tc)) * (tr * tc * tt - 1));
   const V19a0 = why ? 0 : Math.sqrt((2 / (GAMMA - 1)) * Math.max(0, tr * tf - 1));
   const Tt2 = T0 * tr, Tt3 = Tt2 * tc, Tt5 = Tt4 * tt, Tt13 = Tt2 * tf;
