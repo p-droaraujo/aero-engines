@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ENGINES, ENGINE_ORDER, type EngineId, type Inputs } from '../../content';
+import { ENGINES, ENGINE_ORDER, type CycleMode, type EngineId, type Inputs } from '../../content';
 import type { CycleResult } from '../../physics';
 import { SWEEP, flies, hasF, machRange, run, sweep, useApp, type CompareState, type Flight, type Pt } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
@@ -41,7 +41,7 @@ function useSize<T extends HTMLElement>() {
 }
 
 /** Everything one render of the chart needs: the SVG children and the points to hover. */
-function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, Inputs>, act: Actions): { els: ReactNode[]; hits: Hit[] } {
+function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, Inputs>, act: Actions, m: CycleMode = 'ideal'): { els: ReactNode[]; hits: Hit[] } {
   const els: ReactNode[] = [], hits: Hit[] = [];
   const { lens, flight, open } = c;
   const visible = ENGINE_ORDER.filter((id) => !c.hidden.includes(id));
@@ -88,7 +88,7 @@ function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, I
     const gy = lens === 'map' ? (r: CycleResult) => cv('S', r.S) : (r: CycleResult) => r.etaT;
     const data = ids.map((id) => {
       const sk = SWEEP[id], c0 = sk && ENGINES[id].controls.find((x) => x.k === sk);
-      return { id, now: run(id, inputs[id], flight), sw: c0 ? sweep(id, inputs[id], flight, c0.k, c0.min, c0.max) : [] };
+      return { id, now: run(id, inputs[id], flight, {}, m), sw: c0 ? sweep(id, inputs[id], flight, c0.k, c0.min, c0.max, m) : [] };
     });
     const all = data.flatMap((d) => [d.now, ...d.sw.map((p) => p.r)]).filter((r) => r.ok);
     const xs = lens === 'map' ? nice(0, Math.max(cv('Fs', 100), ...all.map(gx))) : nice(0, 1);
@@ -114,7 +114,7 @@ function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, I
       hits.push({ x: X(gx(d.now)), y: Y(gy(d.now)), id: d.id, r: d.now, label: t.compare.asSet, act: () => act.open(d.id) });
     }
   } else {
-    const data = visible.map((id) => ({ id, sw: sweep(id, inputs[id], flight, 'M0', Math.max(0.05, machRange(id)[0]), machRange(id)[1]) }));
+    const data = visible.map((id) => ({ id, sw: sweep(id, inputs[id], flight, 'M0', Math.max(0.05, machRange(id)[0]), machRange(id)[1], m) }));
     const xs = nice(0, Math.max(1, ...visible.map((id) => machRange(id)[1])), 5);
     const gap = 64, ph = (H - M.t - M.b - gap) / 2;
     const plots: ['F' | 'S', number, string, string, number][] = [['F', 0, t.compare.axes.Fm(unitOf('Fs')), t.compare.axes.Ft, 2500], ['S', 1, t.compare.axes.Sm(unitOf('S')), t.compare.axes.St, 80]];
@@ -132,7 +132,7 @@ function build(W: number, H: number, c: CompareState, inputs: Record<EngineId, I
         curve(d.id, pts.map((p) => [X(p.v), Y(val(p.r))]));
         for (const p of pts) hits.push({ x: X(p.v), y: Y(val(p.r)), id: d.id, r: p.r, label: `M0 ${fmt(p.v, 2)}`, act: () => act.mach(d.id, snap(p.v, 0.05)) });
         if (flies(d.id, flight.M0)) {
-          const r = run(d.id, inputs[d.id], flight);
+          const r = run(d.id, inputs[d.id], flight, {}, m);
           if (r.ok && val(r) <= ys.b) dot(d.id, X(flight.M0), Y(val(r)));
         }
       }
@@ -197,8 +197,9 @@ const BRACKETS: React.CSSProperties[] = [
 export function CompareChart() {
   const c = useApp((s) => s.compare);
   const inputs = useApp((s) => s.inputs);
+  const cycle = useApp((s) => s.cycle);
   const [ref, { w, h }] = useSize<HTMLDivElement>();
-  const { els, hits } = useMemo(() => (w > 0 && h > 0 ? build(w, h, c, inputs, ACT) : { els: [], hits: [] }), [w, h, c, inputs]);
+  const { els, hits } = useMemo(() => (w > 0 && h > 0 ? build(w, h, c, inputs, ACT, cycle) : { els: [], hits: [] }), [w, h, c, inputs, cycle]);
   const name = (id: EngineId) => { const o = optionsOf(id, inputs[id]); return ENGINES[id].name + (o ? ` + ${o}` : ''); };
   return (
     <div className="chartwrap">

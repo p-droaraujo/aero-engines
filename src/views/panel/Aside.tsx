@@ -1,5 +1,5 @@
 import { GLOSSARY, shown, type InputKey } from '../../content';
-import { engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
+import { ctxOf, engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { ValueEdit } from '../common/ValueEdit';
@@ -91,7 +91,8 @@ function Card() {
   const part = picked ? engine.parts[picked] : it.part ? engine.parts[it.part] : undefined;
   const title = part?.name ?? it.title ?? '';
   const body = part?.text ?? it.body ?? '';
-  const rows = picked ? [] : (it.kv?.(results, inputs) ?? []);
+  const cycle = useApp((s) => s.cycle);
+  const rows = picked ? [] : (it.kv?.(results, inputs, ctxOf(engine, inputs, cycle)) ?? []);
   const tag = pickedTag ? GLOSSARY[pickedTag] : undefined;
   return (
     <div className="card" aria-live="polite">

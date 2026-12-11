@@ -1,5 +1,5 @@
 import { CP, type CycleResult, type Station } from '../../physics';
-import { engineOf, itemOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
+import { engineOf, itemOf, pinnedCycleOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
 import { t } from '../../i18n';
 import { useTip } from '../common/tip';
 import { Axes, niceStep, PADL, PADR, plotH, ticks, useChartBox } from './axes';
@@ -44,7 +44,8 @@ export function TsChart() {
   const d = drawn ? cyclePath(r, sx, sy) : '';
   const engine = useApp(engineOf);
   const pin = useApp(pinnedOf);
-  const ref = pin ? pinnedResult(engine, pin) : null;
+  const pinCycle = useApp(pinnedCycleOf);
+  const ref = pin ? pinnedResult(engine, pin, pinCycle) : null;
   const ghost = ref && drawable(ref) ? cyclePath(ref, sx, sy) : null;
   // the axes in the shown units: ticks on round shown values, placed through SI
   const xt = ticks(0, cv('s', S_MAX), 5), xd = xt[1]! < 1 ? 1 : 0;

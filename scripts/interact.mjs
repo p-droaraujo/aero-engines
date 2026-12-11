@@ -254,13 +254,13 @@ await page.locator('nav.engines a', { hasText: 'Turbojet' }).click();
 await page.waitForSelector('.card h3');
 
 // language: Portuguese on request, English back; the choice is remembered
-await page.locator('.lang-btn').first().click();
+await page.locator('.lang-btn').nth(1).click();
 await page.locator('.lang-menu button', { hasText: 'Português' }).click();
 await page.waitForTimeout(500);
 check((await page.locator('.lenses button').first().textContent()) === 'Anatomia' && (await page.evaluate(() => document.documentElement.lang)) === 'pt-BR', 'Português: lenses and <html lang> switch');
 await page.reload(); await page.waitForTimeout(1200);
 check((await page.locator('.lenses button').first().textContent()) === 'Anatomia', 'the language survives a reload');
-await page.locator('.lang-btn').first().click();
+await page.locator('.lang-btn').nth(1).click();
 await page.locator('.lang-menu button', { hasText: 'English' }).click();
 await page.waitForTimeout(400);
 check((await page.locator('.lenses button').first().textContent()) === 'Anatomy', 'English again');
@@ -269,7 +269,7 @@ check((await page.locator('.lenses button').first().textContent()) === 'Anatomy'
 await page.goto(`${BASE}/#/turbojet/perf/pic?M0=2&pic=10&Tt4=1670&h=11`);
 await page.waitForTimeout(600);
 const before = await hash();
-await page.locator('.lang-btn').nth(1).click();
+await page.locator('.lang-btn').first().click();
 await page.locator('.lang-menu button', { hasText: 'Imperial' }).click();
 await page.waitForTimeout(400);
 const foot = await page.locator('footer').innerText();
@@ -282,11 +282,30 @@ await tt4.locator('.val').click(); await tt4.locator('.val-edit input').fill('30
 await page.waitForTimeout(400);
 check(new URLSearchParams((await hash()).split('?')[1]).get('Tt4') === '1666.67', `a typed 3,000 °R is stored as 1666.67 K (${new URLSearchParams((await hash()).split('?')[1]).get('Tt4')})`);
 await page.reload(); await page.waitForTimeout(1200);
-check((await page.locator('.lang-btn').nth(1).textContent()).includes('IMP'), 'the unit system survives a reload');
-await page.locator('.lang-btn').nth(1).click();
+check((await page.locator('.lang-btn').first().textContent()).includes('IMP'), 'the unit system survives a reload');
+await page.locator('.lang-btn').first().click();
 await page.locator('.lang-menu button', { hasText: 'SI' }).click();
 await page.waitForTimeout(300);
 check(/N·s\/kg/.test(await page.locator('footer').innerText()), 'SI again');
+
+// the cycle: one switch in the header for every engine and Compare; the link carries it
+await page.evaluate(() => { location.hash = '#/turboprop/perf/tt'; });
+await page.waitForTimeout(500);
+await page.locator('header .cycle button', { hasText: 'Real' }).click();
+await page.waitForTimeout(500);
+check((await hash()).includes('cycle=real') && (await page.locator('.hud-meta').first().textContent()).startsWith('REAL CYCLE'), 'Real: the link and the HUD say so');
+check(new URLSearchParams((await hash()).split('?')[1]).get('tt') === '0.6' && !/—/.test(await page.locator('footer').innerText()), 'Real: the turboprop moves to its real default τt 0.6 and runs');
+await page.locator('footer .btn', { hasText: 'Pin' }).click();
+await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
+await page.waitForTimeout(400);
+check(!/[?&]cycle=real/.test(await hash()) && (await hash()).includes('ref.cycle=real') && new URLSearchParams((await hash()).split('?')[1]).get('tt') === '0.5', 'Ideal again: τt back to 0.5, the pin keeps its real cycle');
+await page.locator('footer .btn', { hasText: 'Unpin' }).click();
+await page.locator('header .cycle button', { hasText: 'Real' }).click();
+await page.locator('nav.engines a', { hasText: 'Compare' }).click();
+await page.waitForTimeout(600);
+check((await hash()).startsWith('#/compare/') && (await hash()).includes('cycle=real') && (await page.locator('header .cycle button[aria-pressed="true"]').textContent()) === 'Real', 'Compare keeps the cycle');
+await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
+await page.waitForTimeout(300);
 
 check(errors.length === 0, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
 await browser.close();

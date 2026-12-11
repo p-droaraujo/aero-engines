@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Inputs } from '../content';
 import { format, parse, type Route } from './route';
-import { change, compute, inputsOf, pinnedOf, pinnedResult, routeOf, useApp } from './store';
+import { change, compute, inputsOf, pinnedCycleOf, pinnedOf, pinnedResult, routeOf, useApp } from './store';
+import { ctxOf } from './cycle';
+import { t } from '../i18n';
 import { absolute, csvFileName, toCsv } from './csv';
 import { CMP_LENSES, COMPARE_DEFAULT, FLIGHT_RANGE, compareCsv, compareCsvName, run } from './compare';
 import { back, factorOf, units, type Quantity } from '../lib/units';
@@ -18,7 +20,7 @@ const reachable: fc.Arbitrary<Route> = fc.constantFrom(...ENGINE_ORDER).chain((e
   return fc.tuple(fc.integer({ min: 0, max: e.lenses.length - 1 }), values).chain(([lens, all]) => {
     const inputs = Object.fromEntries(e.controls.filter((c) => shown(c, all)).map((c) => [c.k, all[c.k]])) as Partial<Inputs>;
     const items = e.lenses[lens]!.items.flatMap((it, i) => (shown(it, all) ? [i] : []));
-    return fc.constantFrom(...items).map((item) => ({ mode: 'engine' as const, engine, lens, item, inputs }));
+    return fc.tuple(fc.constantFrom(...items), fc.boolean()).map(([item, real]) => ({ mode: 'engine' as const, engine, lens, item, inputs, ...(real ? { cycle: 'real' as const } : {}) }));
   });
 });
 
@@ -67,11 +69,12 @@ describe('store', () => {
         const s = useApp.getState();
         if (ENGINES[s.engine].controls.some((c) => c.k === 'ab')) s.setInput('ab', v);
       }),
+      fc.constantFrom('ideal', 'real').map((m) => () => useApp.getState().setCycle(m as 'ideal' | 'real')),
     );
     fc.assert(fc.property(fc.array(action, { maxLength: 30 }), (acts) => {
       for (const a of acts) a();
       const s = useApp.getState();
-      expect(s.results).toEqual(compute(ENGINES[s.engine], inputsOf(s)));
+      expect(s.results).toEqual(compute(ENGINES[s.engine], inputsOf(s), s.cycle));
       const it = ENGINES[s.engine].lenses[s.lens]?.items[s.item];
       expect(it).toBeDefined();
       expect(shown(it!, inputsOf(s)), it!.id).toBe(true);
@@ -197,7 +200,7 @@ describe('compare', () => {
       expect(rows[0]).toContain('h_kft,Tt4_°R');
       expect(rows[0]).toContain('S_lbm/(lbf.h)');
       expect(compareCsvName(COMPARE_DEFAULT.flight)).toMatch(/-imp\.csv$/);
-      const tt4 = Number(rows[1]!.split(',')[3]);
+      const tt4 = Number(rows[1]!.split(',')[4]);
       expect(back('T', tt4)).toBeCloseTo(COMPARE_DEFAULT.flight.Tt4, 0);
     } finally { units.sys = 'si'; }
   });
@@ -296,3 +299,79 @@ describe('pinned reference', () => {
     }));
   });
 });
+
+describe('cycle mode', () => {
+  const st = () => useApp.getState();
+  it('a link without cycle=real opens the ideal cycle; with it, the real one, and the URL keeps it', () => {
+    st().applyRoute(parse('#/turbojet/cycle/brayton?pic=10'));
+    expect(st().cycle).toBe('ideal');
+    expect(st().results.real).toBeUndefined();
+    st().applyRoute(parse('#/turbojet/cycle/brayton?cycle=real&pic=10'));
+    expect(st().cycle).toBe('real');
+    expect(st().results).toEqual(ENGINES.turbojet.real({ ...inputsOf(st()), T0: st().results.T0 }, ENGINES.turbojet.figures));
+    expect(format(routeOf(st()))).toMatch(/\?cycle=real&/);
+    st().setCycle('ideal');
+    expect(format(routeOf(st()))).not.toContain('cycle=');
+  });
+
+  it('switching carries a value still at the old default to the new one, and leaves a chosen value alone', () => {
+    st().applyRoute(parse('#/turboprop/perf/tt'));
+    expect(inputsOf(st()).tt).toBe(ENGINES.turboprop.defaults.tt);
+    st().setCycle('real');
+    expect(inputsOf(st()).tt).toBe(ENGINES.turboprop.realDefaults!.tt);
+    expect(st().results.ok).toBe(true);
+    st().setCycle('ideal');
+    expect(inputsOf(st()).tt).toBe(ENGINES.turboprop.defaults.tt);
+    st().setInput('tt', 0.7);
+    st().setCycle('real');
+    expect(inputsOf(st()).tt).toBe(0.7);
+    st().setCycle('ideal');
+  });
+
+  it('every engine runs a real cycle at its defaults', () => {
+    for (const id of ENGINE_ORDER) {
+      st().applyRoute(parse(`#/${id}/anatomy/overview?cycle=real`));
+      expect(st().results.ok, id).toBe(true);
+      expect(st().results.real, id).toBeDefined();
+    }
+    st().setCycle('ideal');
+  });
+
+  it('a pin keeps the mode it was taken in, through a link', () => {
+    st().applyRoute(parse('#/turbojet/anatomy/overview?pic=10'));
+    st().setPinned(true);
+    st().setCycle('real');
+    const link = format(routeOf(st()));
+    expect(link).toContain('cycle=real');
+    expect(link).toContain('ref.cycle=ideal');
+    st().setPinned(false);
+    st().applyRoute(parse(link));
+    expect(pinnedCycleOf(st())).toBe('ideal');
+    expect(pinnedResult(ENGINES.turbojet, pinnedOf(st())!, pinnedCycleOf(st())).real).toBeUndefined();
+    st().setPinned(false);
+    st().setCycle('ideal');
+  });
+
+  it('Compare carries the mode in its link and runs every engine in it', () => {
+    const r = parse('#/compare/map?cycle=real&M0=0.8');
+    expect(r).toMatchObject({ mode: 'compare', cycle: 'real' });
+    st().applyRoute(r);
+    expect(st().cycle).toBe('real');
+    expect(format(routeOf(st()))).toMatch(/^#\/compare\/map\?cycle=real/);
+    expect(compareCsv(st().inputs, st().compare, 'real').split('\n')[1]).toContain(',real,');
+    st().applyRoute(parse('#/compare/map'));
+    expect(st().cycle).toBe('ideal');
+  });
+
+  it('the real optimum rows sit where the real cycle peaks', () => {
+    const e = ENGINES.turbojet, i = { ...e.defaults, M0: 2, pic: 10 };
+    const x = ctxOf(e, i, 'real');
+    const it = e.lenses.flatMap((l) => l.items).find((k) => k.id === 'pic')!;
+    const row = it.kv!(compute(e, i, 'real'), i, x).find(([k]) => k === t.rows.peakPic);
+    const best = Number(row![1].replace(',', ''));
+    const F = (p: number) => compute(e, { ...i, pic: p }, 'real').F;
+    expect(F(best)).toBeGreaterThan(F(best * 0.97));
+    expect(F(best)).toBeGreaterThan(F(best * 1.03));
+  });
+});
+

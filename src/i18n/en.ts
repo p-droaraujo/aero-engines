@@ -8,6 +8,7 @@ export const en = {
   brand: 'Propulsion Lab',
   brandHome: 'Propulsion Lab, home',
   tabs: { theory: 'Theory', engines: 'Engines', compare: 'Compare' },
+  cycle: { title: 'Cycle', ideal: 'Ideal', real: 'Real' },
   madeBy: 'made by',
   darkTheme: 'Dark theme',
   lens: 'Lens',
@@ -21,7 +22,7 @@ export const en = {
   source: 'Source code on GitHub',
   tools: { explode: 'Explode', casing: 'Casing', flow: 'Flow', grid: 'Grid', labels: 'Labels', rotation: 'Rotation', recenter: 'Recenter' },
   noWebgl: 'WebGL is not available in this browser.',
-  hud: (alt: string) => `IDEAL CYCLE · ISA ${alt}`,
+  hud: (alt: string, real: boolean) => `${real ? 'REAL' : 'IDEAL'} CYCLE · ISA ${alt}`,
   readouts: {
     F: '[[F:F/ṁ0, specific thrust]]',
     S: '[[S:S, fuel consumption]]',

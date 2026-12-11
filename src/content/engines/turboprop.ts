@@ -1,4 +1,4 @@
-import { compressorStages, drawnStages, turbineStages, turboprop as cycle } from '../../physics';
+import { SUBSONIC_FIGURES, compressorStages, drawnStages, realTurboprop, turbineStages, turboprop as cycle } from '../../physics';
 import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
 import type { Engine } from '../types';
@@ -13,6 +13,8 @@ export const turboprop: Engine = {
   id: 'turboprop',
   name: 'Turboprop',
   cycle,
+  real: realTurboprop,
+  figures: SUBSONIC_FIGURES,
   controls: [
     { k: 'M0', label: M0_LABEL, min: 0.1, max: 0.9, step: 0.05, digits: 2 },
     { k: 'pic', label: '[[pic:Pressure ratio πc]]', min: 2, max: 30, step: 0.5, digits: 1, note: (i) => t.notes.stages(compressorStages(i.pic ?? 1), ggStages(drawnStages(i.pic ?? 1)) + PT_STAGES) },
@@ -23,6 +25,8 @@ export const turboprop: Engine = {
     massFlow('[[mdot:Core air flow ṁ0]]'),
   ],
   defaults: { M0: 0.6, pic: 15, Tt4: 1500, tt: 0.5, etaProp: 0.83, h: 6, mdot: MDOT_DEFAULT },
+  // the hot gas (γt 1.3) drops more pressure for the same τt: at 0.5 it would leave below ambient pressure
+  realDefaults: { tt: 0.6 },
   parts: {
     prop: { name: 'Propeller', short: 'Propeller', text: 'Six [[propblade:propeller blades]] on a hub, as on the ATR 72; the Dash 8-100 uses four. They move a very large mass of air a little: most of the thrust, at a high [[etaP:propulsive efficiency]], as long as the flight is slow.' },
     rgb: { name: 'Reduction gearbox', short: 'Gearbox', text: 'The power turbine spins far too fast for the propeller. The [[rgb:reduction gearbox]] in the nose slows the shaft by 13 to 23 times, depending on the engine (15 on a PT6A), and multiplies its torque.' },
@@ -57,7 +61,7 @@ export const turboprop: Engine = {
       { id: 'efficiency', title: 'Efficiency', body: 'Thermal efficiency is the core\'s, $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$ and the [[eta0:overall efficiency]] counts the thrust work against the fuel energy, $$\\eta_0 = \\frac{F\\,V_0}{f\\,h_{PR}}$$', kv: (r) => [kEtaT(r), kEta0(r)], scene: { inset: 'ts' } },
     ] },
     { id: 'perf', name: 'Performance', items: [
-      { id: 'tt', title: 'Power split', body: 'Lowering [[tt:τt]] moves energy from the jet to the propeller. Thrust peaks where the core jet leaves at the flight speed divided by the propeller efficiency: $$V_9 = \\frac{V_0}{\\eta_{prop}}$$', kv: (r, i) => [kOptTt(r, i.etaProp ?? 0.83), kF(r), kS(r)], scene: sweep('tt') },
+      { id: 'tt', title: 'Power split', body: 'Lowering [[tt:τt]] moves energy from the jet to the propeller. In the ideal cycle, thrust peaks where the core jet leaves at the flight speed divided by the propeller efficiency: $$V_9 = \\frac{V_0}{\\eta_{prop}}$$', kv: (r, i, x) => [kOptTt(r, i.etaProp ?? 0.83, x), kF(r), kS(r)], scene: sweep('tt') },
       { id: 'etaProp', title: 'Propeller efficiency', body: 'Thrust scales almost directly with [[etaProp:ηprop]], since most of it comes from the propeller. Fuel per kilogram of air does not change, so fuel per newton falls as the propeller improves.', kv: (r) => [kF(r), kS(r)], scene: sweep('etaProp') },
       { id: 'pic', title: 'Pressure ratio', body: 'As in every gas turbine, more compression means higher thermal efficiency and less fuel per newton.', kv: (r) => [kEtaT(r), kF(r), kS(r)], scene: sweep('pic', ['S', 'etaT']) },
       { id: 'mach', title: 'Flight Mach', body: 'The propeller turns power into thrust, and thrust is power divided by speed: the faster the flight, the less thrust from the same power. Near Mach 0.7 the blade tips approach the speed of sound and the propeller loses efficiency, which this ideal model does not show.', kv: (r) => [kF(r), kS(r), kEta0(r)], scene: sweep('M0') },

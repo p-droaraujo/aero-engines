@@ -1,4 +1,4 @@
-import type { Cycle, CycleResult, Reason, Station } from '../physics';
+import type { Cycle, CycleInputs, CycleResult, Figures, Reason, Station } from '../physics';
 
 /**
  * Rich text: plain text with two marks only.
@@ -53,6 +53,15 @@ export interface Scene {
 /** A key–value row: [label (rich), value]. */
 export type Row = [Rich, string];
 
+/** Ideal: every component perfect. Real: the component losses of Mattingly ch. 7. */
+export type CycleMode = 'ideal' | 'real';
+
+/** What an item's rows may ask besides the result: the mode, and the cycle again with some inputs changed. */
+export interface Ctx {
+  real: boolean;
+  again: (over: Partial<Inputs>) => CycleResult;
+}
+
 export interface Item {
   id: string;
   /** chip text when it differs from the title */
@@ -61,7 +70,7 @@ export interface Item {
   part?: string;
   title?: string;
   body?: Rich;
-  kv?: (r: CycleResult, i: Inputs) => Row[];
+  kv?: (r: CycleResult, i: Inputs, x: Ctx) => Row[];
   scene: Scene;
   /** shown only when this holds, e.g. the dry Brayton item only with the afterburner off */
   when?: (i: Inputs) => boolean;
@@ -91,9 +100,16 @@ export interface PartInfo {
 export interface Engine {
   id: EngineId;
   name: string;
+  /** the ideal cycle */
   cycle: Cycle;
+  /** the real cycle, with the component figures given */
+  real: (i: CycleInputs, fig: Figures) => CycleResult;
+  /** typical figures of this engine's installation (Mattingly Table 6-2, level 4) */
+  figures: Figures;
   controls: Control[];
   defaults: Inputs;
+  /** defaults that differ in the real cycle (the hot gas expands differently) */
+  realDefaults?: Partial<Inputs>;
   /** every part any configuration can show; the 3D model says which ones it built */
   parts: Record<string, PartInfo>;
   lenses: Lens[];

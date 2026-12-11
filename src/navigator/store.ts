@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Engine, type InputKey, type Inputs, type Item, type Lens } from '../content';
-import { isa, type CycleResult, type Station } from '../physics';
+import { ENGINES, ENGINE_ORDER, shown, type CycleMode, type EngineId, type Engine, type InputKey, type Inputs, type Item, type Lens } from '../content';
+import type { CycleResult, Station } from '../physics';
+import { carry, compute, defaultsOf } from './cycle';
 import { format, parse, type Route } from './route';
 import { writeLast } from './last';
 import { COMPARE_DEFAULT, designDiff, type CompareState } from './compare';
@@ -23,6 +24,8 @@ export interface ViewOptions {
 
 export interface AppState {
   mode: 'engine' | 'theory' | 'compare';
+  /** ideal or real cycle, for every engine and page */
+  cycle: CycleMode;
   engine: EngineId;
   lens: number;
   item: number;
@@ -41,6 +44,8 @@ export interface AppState {
   compare: CompareState;
   /** the reference design pinned on each engine (its full inputs), if any */
   pinned: Partial<Record<EngineId, Inputs>>;
+  /** the mode each pin was taken in */
+  pinnedCycle: Partial<Record<EngineId, CycleMode>>;
 
   applyRoute: (r: Route) => void;
   goItem: (lens: number, item: number, tag?: string | null) => void;
@@ -58,11 +63,11 @@ export interface AppState {
   setInputOf: (id: EngineId, k: InputKey, v: number) => void;
   /** pin the current engine's design as its reference, or unpin it */
   setPinned: (on: boolean) => void;
+  /** switch every engine to the ideal or the real cycle */
+  setCycle: (m: CycleMode) => void;
 }
 
 const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-export const compute = (e: Engine, i: Inputs): CycleResult => e.cycle({ ...i, T0: isa(i.h * 1000).T });
 
 const initialInputs = (): Record<EngineId, Inputs> => Object.fromEntries(ENGINE_ORDER.map((id) => [id, { ...ENGINES[id].defaults }])) as Record<EngineId, Inputs>;
 
@@ -71,6 +76,10 @@ const visibleItem = (e: Engine, lens: number, item: number, i: Inputs): number =
   const items = e.lenses[lens]!.items;
   return items[item] && shown(items[item], i) ? item : Math.max(0, items.findIndex((it) => shown(it, i)));
 };
+
+/** Every engine's inputs carried from one mode to the other. */
+const carried = (all: Record<EngineId, Inputs>, from: CycleMode, to: CycleMode): Record<EngineId, Inputs> =>
+  from === to ? { ...all } : (Object.fromEntries(ENGINE_ORDER.map((id) => [id, carry(ENGINES[id], all[id], to)])) as Record<EngineId, Inputs>);
 
 /* ---------- URL writing: items push history, sliders replace it at most once per frame ---------- */
 let urlFrame = 0;
@@ -89,18 +98,19 @@ function writeUrl(hash: string, push: boolean): void {
   });
 }
 
-export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 'section' | 'inputs' | 'compare'> & { pinned?: AppState['pinned'] }): Route => {
+export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 'section' | 'inputs' | 'compare'> & { cycle?: CycleMode; pinned?: AppState['pinned']; pinnedCycle?: AppState['pinnedCycle'] }): Route => {
+  const cycle = s.cycle ?? 'ideal';
   if (s.mode === 'theory') return { mode: 'theory', section: s.section };
   if (s.mode === 'compare') {
     const inputs: Partial<Record<EngineId, Partial<Inputs>>> = {};
     for (const id of ENGINE_ORDER) {
-      const d = designDiff(id, s.inputs[id]);
+      const d = designDiff(id, s.inputs[id], cycle);
       if (Object.keys(d).length) inputs[id] = d;
     }
-    return { mode: 'compare', lens: s.compare.lens, flight: s.compare.flight, hidden: s.compare.hidden, inputs };
+    return { mode: 'compare', cycle, lens: s.compare.lens, flight: s.compare.flight, hidden: s.compare.hidden, inputs };
   }
   const pinned = s.pinned?.[s.engine];
-  return { mode: 'engine', engine: s.engine, lens: s.lens, item: s.item, inputs: s.inputs[s.engine], ...(pinned ? { pinned } : {}) };
+  return { mode: 'engine', cycle, engine: s.engine, lens: s.lens, item: s.item, inputs: s.inputs[s.engine], ...(pinned ? { pinned, pinnedCycle: s.pinnedCycle?.[s.engine] ?? cycle } : {}) };
 };
 
 export const useApp = create<AppState>()((set, get) => {
@@ -112,6 +122,7 @@ export const useApp = create<AppState>()((set, get) => {
 
   return {
     mode: 'engine',
+    cycle: 'ideal',
     engine: 'ramjet',
     lens: 0,
     item: 0,
@@ -125,6 +136,7 @@ export const useApp = create<AppState>()((set, get) => {
     recenter: 0,
     compare: COMPARE_DEFAULT,
     pinned: {},
+    pinnedCycle: {},
 
     applyRoute: (r) => {
       if (r.mode === 'theory') {
@@ -133,24 +145,27 @@ export const useApp = create<AppState>()((set, get) => {
         return;
       }
       if (r.mode === 'compare') {
-        const s = get();
-        const inputs = { ...s.inputs };
+        const s = get(), cycle = r.cycle ?? 'ideal';
+        const inputs = carried(s.inputs, s.cycle, cycle);
         for (const id of ENGINE_ORDER) if (r.inputs[id]) inputs[id] = { ...inputs[id], ...r.inputs[id] };
         set({
-          mode: 'compare', hoverTag: null, inputs, results: compute(ENGINES[s.engine], inputs[s.engine]),
+          mode: 'compare', cycle, hoverTag: null, inputs, results: compute(ENGINES[s.engine], inputs[s.engine], cycle),
           compare: { ...s.compare, lens: r.lens, flight: { ...s.compare.flight, ...r.flight }, hidden: r.hidden },
         });
         writeLast(format(routeOf(get())));
         return;
       }
-      const s = get();
-      const inputs = { ...s.inputs, [r.engine]: { ...s.inputs[r.engine], ...r.inputs } };
+      const s = get(), cycle = r.cycle ?? 'ideal';
+      const base = carried(s.inputs, s.cycle, cycle);
+      const inputs = { ...base, [r.engine]: { ...base[r.engine], ...r.inputs } };
       const item = visibleItem(ENGINES[r.engine], r.lens, r.item, inputs[r.engine]);
       // the link holds the engine's pin: no ref.* means no pin
-      const pinned = { ...s.pinned };
-      if (r.pinned) pinned[r.engine] = { ...ENGINES[r.engine].defaults, ...r.pinned };
-      else delete pinned[r.engine];
-      set({ ...enterItem(r.engine, r.lens, item), section: null, inputs, pinned, results: compute(ENGINES[r.engine], inputs[r.engine]) });
+      const pinned = { ...s.pinned }, pinnedCycle = { ...s.pinnedCycle };
+      if (r.pinned) {
+        pinnedCycle[r.engine] = r.pinnedCycle ?? cycle;
+        pinned[r.engine] = { ...defaultsOf(ENGINES[r.engine], pinnedCycle[r.engine]!), ...r.pinned };
+      } else { delete pinned[r.engine]; delete pinnedCycle[r.engine]; }
+      set({ ...enterItem(r.engine, r.lens, item), cycle, section: null, inputs, pinned, pinnedCycle, results: compute(ENGINES[r.engine], inputs[r.engine], cycle) });
       writeLast(format(routeOf(get())));
     },
 
@@ -171,7 +186,7 @@ export const useApp = create<AppState>()((set, get) => {
     setInput: (k, v) => {
       const s = get();
       const inputs = { ...s.inputs, [s.engine]: { ...s.inputs[s.engine], [k]: v } };
-      set({ inputs, results: compute(ENGINES[s.engine], inputs[s.engine]) });
+      set({ inputs, results: compute(ENGINES[s.engine], inputs[s.engine], s.cycle) });
       // an option switched off can hide the open item: fall back to the first item still shown
       const item = visibleItem(ENGINES[s.engine], s.lens, s.item, inputs[s.engine]);
       if (item !== s.item) set(enterItem(s.engine, s.lens, item));
@@ -208,17 +223,30 @@ export const useApp = create<AppState>()((set, get) => {
       const s = get();
       if (s.mode === 'engine' && id === s.engine) return s.setInput(k, v);
       const inputs = { ...s.inputs, [id]: { ...s.inputs[id], [k]: v } };
-      set({ inputs, ...(id === s.engine ? { results: compute(ENGINES[id], inputs[id]) } : {}) });
+      set({ inputs, ...(id === s.engine ? { results: compute(ENGINES[id], inputs[id], s.cycle) } : {}) });
       writeUrl(format(routeOf(get())), false);
     },
 
     setPinned: (on) => {
       const s = get();
-      const pinned = { ...s.pinned };
-      if (on) pinned[s.engine] = { ...s.inputs[s.engine] };
-      else delete pinned[s.engine];
-      set({ pinned });
+      const pinned = { ...s.pinned }, pinnedCycle = { ...s.pinnedCycle };
+      if (on) { pinned[s.engine] = { ...s.inputs[s.engine] }; pinnedCycle[s.engine] = s.cycle; }
+      else { delete pinned[s.engine]; delete pinnedCycle[s.engine]; }
+      set({ pinned, pinnedCycle });
       writeUrl(format(routeOf(get())), false);
+    },
+
+    setCycle: (m) => {
+      const s = get();
+      if (m === s.cycle) return;
+      const inputs = carried(s.inputs, s.cycle, m);
+      set({ cycle: m, inputs, results: compute(ENGINES[s.engine], inputs[s.engine], m) });
+      // the open item may show only in one mode
+      if (s.mode === 'engine') {
+        const item = visibleItem(ENGINES[s.engine], s.lens, s.item, inputs[s.engine]);
+        if (item !== s.item) set(enterItem(s.engine, s.lens, item));
+      }
+      if (s.mode !== 'theory') writeUrl(format(routeOf(get())), true);
     },
   };
 });
@@ -229,11 +257,12 @@ export const lensOf = (s: AppState): Lens => ENGINES[s.engine].lenses[s.lens]!;
 export const itemOf = (s: AppState): Item => lensOf(s).items[s.item]!;
 export const inputsOf = (s: AppState): Inputs => s.inputs[s.engine];
 export const pinnedOf = (s: AppState): Inputs | null => s.pinned[s.engine] ?? null;
+export const pinnedCycleOf = (s: AppState): CycleMode => s.pinnedCycle[s.engine] ?? s.cycle;
 
-/** The pinned design's cycle, memoized on its inputs (they change only on pin and unpin). */
-let pinMemo: { i: Inputs; r: CycleResult } | null = null;
-export function pinnedResult(e: Engine, i: Inputs): CycleResult {
-  if (pinMemo?.i !== i) pinMemo = { i, r: compute(e, i) };
+/** The pinned design's cycle, in the mode it was pinned in, memoized (it changes only on pin and unpin). */
+let pinMemo: { i: Inputs; m: CycleMode; r: CycleResult } | null = null;
+export function pinnedResult(e: Engine, i: Inputs, m: CycleMode = 'ideal'): CycleResult {
+  if (pinMemo?.i !== i || pinMemo.m !== m) pinMemo = { i, m, r: compute(e, i, m) };
   return pinMemo.r;
 }
 
@@ -258,4 +287,4 @@ export function startNavigator(readLast: () => string | null, home: string): voi
   addEventListener('popstate', onNav);
 }
 
-export { ENGINE_ORDER };
+export { ENGINE_ORDER, compute, defaultsOf };

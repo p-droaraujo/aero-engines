@@ -1,7 +1,8 @@
 import { useMemo, useRef } from 'react';
 import type { ChartKey, Control, Engine, InputKey, Inputs } from '../../content';
 import type { CycleResult } from '../../physics';
-import { compute, engineOf, inputsOf, itemOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
+import { compute, engineOf, inputsOf, itemOf, pinnedCycleOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
+import type { CycleMode } from '../../content';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { useTip } from '../common/tip';
@@ -19,15 +20,15 @@ const VALUE: Record<ChartKey, { d: number; v: (r: CycleResult) => number; q?: Qu
 
 /** Sweep runs, memoized by engine, swept parameter and the other inputs. */
 const memo = new Map<string, { v: number; r: CycleResult }[]>();
-function runs(e: Engine, c: Control, i: Inputs) {
+function runs(e: Engine, c: Control, i: Inputs, m: CycleMode) {
   const min = c.k === 'M0' ? Math.max(c.min, 0.05) : c.min;
   const others = e.controls.filter((x) => x.k !== c.k).map((x) => `${x.k}=${i[x.k]}`).join('&');
-  const key = `${e.id}|${c.k}|${others}`;
+  const key = `${e.id}|${m}|${c.k}|${others}`;
   let out = memo.get(key);
   if (!out) {
     out = Array.from({ length: N + 1 }, (_, j) => {
       const v = min + ((c.max - min) * j) / N;
-      return { v, r: compute(e, { ...i, [c.k]: v }) };
+      return { v, r: compute(e, { ...i, [c.k]: v }, m) };
     });
     if (memo.size > 200) memo.clear();
     memo.set(key, out);
@@ -102,13 +103,15 @@ export function SweepCharts() {
   const current = useApp((s) => s.results);
   const scene = useApp((s) => itemOf(s).scene);
   const c = engine.controls.find((x) => x.k === scene.sweep)!;
-  const { min, out } = useMemo(() => runs(engine, c, inputs), [engine, c, inputs]);
+  const cycle = useApp((s) => s.cycle);
+  const { min, out } = useMemo(() => runs(engine, c, inputs, cycle), [engine, c, inputs, cycle]);
   const pin = useApp(pinnedOf);
+  const pinCycle = useApp(pinnedCycleOf);
   const ghost = useMemo<Ghost | null>(() => {
     if (!pin) return null;
-    const r = pinnedResult(engine, pin);
-    return r.ok ? { rows: runs(engine, c, pin).out, at: pin[c.k as InputKey] ?? 0, r } : null;
-  }, [engine, c, pin]);
+    const r = pinnedResult(engine, pin, pinCycle);
+    return r.ok ? { rows: runs(engine, c, pin, pinCycle).out, at: pin[c.k as InputKey] ?? 0, r } : null;
+  }, [engine, c, pin, pinCycle]);
   return (
     <>
       {(scene.charts ?? ['F']).map((k) => (

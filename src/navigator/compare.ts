@@ -1,5 +1,6 @@
-import { ENGINES, ENGINE_ORDER, shown, type Control, type EngineId, type InputKey, type Inputs } from '../content';
-import { isa, type CycleResult } from '../physics';
+import { ENGINES, ENGINE_ORDER, shown, type Control, type CycleMode, type EngineId, type InputKey, type Inputs } from '../content';
+import type { CycleResult } from '../physics';
+import { compute, defaultsOf } from './cycle';
 import { unitOf, units, type Quantity } from '../lib/units';
 import { csvFile, csvNum } from './csv';
 
@@ -45,27 +46,25 @@ export const designControls = (id: EngineId, i: Inputs): Control[] =>
   ENGINES[id].controls.filter((c) => !(FLIGHT_KEYS as InputKey[]).includes(c.k) && c.k !== 'mdot' && (c.toggle || shown(c, i)));
 
 export const merged = (i: Inputs, f: Flight, over: Partial<Inputs> = {}): Inputs => ({ ...i, ...f, ...over });
-export const run = (id: EngineId, i: Inputs, f: Flight, over: Partial<Inputs> = {}): CycleResult => {
-  const m = merged(i, f, over);
-  return ENGINES[id].cycle({ ...m, T0: isa(m.h * 1000).T });
-};
+export const run = (id: EngineId, i: Inputs, f: Flight, over: Partial<Inputs> = {}, m: CycleMode = 'ideal'): CycleResult =>
+  compute(ENGINES[id], merged(i, f, over), m);
 
 export interface Pt { v: number; r: CycleResult }
 const N = 80;
 /** A sweep of one input over [a, b]; points with no cycle drop out. */
-export function sweep(id: EngineId, i: Inputs, f: Flight, k: InputKey, a: number, b: number): Pt[] {
+export function sweep(id: EngineId, i: Inputs, f: Flight, k: InputKey, a: number, b: number, m: CycleMode = 'ideal'): Pt[] {
   const out: Pt[] = [];
   for (let n = 0; n <= N; n++) {
     const v = a + ((b - a) * n) / N;
-    const r = run(id, i, f, { [k]: v });
+    const r = run(id, i, f, { [k]: v }, m);
     if (r.ok) out.push({ v, r });
   }
   return out;
 }
 
-/** The design inputs worth writing to a link: those shown that differ from the engine's defaults. */
-export function designDiff(id: EngineId, i: Inputs): Partial<Inputs> {
-  const d = ENGINES[id].defaults, out: Partial<Inputs> = {};
+/** The design inputs worth writing to a link: those shown that differ from the engine's defaults in that mode. */
+export function designDiff(id: EngineId, i: Inputs, m: CycleMode = 'ideal'): Partial<Inputs> {
+  const d = defaultsOf(ENGINES[id], m), out: Partial<Inputs> = {};
   for (const c of designControls(id, i)) if (i[c.k] !== undefined && i[c.k] !== d[c.k]) out[c.k] = i[c.k];
   return out;
 }
@@ -76,17 +75,17 @@ const DESIGN_COLS: InputKey[] = ['pic', 'pif', 'alpha', 'mix', 'ab', 'Tt7', 'tt'
  * CSV of the comparison: one row per engine shown, its design, the flight condition and the results, in the shown units.
  * '.' as the decimal mark and ',' as the separator, as the engine CSV.
  */
-export function compareCsv(inputs: Record<EngineId, Inputs>, c: CompareState): string {
+export function compareCsv(inputs: Record<EngineId, Inputs>, c: CompareState, cyc: CycleMode = 'ideal'): string {
   const u = (q: Quantity) => unitOf(q).replace(/·/g, '.');
-  const head = ['engine', 'M0', `h_${u('h')}`, `Tt4_${u('T')}`, ...DESIGN_COLS, `F/m0_${u('Fs')}`, `S_${u('S')}`, 'etaT_%', 'etaP_%', 'eta0_%', 'status'];
+  const head = ['engine', 'cycle', 'M0', `h_${u('h')}`, `Tt4_${u('T')}`, ...DESIGN_COLS, `F/m0_${u('Fs')}`, `S_${u('S')}`, 'etaT_%', 'etaP_%', 'eta0_%', 'status'];
   const rows: (string | number)[][] = [head], si = units.sys === 'si';
   for (const id of ENGINE_ORDER) {
     if (c.hidden.includes(id)) continue;
-    const i = inputs[id], m = merged(i, c.flight), on = flies(id, c.flight.M0), r = run(id, i, c.flight);
+    const i = inputs[id], m = merged(i, c.flight), on = flies(id, c.flight.M0), r = run(id, i, c.flight, {}, cyc);
     const keys = new Set(ENGINES[id].controls.filter((x) => shown(x, m)).map((x) => x.k));
     const v = (x: number, d: number) => (on && r.ok ? x.toFixed(d) : '');
     rows.push([
-      ENGINES[id].name, c.flight.M0, si ? c.flight.h : csvNum('h', c.flight.h, 0), si ? c.flight.Tt4 : csvNum('T', c.flight.Tt4, 0),
+      ENGINES[id].name, cyc, c.flight.M0, si ? c.flight.h : csvNum('h', c.flight.h, 0), si ? c.flight.Tt4 : csvNum('T', c.flight.Tt4, 0),
       ...DESIGN_COLS.map((k) => (keys.has(k) ? (i[k] ?? '') : '')),
       hasF(id) && on && r.ok ? csvNum('Fs', r.F, 1) : '', on && r.ok ? csvNum('S', r.S, 2) : '', v(r.etaT * 100, 2), v(r.etaP * 100, 2), v(r.eta0 * 100, 2),
       on ? (r.why ?? 'ok') : 'out-of-range',
@@ -95,4 +94,4 @@ export function compareCsv(inputs: Record<EngineId, Inputs>, c: CompareState): s
   return rows.map((x) => x.join(',')).join('\n') + '\n';
 }
 
-export const compareCsvName = (f: Flight): string => csvFile(`compare-M0${f.M0}_h${f.h}_Tt4${f.Tt4}`);
+export const compareCsvName = (f: Flight, m: CycleMode = 'ideal'): string => csvFile(`compare-${m === 'real' ? 'real-' : ''}M0${f.M0}_h${f.h}_Tt4${f.Tt4}`);
