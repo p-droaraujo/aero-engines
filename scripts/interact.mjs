@@ -345,6 +345,14 @@ check(!/[?&]ec=/.test(await hash()) && (await comps.getByRole('button', { name: 
 await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
 await page.waitForTimeout(300);
 
+// the real-cycle note of an item shows in Real only
+await page.evaluate(() => { location.hash = '#/turbojet/cycle/turbine?cycle=real'; });
+await page.waitForTimeout(400);
+const noteReal = await page.locator('.card p.realnote').count();
+await page.evaluate(() => { location.hash = '#/turbojet/cycle/turbine'; });
+await page.waitForTimeout(400);
+check(noteReal === 1 && (await page.locator('.card p.realnote').count()) === 0, 'the real-cycle note shows in Real and not in Ideal');
+
 check(errors.length === 0, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
 await browser.close();
 process.exit(failed ? 1 : 0);

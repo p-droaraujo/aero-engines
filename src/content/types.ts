@@ -73,6 +73,8 @@ export interface Item {
   part?: string;
   title?: string;
   body?: Rich;
+  /** what the real cycle changes in this step, shown under the body in Real mode */
+  real?: Rich;
   kv?: (r: CycleResult, i: Inputs, x: Ctx) => Row[];
   scene: Scene;
   /** shown only when this holds, e.g. the dry Brayton item only with the afterburner off */

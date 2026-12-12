@@ -27,6 +27,7 @@ describe('Portuguese content', () => {
         if (it.title) expect(o?.title, `${id}.${lens}.${k} title`).toBeTruthy();
         if (it.chip) expect(o?.chip, `${id}.${lens}.${k} chip`).toBeTruthy();
         if (it.body) same(`${id}.${lens}.${k}`, it.body, o?.body);
+        if (it.real) { expect(o?.real, `${id}.${lens}.${k} real`).toBeTruthy(); same(`${id}.${lens}.${k} real`, it.real, o?.real); }
       }
     }
   });
