@@ -10,7 +10,7 @@ export type Station = 0 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 13 | 19;
  * - at-rest: no flight speed and no compressor, so nothing compresses the air.
  * - no-thrust: the jet is not faster than the flight.
  * - afterburner-cold: Tt7 is not above the gas entering the afterburner, so it has nothing to heat.
- * - mixer-pressure: the bypass air cannot reach the core's exit pressure, so the streams cannot mix (α would be negative).
+ * - mixer-pressure: expanding the core gas only down to the bypass pressure, the turbine cannot pay for the compression (πf too high for πc), so the streams cannot mix (α would be negative).
  * - no-shaft-power: the turbine stops at or above what the compressor needs, so nothing is left for the propeller.
  * - mixer-sonic: the mixer is too small for the flow (M6 too high): a stream entering or leaving it would be sonic.
  * - exhaust-pressure: the turbine expands the gas below ambient pressure, so it cannot leave the nozzle (turboprop, τt too low).
