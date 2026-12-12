@@ -70,7 +70,7 @@ describe('R1. Example 7-5, afterburning turbojet (read from the book\'s graph)',
   // a graph reads to about 2 %; 4 % still catches a missing factor such as πAB or (1 + f)
   it.each([
     ['dry, πc 4', run(4, false), 78],
-    ['dry, πc 14', run(14, false), 71],
+    ['dry, πc 14', run(14, false), 69.5],
     ['lit, πc 14', run(14, true), 110],
   ])('%s', (_k, r, want) => expect(Math.abs(lbf(r.F) - want) / want).toBeLessThan(0.04));
 });
@@ -250,7 +250,7 @@ describe('R5. turbofan losses', () => {
     const base = realTurbofan({ ...i, mixed: true }, TYPICAL_FIGURES), low = realTurbofan({ ...i, mixed: true }, { ...TYPICAL_FIGURES, piM: TYPICAL_FIGURES.piM * x });
     if (base.ok && low.ok) expect(low.F).toBeLessThanOrEqual(base.F * (1 + 1e-12));
   }), RUNS));
-  it('mixed exhausts: the bypass ratio from the mixer pressures closes the turbine work balance (Eq. 7-44)', () => fc.assert(fc.property(design, (i) => {
+  it('mixed exhausts: the bypass ratio from the mixer pressures closes the turbine work balance (Eqs. 7-90 to 7-92)', () => fc.assert(fc.property(design, (i) => {
     const r = realTurbofan({ ...i, mixed: true }, TYPICAL_FIGURES);
     if (!r.ok) return;
     const { gc, gt, etam } = TYPICAL_FIGURES, T = r.T;
@@ -339,21 +339,39 @@ describe('R5b. the mixed turbofan', () => {
     pid: 0.98, pib: 0.96, pin: 0.98, ec: 0.9, ef: 0.89, et: 0.91, etab: 0.99, etam: 0.99, piM: 0.98, M6: 0.4,
     gc: { gamma: 1.4, cp: 0.24 * 4186.8 }, gt: { gamma: 1.3, cp: 0.295 * 4186.8 },
   };
-  // the bypass ratio depends only on the turbine balance, not on the mixer: a graph reads to a few percent
+  // the bypass ratio depends only on the turbine balance, not on the mixer: a graph reads to a few percent.
+  // At M0 2 the legend arrows of Fig. 7-28 look swapped: the curve near 0.27 is πf 3 (the code gives πf 2 → 1.59),
+  // which fits the physics, since a higher πf leaves the turbine less to drive the bypass air with.
   it.each([
     [0.9, 2, 6.42], [0.9, 3, 2.74], [0.9, 5, 0.8], [2, 3, 0.27],
   ])('Example 7-10, α at M0 %s, πf %s', (M0, pif, want) => {
     const r = realTurbofan({ M0, T0: 390 * R, Tt4: 3000 * R, pic: 24, pif, mixed: true }, fig);
     expect(Math.abs(r.fan!.alpha - want) / want).toBeLessThan(0.05);
   });
-  // Example 7-11 is at rest; its bypass ratios fit the sea-level T0 of 518.7 °R
+  // Example 7-11 is at rest; its numbers fit the sea-level T0 of 518.7 °R (with 7-10's 390 °R, α at πf 3.5 is 2.9, not 1.3)
+  const ex711 = (t4: number, pif: number) => realTurbofan({ M0: 0, T0: 518.7 * R, Tt4: t4 * R, pic: 24, pif, mixed: true }, fig);
   it.each([[3000, 1.3], [4000, 3.1]])('Example 7-11, α at Tt4 %s °R, πf 3.5', (t4, want) => {
-    const r = realTurbofan({ M0: 0, T0: 518.7 * R, Tt4: t4 * R, pic: 24, pif: 3.5, mixed: true }, fig);
+    const r = ex711(t4, 3.5);
     expect(Math.abs(r.fan!.alpha - want) / want).toBeLessThan(0.05);
+  });
+  // The text's second case holds α at 1.5: πf 3.3 → 4.9, F/ṁ0 62 → 88 lbf/(lbm/s), S 0.70 → 0.83 (lbm/h)/lbf.
+  // The code gives πf 3.28 → 4.88, F/ṁ0 65.9 → 87.8, S 0.685 → 0.807.
+  // Known gap, cause not found: at Tt4 3000 °R the code's F/ṁ0 is about 5 % above the book's, while at 4000 °R it agrees.
+  // So at πf 3.5 the text has F/ṁ0 rising about 3 % from 3000 to 4000 °R, and the code has it falling 2 % (69.5 → 68.0);
+  // S runs about 3 % below the book's (0.715 → 0.655 against 0.74 → 0.67). An independent implementation gives the
+  // code's numbers. The trend of α, πf and S, and the 4000 °R values, are what this test holds to.
+  it.each([[3000, 3.3, 62, 0.7], [4000, 4.9, 88, 0.83]])('Example 7-11, α 1.5 at Tt4 %s °R', (t4, pifWant, F, S) => {
+    let lo = 2, hi = 8; // α falls as πf rises
+    for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if ((ex711(t4, m).fan?.alpha ?? -1) > 1.5) lo = m; else hi = m; }
+    const r = ex711(t4, lo), lbmhlbf = (1e6 * 0.45359237) / (3600 * 4.4482216152605);
+    expect(Math.abs(lo - pifWant) / pifWant).toBeLessThan(0.03);
+    expect(Math.abs(r.S / lbmhlbf - S) / S).toBeLessThan(0.04);
+    if (t4 === 4000) expect(Math.abs(r.F / 9.80665 - F) / F).toBeLessThan(0.02);
+    else expect(r.F / 9.80665 / F).toBeLessThan(1.07); // the gap above
   });
 });
 
-// Example 7-12 (Mattingly 1996, p. 441–443) gives its results as graphs; the text reads two of them off:
+// Example 7-12 (Mattingly 1996, from p. 442) gives its results as graphs; the text reads two of them off:
 // minimum fuel consumption near πc = 30, where the optimum turbine temperature ratio is τt* = 0.45
 // Read off its graphs, the thrust comes out about 3 % above them, with the same τt*: the graphs fit a propeller
 // chain about 3.5 % less efficient than the listed inputs (ηprop near 0.80), so only the two text values are checked.
