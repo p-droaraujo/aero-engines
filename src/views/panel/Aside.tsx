@@ -105,6 +105,7 @@ function Card() {
       </div>
       <h3>{title}</h3>
       {body && <p><Rich text={body} /></p>}
+      {!picked && cycle === 'real' && it.real && <p className="realnote"><Rich text={it.real} /></p>}
       {rows.length > 0 && (
         <dl className="kv">
           {rows.map(([k, v], n) => {

@@ -23,7 +23,7 @@ function capture(): ContentText {
       lenses: Object.fromEntries(e.lenses.map((l) => [l.id, l.name])) as ContentText['engines'][typeof id]['lenses'],
       controls: Object.fromEntries(e.controls.map((c) => [c.k, c.label])),
       parts: Object.fromEntries(Object.entries(e.parts).map(([k, p]) => [k, { name: p.name, short: p.short, text: p.text }])),
-      items: Object.fromEntries(e.lenses.map((l) => [l.id, Object.fromEntries(l.items.map((i) => [i.id, { chip: i.chip, title: i.title, body: i.body }]))])) as ContentText['engines'][typeof id]['items'],
+      items: Object.fromEntries(e.lenses.map((l) => [l.id, Object.fromEntries(l.items.map((i) => [i.id, { chip: i.chip, title: i.title, body: i.body, real: i.real }]))])) as ContentText['engines'][typeof id]['items'],
     };
   }
   return {
@@ -46,6 +46,7 @@ function write(x: ContentText, base: ContentText): void {
         it.chip = o?.chip ?? bo.chip;
         it.title = o?.title ?? bo.title;
         it.body = o?.body ?? bo.body;
+        it.real = o?.real ?? bo.real;
       }
     }
     for (const c of e.controls) c.label = tx.controls[c.k] ?? b.controls[c.k] ?? c.label;

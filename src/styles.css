@@ -90,6 +90,8 @@ aside { padding: 18px 18px; overflow: auto; display: flex; flex-direction: colum
 .card h3 { font-size: 20px; letter-spacing: -0.5px; line-height: 1.1; margin: 2px 0 6px; }
 .card p { color: var(--ink-2); font-size: 13px; }
 .card p:empty { display: none; }
+.card p.realnote { border-left: 2px solid var(--line); padding-left: 10px; }
+.card p.realnote .katex-display { font-size: 1em; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin-top: 8px; font-size: 12px; }
 .kv dt { color: var(--ink-3); } .kv dd { font-variant-numeric: tabular-nums; text-align: right; }
 /* real cycle: the ideal value under the real one */
