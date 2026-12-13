@@ -9,7 +9,7 @@ An open-source, interactive lab for jet engine cycles. Pick an engine, read it t
 
 ## Why
 
-Propulsion is usually taught with equations on a page and a few static figures. This lab shows the same ideal-cycle analysis on an engine you can take apart, so the numbers have a place: the compressor stages follow the pressure ratio, the parts take the color of the gas temperature, and a click on a part or on a point of the T–s diagram opens its explanation.
+Propulsion is usually taught with equations on a page and a few static figures. This lab shows the same cycle analysis on an engine you can take apart, so the numbers have a place: the compressor stages follow the pressure ratio, the parts take the color of the gas temperature, and a click on a part or on a point of the T–s diagram opens its explanation.
 
 It is made for:
 
@@ -19,25 +19,28 @@ It is made for:
 
 ## What it does
 
-- **Engines:** ramjet, turbojet (with an afterburner you can add), turbofan (separate exhausts, or add a mixer and an afterburner: the fan resizes with the bypass ratio) and turboprop; ideal cycle (Mattingly, ch. 5), ISA atmosphere from 0 to 20 km.
+- **Engines:** ramjet, turbojet (with an afterburner you can add), turbofan (separate exhausts, or add a mixer and an afterburner: the fan resizes with the bypass ratio) and turboprop, in an ISA atmosphere from 0 to 20 km.
+- **Ideal or real cycle:** one switch. The ideal cycle (Mattingly, ch. 5) gets the trends right; the real one (ch. 7) gives every component a figure of merit: inlet and burner pressure losses, polytropic efficiencies for the compressor, fan and turbine, burner and shaft efficiencies, a constant-area mixer and nozzle losses, with separate gas properties before and after the burner. Each step of the Cycle lens says what the real cycle changes, and the figures can be changed in the panel.
 - **Options, not tabs:** an engine's variants are switches on its own page, so the same model, cycle and charts change in place.
 - **Anatomy:** a procedural 3D model of each engine (cutaway, exploded view, real part names), every term defined where it appears.
 - **Cycle:** stations, ram compression, heat addition, turbine work and the Brayton cycle on a live T–s diagram.
 - **Performance:** sweeps of specific thrust, fuel consumption and efficiencies against any parameter, with the optimum marked.
-- **Pinned reference:** pin a design, change it, and the pinned one stays as a ghost on the charts and the T–s diagram, with each readout's change in percent (the pin goes in the link too).
+- **Pinned reference:** pin a design, change it, and the pinned one stays as a ghost on the charts and the T–s diagram, with each readout's change in percent (the pin goes in the link too). Pin the ideal cycle and switch to Real to see what the losses cost.
 - **Compare:** every engine on one chart at one flight condition: thrust against fuel, the effect of flight Mach, and where efficiency comes from (ηT against ηP). The table below is the legend, and each engine's design can be changed there.
-- **Theory:** one page with the equations, the assumptions of the ideal model, symbols and sources.
-- **Shareable state, CSV export, SI or imperial units, English and Portuguese, light and dark themes.**
+- **Theory:** one page with the equations, the assumptions of the ideal model, what the real cycle adds, symbols and sources.
+- **Shareable state, CSV export, absolute thrust and fuel flow for a chosen air flow, exact values typed into any slider, SI or imperial units, English and Portuguese, light and dark themes.**
 
 | Performance | Cycle |
 |---|---|
 | ![Specific thrust and fuel consumption against the compressor pressure ratio, with a pinned design at a lower turbine temperature drawn dashed behind it](docs/images/perf.jpg) | ![The ramjet cycle on a T–s diagram, heat addition highlighted](docs/images/ts.jpg) |
 
+![The turbojet in the real cycle, pinned against its ideal cycle: the T–s diagram leans right in the real compression and expansion, the ideal cycle drawn dashed behind it, and each readout shows the change from the ideal one](docs/images/real.jpg)
+
 ![Compare: fuel consumption against specific thrust for the ramjet, turbojet and turbofan at Mach 0.8 and 11 km, with a table of their efficiencies below](docs/images/compare.jpg)
 
 ## Roadmap
 
-Next: pin a reference design to compare against, absolute thrust, SI or imperial units, a projector mode for class, and exact numeric entry. Then real cycles with component efficiencies and pressure losses, off-design performance, and rocket engines.
+Next: off-design performance (a fixed engine flown at another Mach number, altitude or throttle setting), then rocket engines.
 
 ## Run it locally
 
@@ -68,7 +71,7 @@ Vite, TypeScript, Three.js and Zustand, with the UI written in React and shipped
 | Views | `src/views` | React panel and SVG charts; the 3D engine is plain Three.js, loaded on demand. |
 | Shell | `src/shell` | Header, theme, language. |
 
-The physics is checked against J. D. Mattingly, *Elements of Gas Turbine Propulsion* (McGraw-Hill, 1996): closed forms, consistency properties over thousands of random designs (fast-check), and points read from the textbook's graphs.
+The physics is checked against J. D. Mattingly, *Elements of Gas Turbine Propulsion* (McGraw-Hill, 1996): closed forms, the textbook's worked examples for the ideal (ch. 5) and real (ch. 7) cycles, points read from its graphs, and consistency properties over thousands of random designs (fast-check).
 
 ## Contributing
 

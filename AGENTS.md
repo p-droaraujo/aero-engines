@@ -1,7 +1,7 @@
 # AGENTS.md — aero-engines (Propulsion Lab)
 
 ## Project
-Propulsion Lab: a static, interactive web lab for ideal jet engine cycles (ramjet, turbojet, turbofan, turboprop), live at https://aero-engines.vercel.app.
+Propulsion Lab: a static, interactive web lab for jet engine cycles, ideal and real (ramjet, turbojet, turbofan, turboprop), live at https://aero-engines.vercel.app.
 Stack: Vite + TypeScript, Three.js (3D, lazy-loaded), Zustand (state), UI written in React and shipped on Preact. No backend. Deployed on Vercel.
 
 | Module | Folder | Does |
