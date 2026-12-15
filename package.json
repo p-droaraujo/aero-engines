@@ -24,8 +24,8 @@
     "check": "tsc -b && vitest run"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-mono": "^5.3.0",
-    "@fontsource/space-grotesk": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
     "@vercel/analytics": "^2.0.1",
     "katex": "^0.19.1",
     "preact": "^11.3.0",
@@ -38,11 +38,11 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "fast-check": "^4.11.0",
-    "playwright-core": "^1.65.2",
+    "playwright-core": "^1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }
