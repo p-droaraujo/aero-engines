@@ -8,6 +8,7 @@ import { SweepCharts } from './charts/SweepChart';
 import { TsChart } from './charts/TsChart';
 import { Toolbar } from './toolbar/Toolbar';
 import { ChartBox } from './charts/axes';
+import { PanelGrip } from './panel/PanelGrip';
 
 /** The 3D scene is its own chunk (plain Three.js), loaded after the page so the first paint stays light. */
 const EngineScene = lazy(() => import('./scene/EngineScene'));
@@ -63,7 +64,15 @@ function Inset() {
   };
   const commit = (s: Size) => { const c = clamp(s); setSize(c); save(c); };
   useLayoutEffect(() => { setLifted(size.w > limits().liftAt); });
-  useEffect(() => { if (kind) setSize((s) => clamp(s)); }, [kind]);
+  // the stage changes width with the window and the side panel: fit the remembered size to it again
+  const open = !!kind && !picked;
+  useEffect(() => {
+    const stage = box.current?.parentElement;
+    if (!open || !stage) return;
+    const ro = new ResizeObserver(() => { if (stage.clientWidth) setSize(clamp(readSize())); });
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, [open, kind]);
 
   const drag = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -159,6 +168,7 @@ export function Stage() {
       <Status />
       <Inset />
       <Toolbar hasCasing={hasCasing} />
+      <PanelGrip />
     </div>
   );
 }

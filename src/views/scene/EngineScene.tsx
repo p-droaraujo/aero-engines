@@ -26,7 +26,13 @@ export default function EngineScene() {
       renderer.setSize(w, h, false);
       ctl.resize(w, h);
     };
-    const ro = new ResizeObserver(resize);
+    // resizing clears the canvas after this frame was drawn: draw again now, or it would flash blank
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (useApp.getState().mode !== 'engine') return;
+      ctl.frame(0);
+      renderer.render(scene, camera);
+    });
     ro.observe(el);
     resize();
     const unsubTheme = useThemeStore.subscribe((s) => ctl.setTheme(s.theme === 'dark'));

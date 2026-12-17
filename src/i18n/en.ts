@@ -18,6 +18,7 @@ export const en = {
   parameters: 'Parameters',
   view: 'View',
   resizeChart: 'Resize',
+  resizePanel: 'Panel width',
   xProfile: 'P-dro on X',
   source: 'Source code on GitHub',
   tools: { explode: 'Explode', casing: 'Casing', flow: 'Flow', grid: 'Grid', labels: 'Labels', rotation: 'Rotation', recenter: 'Recenter' },

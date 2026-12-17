@@ -17,6 +17,7 @@ export const pt: Strings = {
   parameters: 'Parâmetros',
   view: 'Vista',
   resizeChart: 'Redimensionar',
+  resizePanel: 'Largura do painel',
   xProfile: 'P-dro no X',
   source: 'Código-fonte no GitHub',
   tools: { explode: 'Explodir', casing: 'Carcaça', flow: 'Escoamento', grid: 'Grade', labels: 'Rótulos', rotation: 'Rotação', recenter: 'Recentralizar' },
