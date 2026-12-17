@@ -93,6 +93,33 @@ check((await title()) === 'Combustion', 'clicking station 4 on the T–s opens C
   check(w2 === w0 && h2 === h0, 'double-click restores the natural size');
 }
 
+// side panel: its border drags between a minimum and a maximum, the choice is remembered, and nothing overflows
+{
+  const w = () => page.locator('aside').evaluate((e) => Math.round(e.getBoundingClientRect().width));
+  const drag = async (dx) => {
+    const b = await page.locator('.panelgrip').boundingBox();
+    const x = b.x + 5, y = b.y + 60;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y, { steps: 8 }); await page.mouse.up();
+    await page.waitForTimeout(200);
+    return w();
+  };
+  const w0 = await w(), mid = await drag(-90), max = await drag(-600);
+  const [over, inset] = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth,
+    document.querySelector('.inset').getBoundingClientRect().right <= document.querySelector('.stage').getBoundingClientRect().right]);
+  check(w0 === 360 && mid === 450 && max === 560 && over <= 0 && inset, `the side panel drags wider, up to its maximum (${w0} → ${mid} → ${max})`);
+  await page.reload(); await page.waitForSelector('.inset');
+  check((await w()) === 560, 'the panel width is remembered');
+  await page.setViewportSize({ width: 1000, height: 900 }); await page.waitForTimeout(200);
+  const small = await w();
+  await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(200);
+  check(small === 360 && (await w()) === 560, 'a small window narrows the panel and a large one gives it back');
+  const t0 = await title();
+  await page.locator('.panelgrip').focus(); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+  check((await w()) === 540 && (await title()) === t0, 'arrow keys on the border resize the panel and leave the item alone');
+  await page.locator('.panelgrip').dblclick({ position: { x: 5, y: 60 } }); await page.waitForTimeout(200);
+  check((await w()) === 360 && (await drag(300)) === 360, 'double-click restores the natural width, which is also the minimum');
+}
+
 // invalid state message
 await set('in-M0', 0); await set('in-pic', 1);
 await page.waitForTimeout(200);
