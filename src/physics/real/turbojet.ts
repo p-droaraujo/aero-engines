@@ -11,6 +11,16 @@ export const ramRecovery = (M0: number): number => (M0 <= 1 ? 1 : 1 - 0.075 * (M
 interface Shape {
   /** the engine has a compressor and a turbine (turbojet) or neither (ramjet) */
   core: boolean;
+  /** off-design: the compressor and turbine ratios the fixed engine settles at, instead of the design relations */
+  match?: Match;
+}
+
+/** Where a fixed engine's rotor settles: temperature and pressure ratios of the compressor and the turbine. */
+export interface Match {
+  tc: number;
+  pc: number;
+  tt: number;
+  pt: number;
 }
 
 /**
@@ -19,7 +29,7 @@ interface Shape {
  * Sec. 7-3, Eqs. 7-33a to 7-33l.
  * The ideal turbojet (Sec. 5-7) is this cycle with IDEAL_FIGURES.
  */
-function realCore({ M0, Tt4, T0, pic = 1, Tt7 }: CycleInputs, fig: Figures, { core }: Shape): CycleResult {
+function realCore({ M0, Tt4, T0, pic = 1, Tt7 }: CycleInputs, fig: Figures, { core, match }: Shape): CycleResult {
   const { gc, gt, gAB } = fig;
   const Rc = gasR(gc), Rt = gasR(gt), RAB = gasR(gAB);
   const a0 = Math.sqrt(gc.gamma * Rc * T0); // 7-20c
@@ -28,17 +38,17 @@ function realCore({ M0, Tt4, T0, pic = 1, Tt7 }: CycleInputs, fig: Figures, { co
   const pr = tr ** exp(gc); // 7-20f
   const pid = fig.pid * (fig.ramRecovery ? ramRecovery(M0) : 1); // 7-20g to 7-20i
   const tl = (gt.cp * Tt4) / (gc.cp * T0); // 7-20j, τλ with the gas change
-  const pc = core ? pic : 1;
-  const tc = pc ** (1 / (exp(gc) * fig.ec)); // 7-20k
+  const pc = match ? match.pc : core ? pic : 1;
+  const tc = match ? match.tc : pc ** (1 / (exp(gc) * fig.ec)); // 7-20k
   const etaC = tc > 1 ? (pc ** (1 / exp(gc)) - 1) / (tc - 1) : 1; // 7-20l
   const burn = (fig.etab * HPR) / (gc.cp * T0);
   // 7-20m; the ideal cycle neglects the fuel mass and keeps one gas, f = cp·T0·(τλ − τr·τc)/(ηb·hPR)
   const f = fig.fuelMass ? (tl - tr * tc) / (burn - tl) : (tl - tr * tc) / burn;
   const m = fig.fuelMass ? 1 + f : 1;
   // 7-20n: the turbine drives the compressor through the shaft, ηm, with 1 + f through the turbine
-  const tt = core ? 1 - (1 / (fig.etam * m)) * (tr / tl) * (tc - 1) : 1;
-  const pt = core && tt > 0 ? tt ** (exp(gt) / fig.et) : 1; // 7-20o
-  const etaTurb = core && tt > 0 && tt < 1 ? (1 - tt) / (1 - tt ** (1 / fig.et)) : 1; // 7-20p
+  const tt = match ? match.tt : core ? 1 - (1 / (fig.etam * m)) * (tr / tl) * (tc - 1) : 1;
+  const pt = match ? match.pt : core && tt > 0 ? tt ** (exp(gt) / fig.et) : 1; // 7-20o
+  const etaTurb = core && tt > 0 && tt < 1 ? (1 - tt) / (1 - pt ** (1 / exp(gt))) : 1; // 7-20p
 
   const Tt2 = T0 * tr, Tt3 = Tt2 * tc, Tt5 = Tt4 * tt;
   const lit = Tt7 !== undefined;
@@ -128,4 +138,6 @@ function realCore({ M0, Tt4, T0, pic = 1, Tt7 }: CycleInputs, fig: Figures, { co
 }
 
 export const realTurbojet = (i: CycleInputs, fig: Figures): CycleResult => realCore(i, fig, { core: true });
+/** The same engine away from its design point, its rotor settled at `match` (Sec. 8-3). */
+export const matchedTurbojet = (i: CycleInputs, fig: Figures, match: Match): CycleResult => realCore(i, fig, { core: true, match });
 export const realRamjet = (i: CycleInputs, fig: Figures): CycleResult => realCore(i, fig, { core: false });

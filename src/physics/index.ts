@@ -8,5 +8,6 @@ export { turbofan, optimumPif, optimumAlpha } from './cycles/turbofan';
 export { turboprop, optimumTt } from './cycles/turboprop';
 export { realTurbojet, realRamjet, ramRecovery } from './real/turbojet';
 export { IDEAL_FIGURES, SUBSONIC_FIGURES, TYPICAL_FIGURES, gasR, type Figures, type Gas } from './real/figures';
+export { flyTurbojet, PIC_MARGIN, type Flight, type FlyResult, type Limits } from './offdesign/turbojet';
 export { realTurbofan } from './real/turbofan';
 export { realTurboprop, realOptimumTt } from './real/turboprop';
