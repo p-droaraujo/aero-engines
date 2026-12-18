@@ -1,4 +1,4 @@
-import { TYPICAL_FIGURES, compressorStages, drawnStages, realTurbojet, turbineStages, turbojet as cycle, type Figures } from '../../physics';
+import { TYPICAL_FIGURES, compressorStages, drawnStages, flyTurbojet, realTurbojet, turbineStages, turbojet as cycle, type Figures } from '../../physics';
 import { fq } from '../../lib/units';
 import { fmt } from '../../lib/format';
 import { t } from '../../i18n';
@@ -23,6 +23,7 @@ export const turbojet: Engine = {
   name: 'Turbojet',
   cycle: run,
   real,
+  fly: { can: dry, run: flyTurbojet },
   figures: TYPICAL_FIGURES,
   controls: [
     { k: 'M0', label: M0_LABEL, min: 0, max: 3, step: 0.05, digits: 2 },
@@ -49,7 +50,7 @@ export const turbojet: Engine = {
     { id: 'anatomy', name: 'Anatomy', items: [
       { id: 'overview', chip: 'Overview', title: 'Turbojet', body: 'A ramjet with a compressor in front, driven by a turbine behind. It compresses the air even standing still.', kv: (r) => [kV(r)], scene: {} },
       { id: 'inlet', part: 'inlet', kv: (r) => [kT(r, 0, 2)], scene: core('inlet') },
-      { id: 'comp', part: 'comp', kv: (r, i) => [kT(r, 2, 3), [t.rows.stages, stagesRow(compressorStages(i.pic ?? 1))], ['[[pic:πc]]', fmt(i.pic ?? 1, 1)]], scene: core('comp') },
+      { id: 'comp', part: 'comp', kv: (r, i, x) => [kT(r, 2, 3), [t.rows.stages, stagesRow(compressorStages(i.pic ?? 1))], ['[[pic:πc]]', fmt(x.pic ?? i.pic ?? 1, 1)]], scene: core('comp') },
       { id: 'burner', part: 'burner', kv: (r) => [kT(r, 3, 4), kf(r)], scene: core('burner') },
       { id: 'turb', part: 'turb', kv: (r, i) => [kT(r, 4, 5), [t.rows.stages, String(turbineStages(drawnStages(i.pic ?? 1)))]], scene: core('turb') },
       { id: 'ab', part: 'ab', kv: (r) => [kT(r, 5, 7), kf(r)], scene: core('ab'), adds: 'ab' },
@@ -68,8 +69,8 @@ export const turbojet: Engine = {
       { id: 'brayton', when: dry, title: 'Brayton cycle', body: 'The same [[brayton:Brayton cycle]] as the ramjet, with the compressor adding a second compression. More compression, higher [[etaT:thermal efficiency]]: $$\\eta_T = 1-\\frac{1}{\\tau_r\\,\\tau_c}$$', real: 'In the real cycle the losses keep [[etaT:ηT]] below that. It is measured from the jet, as the kinetic energy gained over the fuel energy: $$\\eta_T = \\frac{(1+f)\\,V_9^2 - V_0^2}{2\\,f\\,h_{PR}}$$', kv: (r) => [kEtaT(r)], scene: { inset: 'ts' } },
     ] },
     { id: 'perf', name: 'Performance', items: [
-      { id: 'pic', title: 'Pressure ratio', body: 'More compression raises efficiency, but it also heats the air before the combustor, leaving less room for fuel before Tt4. In the ideal cycle, specific thrust peaks at $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$', kv: (r, _i, x) => [kOptPic(r, x), kF(r), kS(r)], scene: sweep('pic') },
-      { id: 'efficiency', title: 'Efficiency', body: 'Thermal efficiency keeps rising with [[pic:πc]]. Past the thrust peak the jet slows toward the flight speed, so [[etaP:propulsive efficiency]] rises too: less thrust per kilogram of air, less fuel per newton.', kv: (r) => [kEtaT(r), kEtaP(r)], scene: sweep('pic', ['etaT', 'etaP']) },
+      { id: 'pic', design: true, title: 'Pressure ratio', body: 'More compression raises efficiency, but it also heats the air before the combustor, leaving less room for fuel before Tt4. In the ideal cycle, specific thrust peaks at $$\\tau_c = \\frac{\\sqrt{\\tau_\\lambda}}{\\tau_r}$$', kv: (r, _i, x) => [kOptPic(r, x), kF(r), kS(r)], scene: sweep('pic') },
+      { id: 'efficiency', design: true, title: 'Efficiency', body: 'Thermal efficiency keeps rising with [[pic:πc]]. Past the thrust peak the jet slows toward the flight speed, so [[etaP:propulsive efficiency]] rises too: less thrust per kilogram of air, less fuel per newton.', kv: (r) => [kEtaT(r), kEtaP(r)], scene: sweep('pic', ['etaT', 'etaP']) },
       { id: 'tt4', title: 'Turbine temperature', body: 'A hotter [[Tt4]] puts more energy into each kilogram of air: more specific thrust, so a smaller engine for the same thrust. The limit is what the turbine blades survive.', kv: (r) => [kF(r), kS(r)], scene: sweep('Tt4') },
       { id: 'tt7', title: 'Afterburner temperature', body: 'A hotter [[Tt7]] speeds up the jet, so the thrust grows. The heat is added at the lowest pressure in the engine, so less of it becomes jet energy: [[etaT:thermal efficiency]] drops and fuel per newton climbs.', kv: (r) => [kF(r), kS(r), kEtaT(r)], scene: sweep('Tt7'), adds: 'ab' },
       { id: 'abcost', title: 'Thrust for fuel', body: 'The afterburner trades fuel for thrust: it burns far more fuel per kilogram of air for a gain in specific thrust, so every newton costs more fuel. Fighters light it for takeoff, climb and supersonic dash, not for cruise. Lit, thrust peaks at a much higher [[pic:πc]].', kv: (r, _i, x) => [...kOffOn(x.again({ ab: 0 }), r), kOptPic(r, x)], scene: sweep('pic', ['F', 'S']), adds: 'ab' },

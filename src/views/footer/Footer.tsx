@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { absolute, change, csvFileName, engineOf, inputsOf, pinnedCycleOf, pinnedOf, pinnedResult, toCsv, useApp } from '../../navigator';
+import { absolute, airFlow, change, csvFileName, engineOf, flyOf, inputsOf, pinnedOf, toCsv, useApp, useReference } from '../../navigator';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
 import { Rich } from '../common/Rich';
@@ -19,14 +19,11 @@ type Row = { l: string; u: string; show: (x: number) => string; cur: number; was
 
 function Readouts() {
   const r = useApp((s) => s.results);
-  const mdot = useApp((s) => inputsOf(s).mdot ?? 0);
-  const engine = useApp(engineOf);
-  const pin = useApp(pinnedOf);
-  const pinCycle = useApp(pinnedCycleOf);
-  const ref = pin ? pinnedResult(engine, pin, pinCycle) : null;
-  const both = r.ok && ref?.ok ? ref : null;
+  const mdot = useApp((s) => airFlow(inputsOf(s), s.op));
+  const ref = useReference();
+  const both = r.ok && ref?.results.ok ? ref.results : null;
   const { F, mf } = absolute(r, mdot);
-  const abs0 = both ? absolute(both, pin!.mdot ?? 0) : null;
+  const abs0 = both ? absolute(both, airFlow(ref!.inputs, ref!.op)) : null;
   const pct = (x: number) => fmt(x * 100, 1);
   // a readout in a quantity with units: shown in the current system
   const q = (k: Quantity, si?: number | ((x: number) => number)) => ({ u: unitOf(k), show: (x: number) => fv(k, x, typeof si === 'function' ? si(x) : si) });
@@ -44,14 +41,14 @@ function Readouts() {
       {rows.map(({ l, u, show, cur, was }) => {
         const d = was === undefined ? null : delta(cur, was);
         const pinned = was !== undefined && d ? (
-          <span className="dv"><PinIcon /><span className="sr-only">{t.pinnedValue} </span>{show(was)} · {d}</span>
+          <span className="dv">{ref!.kind === 'pin' ? <PinIcon /> : <DesignIcon />}<span className="sr-only">{ref!.kind === 'pin' ? t.pinnedValue : t.fly.ref} </span>{show(was)} · {d}</span>
         ) : null;
         return (
           <div key={l}>
             <div className="l"><Rich text={l} /></div>
             <div className="v">
               {r.ok ? `${show(cur)}${NB}${u}` : '—'}
-              {/* the pinned value (its unit is the one above) and the change from it */}
+              {/* the pinned (or, in flight, the design) value, in the unit above, and the change from it */}
               {pinned}
             </div>
           </div>
@@ -65,6 +62,11 @@ const PinIcon = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.5h4M7 1.5v5L4.5 9.5h7L9 6.5v-5M8 9.5v5" /></svg>
 );
 
+/** A set square: the design an engine in flight is compared with. */
+const DesignIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2v11.5H14zM5.5 8.5v2h2z" /></svg>
+);
+
 function Actions() {
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -75,10 +77,10 @@ function Actions() {
   };
   const csv = () => {
     const s = useApp.getState();
-    const e = engineOf(s), i = inputsOf(s);
+    const e = engineOf(s), i = inputsOf(s), f = flyOf(s), flight = f && s.op ? { f, op: s.op } : null;
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([toCsv(e, i, s.results, s.cycle)], { type: 'text/csv' }));
-    a.download = csvFileName(e, i, s.cycle);
+    a.href = URL.createObjectURL(new Blob([toCsv(e, i, s.results, s.cycle, undefined, flight)], { type: 'text/csv' }));
+    a.download = csvFileName(e, i, s.cycle, flight);
     a.click();
     URL.revokeObjectURL(a.href);
   };

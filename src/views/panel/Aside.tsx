@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { GLOSSARY, shown, type Control, type InputKey } from '../../content';
-import { compute, ctxOf, defaultsOf, engineOf, inputsOf, itemOf, lensOf, useApp } from '../../navigator';
+import { airFlow, canFly, compute, ctxOf, defaultsOf, engineOf, flightControls, flyOf, inputsOf, isFlying, itemOf, lensOf, PIC_LIMIT_MAX, picLimit, useApp } from '../../navigator';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { ValueEdit } from '../common/ValueEdit';
-import { qtext } from '../../lib/units';
+import { fq, fv, qtext } from '../../lib/units';
+import { fmt } from '../../lib/format';
 
 function LensTabs() {
   const engine = useApp(engineOf);
@@ -33,6 +34,7 @@ function Chips() {
   const picked = useApp((s) => s.picked);
   const goItem = useApp((s) => s.goItem);
   const setInput = useApp((s) => s.setInput);
+  const flying = useApp(isFlying);
   const inputs = useApp(inputsOf);
   const seen = new Set<string>();
   const name = (k: InputKey) => plain(engine.controls.find((c) => c.k === k)?.label ?? k);
@@ -53,6 +55,7 @@ function Chips() {
         const first = it.adds !== undefined && !seen.has(it.adds);
         if (it.adds) seen.add(it.adds);
         if (it.adds && !shown(it, inputs)) {
+          if (flying) return null; // the engine is built
           const k = it.adds;
           return first && (
             <button key={it.id} className="add" onClick={() => { add(k); goItem(lensIdx, i); }}>
@@ -60,7 +63,7 @@ function Chips() {
             </button>
           );
         }
-        if (!shown(it, inputs)) return null;
+        if (!shown(it, inputs, flying)) return null;
         const chip = (
           <button key={it.id} aria-current={i === item && !picked} onClick={() => goItem(lensIdx, i)}>{label}</button>
         );
@@ -82,20 +85,23 @@ function Card() {
   const it = useApp(itemOf);
   const idx = useApp((s) => s.item);
   // the first and last items the current options show
-  const first = useApp((s) => lensOf(s).items.findIndex((x) => shown(x, inputsOf(s))));
-  const last = useApp((s) => lensOf(s).items.findLastIndex((x) => shown(x, inputsOf(s))));
+  const first = useApp((s) => lensOf(s).items.findIndex((x) => shown(x, inputsOf(s), isFlying(s))));
+  const last = useApp((s) => lensOf(s).items.findLastIndex((x) => shown(x, inputsOf(s), isFlying(s))));
   const picked = useApp((s) => s.picked);
   const pickedTag = useApp((s) => s.pickedTag);
   const results = useApp((s) => s.results);
   const inputs = useApp(inputsOf);
   const step = useApp((s) => s.step);
+  const fly = useApp(flyOf), op = useApp((s) => s.op);
   const part = picked ? engine.parts[picked] : it.part ? engine.parts[it.part] : undefined;
   const title = part?.name ?? it.title ?? '';
   const body = part?.text ?? it.body ?? '';
   const cycle = useApp((s) => s.cycle);
-  const rows = picked ? [] : (it.kv?.(results, inputs, ctxOf(engine, inputs, cycle)) ?? []);
-  // in the real cycle each value shows what it would be with perfect components
-  const ideal = !picked && cycle === 'real' && it.kv ? it.kv(compute(engine, inputs, 'ideal'), inputs, ctxOf(engine, inputs, 'ideal')) : null;
+  const rows = picked ? [] : (it.kv?.(results, inputs, ctxOf(engine, inputs, cycle, fly, op)) ?? []);
+  // in flight each value shows what it was at the design point; else, in the real cycle, what it would be with perfect components
+  const was = picked || !it.kv ? null
+    : fly ? it.kv(compute(engine, inputs, cycle), inputs, ctxOf(engine, inputs, cycle))
+    : cycle === 'real' ? it.kv(compute(engine, inputs, 'ideal'), inputs, ctxOf(engine, inputs, 'ideal')) : null;
   const tag = pickedTag ? GLOSSARY[pickedTag] : undefined;
   return (
     <div className="card" aria-live="polite">
@@ -109,11 +115,11 @@ function Card() {
       {rows.length > 0 && (
         <dl className="kv">
           {rows.map(([k, v], n) => {
-            const w = ideal?.[n]?.[0] === k ? ideal[n]![1] : null;
+            const w = was?.[n]?.[0] === k ? was[n]![1] : null;
             return (
               <div key={k} style={{ display: 'contents' }}>
                 <dt><Rich text={k} /></dt>
-                <dd>{v}{w !== null && w !== v && <span className="was">{t.cycle.idealValue(w)}</span>}</dd>
+                <dd>{v}{w !== null && w !== v && <span className="was">{fly ? t.fly.value(w) : t.cycle.idealValue(w)}</span>}</dd>
               </div>
             );
           })}
@@ -165,7 +171,64 @@ function Slider({ c, v, note, set }: { c: Control; v: number; note?: string; set
   );
 }
 
+/** Design a new engine, or fly the one designed. Only on engines, and options, that can fly. */
+function FlySwitch() {
+  const can = useApp((s) => canFly(engineOf(s), inputsOf(s)));
+  const flying = useApp(isFlying);
+  const ready = useApp((s) => s.results.ok);
+  const setFlying = useApp((s) => s.setFlying);
+  if (!can) return null;
+  return (
+    <div className="lenses fly" role="group" aria-label={t.fly.title}>
+      <button aria-pressed={!flying} onClick={() => setFlying(false)}>{t.fly.design}</button>
+      {/* a design with no cycle cannot be built */}
+      <button aria-pressed={flying} disabled={!flying && !ready} onClick={() => { if (!flying) setFlying(true); }}>{t.fly.fly}</button>
+    </div>
+  );
+}
+
+/** In flight: the flight and the throttle, then what the fixed engine does with them. */
+function FlightControls() {
+  const engine = useApp(engineOf), i = useApp(inputsOf), f = useApp(flyOf)!, op = useApp((s) => s.op)!;
+  const setFlight = useApp((s) => s.setFlight), setFlying = useApp((s) => s.setFlying);
+  const moved = f.M0 !== i.M0 || f.h !== i.h || f.Tt4 !== i.Tt4 || f.picMax !== undefined;
+  const limit = picLimit(i, f), set = (k: InputKey, v: number) => setFlight({ [k]: v });
+  const throttle = !op.cycle.ok ? undefined : op.limit === 'pic' ? t.fly.held(fq('T', op.Tt4), fmt(limit, 1)) : op.choked ? undefined : t.fly.unchoked;
+  const now = (a: string, b: string) => (op.cycle.ok ? `${a} → ${b}` : `${a} → —`);
+  return (
+    <>
+      <div className="group">
+        <div className="ghead">
+          <span className="h">{t.fly.flight}</span>
+          {moved && <button className="restore" onClick={() => setFlying(true)}>{t.fly.back}</button>}
+        </div>
+        <div className="gbody">
+          {flightControls(engine, i).map((c) => <Slider key={c.k} c={c} v={f[c.k as 'M0' | 'h' | 'Tt4']} note={c.k === 'Tt4' ? throttle : undefined} set={set} />)}
+        </div>
+      </div>
+      <div className="group built">
+        <span className="h">{t.fly.engine}</span>
+        <dl className="kv">
+          <dt><Rich text="[[pic:πc]]" /></dt><dd>{now(fmt(i.pic ?? 1, 1), fmt(op.pic, 1))}</dd>
+          <dt><Rich text="[[mdot:ṁ0]]" /></dt><dd>{now(fv('mdot', i.mdot ?? 0, 1), fq('mdot', airFlow(i, op), 1))}</dd>
+          <dt><Rich text={t.fly.limit} /></dt><dd><ValueEdit v={limit} digits={1} min={i.pic ?? 1} max={PIC_LIMIT_MAX} label={plain(t.fly.limit)} onCommit={(v) => setFlight({ picMax: v })} /></dd>
+        </dl>
+      </div>
+    </>
+  );
+}
+
 function Controls() {
+  const flying = useApp(isFlying);
+  return (
+    <>
+      <FlySwitch />
+      {flying ? <FlightControls /> : <DesignControls />}
+    </>
+  );
+}
+
+function DesignControls() {
   const engine = useApp(engineOf);
   const inputs = useApp(inputsOf);
   const real = useApp((s) => s.cycle === 'real');

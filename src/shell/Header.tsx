@@ -15,6 +15,8 @@ function Tabs() {
   const compare = useApp((s) => s.compare);
   const pinned = useApp((s) => s.pinned);
   const pinnedCycle = useApp((s) => s.pinnedCycle);
+  const fly = useApp((s) => s.fly);
+  const pinnedFly = useApp((s) => s.pinnedFly);
   const cycle = useApp((s) => s.cycle);
   const nav = useRef<HTMLElement>(null);
   // on a narrow screen the tabs scroll sideways: keep the current one in view
@@ -30,7 +32,7 @@ function Tabs() {
         // engine tabs keep the current lens; the engine's own inputs come along
         const l = Math.min(lens, ENGINES[id].lenses.length - 1);
         return (
-          <a key={id} href={format({ mode: 'engine', cycle, engine: id, lens: l, item: 0, inputs: inputs[id], ...(pinned[id] ? { pinned: pinned[id], pinnedCycle: pinnedCycle[id] } : {}) })} aria-current={mode === 'engine' && engine === id ? 'page' : 'false'}>
+          <a key={id} href={format(routeOf({ mode: 'engine', cycle, engine: id, lens: l, item: 0, section: null, inputs, compare, pinned, pinnedCycle, fly, pinnedFly }))} aria-current={mode === 'engine' && engine === id ? 'page' : 'false'}>
             {ENGINES[id].name}
           </a>
         );

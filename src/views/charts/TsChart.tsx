@@ -1,5 +1,5 @@
 import { CP, type CycleResult, type Station } from '../../physics';
-import { compute, engineOf, itemOf, pinnedCycleOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
+import { compute, engineOf, itemOf, useApp, useReference } from '../../navigator';
 import { t } from '../../i18n';
 import { useTip } from '../common/tip';
 import { Axes, niceStep, PADL, PADR, plotH, stepDigits, ticks, useChartBox } from './axes';
@@ -46,13 +46,12 @@ export function TsChart() {
   const drawn = drawable(r);
   const d = drawn ? cyclePath(r, sx, sy) : '';
   const engine = useApp(engineOf);
-  const pin = useApp(pinnedOf);
-  const pinCycle = useApp(pinnedCycleOf);
+  const against = useReference();
   const cycle = useApp((s) => s.cycle);
   const inputs = useApp((s) => s.inputs[s.engine]);
-  // the pin, or else, in the real cycle, the ideal one: how far the losses move each point
-  const ideal = useIdealGhost(), offerIdeal = !pin && cycle === 'real';
-  const ref = pin ? pinnedResult(engine, pin, pinCycle) : offerIdeal && ideal.on ? compute(engine, inputs, 'ideal') : null;
+  // the pin, or the design of an engine in flight, or else, in the real cycle, the ideal one: how far the losses move each point
+  const ideal = useIdealGhost(), offerIdeal = !against && cycle === 'real';
+  const ref = against ? against.results : offerIdeal && ideal.on ? compute(engine, inputs, 'ideal') : null;
   const ghost = ref && drawable(ref) ? cyclePath(ref, sx, sy) : null;
   // the axes in the shown units: ticks on round shown values, placed through SI
   const xt = ticks(0, cv('s', S_MAX), 5), xd = stepDigits(xt[1]! - xt[0]!);
