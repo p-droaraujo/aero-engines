@@ -378,6 +378,7 @@ export const PT: ContentText = {
     'exhaust-pressure': 'Sem ciclo: as turbinas expandem o gás abaixo da pressão ambiente, então ele não sai pelo bocal. Aumente τt.',
     'mixer-sonic': 'Sem ciclo: o escoamento no misturador chegaria à velocidade do som. Reduza M6, o que aumenta o misturador.',
     'below-idle': 'Acelerador baixo demais: a turbina não mantém este motor girando. Aumente Tt4 ou voe mais rápido.',
+    'low-compression': 'Com πc tão baixo, este motor não mantém a rotação em voo. Volte ao projeto e aumente πc.',
     'nozzle-pressure': 'Sem ciclo: o gás chega ao bocal abaixo da pressão ambiente, então não sai. Aumente Tt4 ou reduza o trabalho que a turbina aciona; com πc perto de 1, aumente πc.',
     'at-rest': 'Sem empuxo: parado e sem compressor, nada comprime o ar.',
   },

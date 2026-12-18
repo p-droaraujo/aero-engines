@@ -1,4 +1,4 @@
-import type { Cycle, CycleInputs, CycleResult, Figures, Reason, Station } from '../physics';
+import type { Cycle, CycleInputs, CycleResult, Figures, Flight, FlyResult, Limits, Reason, Station } from '../physics';
 import type { FigKey } from './figures';
 
 /**
@@ -11,6 +11,9 @@ export type EngineId = 'ramjet' | 'turbojet' | 'turbofan' | 'turboprop';
 export type InputKey = 'M0' | 'pic' | 'pif' | 'alpha' | 'Tt4' | 'h' | 'ab' | 'Tt7' | 'mix' | 'tt' | 'etaProp' | 'mdot' | FigKey;
 /** Control values. h is the altitude in km; ab is an option switch, 0 off or 1 on; mdot (kg/s) sizes the engine. */
 export type Inputs = Partial<Record<InputKey, number>> & { M0: number; Tt4: number; h: number };
+
+/** A built engine in flight: where it flies, its throttle and, when set, its compressor's limit on πc. h in km. */
+export interface FlyInputs { M0: number; h: number; Tt4: number; picMax?: number }
 
 export type LensId = 'anatomy' | 'cycle' | 'perf';
 export type ChartKey = 'F' | 'S' | 'etaT' | 'etaP';
@@ -63,6 +66,8 @@ export type CycleMode = 'ideal' | 'real';
 export interface Ctx {
   real: boolean;
   again: (over: Partial<Inputs>) => CycleResult;
+  /** the compressor pressure ratio in effect: in flight the engine settles at its own */
+  pic?: number;
 }
 
 export interface Item {
@@ -81,11 +86,13 @@ export interface Item {
   when?: (i: Inputs) => boolean;
   /** the option (a toggle control) that adds this item: hidden until that component is added */
   adds?: InputKey;
+  /** about choosing the engine: hidden while a built one flies */
+  design?: true;
 }
 
-/** Whether a control or an item applies to the current inputs. */
-export const shown = (x: { when?: (i: Inputs) => boolean; adds?: InputKey }, i: Inputs): boolean =>
-  (!x.adds || i[x.adds] === 1) && (!x.when || x.when(i));
+/** Whether a control or an item applies to the current inputs (and, for an item, to an engine in flight). */
+export const shown = (x: { when?: (i: Inputs) => boolean; adds?: InputKey; design?: true }, i: Inputs, flying = false): boolean =>
+  (!x.adds || i[x.adds] === 1) && (!x.when || x.when(i)) && !(flying && x.design);
 
 export interface Lens {
   id: LensId;
@@ -109,6 +116,8 @@ export interface Engine {
   cycle: Cycle;
   /** the real cycle, with the component figures given */
   real: (i: CycleInputs, fig: Figures) => CycleResult;
+  /** off-design, where this engine has it: which designs can fly, and one in flight */
+  fly?: { can: (i: Inputs) => boolean; run: (design: CycleInputs & { P0: number }, flight: Flight, fig: Figures, limits?: Limits) => FlyResult };
   /** typical figures of this engine's installation (Mattingly Table 6-2, level 4) */
   figures: Figures;
   controls: Control[];

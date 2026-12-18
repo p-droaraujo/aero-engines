@@ -13,7 +13,7 @@ const RUNS = { numRuns: 2000 };
 const near = (a: number, b: number, r: number) => Math.abs(a - b) <= r * Math.max(1e-9, Math.abs(b));
 const num = (min: number, max: number) => fc.double({ min, max, noNaN: true });
 const at = (h: number) => { const a = isa(h); return { T0: a.T, P0: a.p }; };
-const design = fc.record({ M0: num(0, 2.2), h: num(0, 18_000), Tt4: num(1300, 2000), pic: num(3, 30) })
+const design = fc.record({ M0: num(0, 2.2), h: num(0, 18_000), Tt4: num(1300, 2000), pic: num(1.05, 30) })
   .map(({ h, ...d }) => ({ ...d, ...at(h) }));
 const flight = fc.record({ M0: num(0, 2.2), h: num(0, 18_000) }).map(({ M0, h }) => ({ M0, ...at(h) }));
 const figs = fc.constantFrom(IDEAL_FIGURES, TYPICAL_FIGURES);
@@ -48,6 +48,8 @@ describe('O2. at its design point the engine is its design', () => {
     const on = realTurbojet(d, fig);
     if (!on.ok || on.F < 1) return;
     const r = flyTurbojet(d, d, fig);
+    // little compression: the design is not a balance the engine holds, and it says so
+    if (r.cycle.why === 'low-compression') { expect(d.pic).toBeLessThan(2.5); return; }
     expect(r.limit).toBeNull();
     for (const [a, b] of [[r.pic, d.pic], [r.mdot, 1], [r.mc2, 1], [r.cycle.F, on.F], [r.cycle.S, on.S], [r.cycle.etaT, on.etaT], [r.cycle.tt, on.tt]] as const) {
       expect(near(a, b, 1e-6), `${a} vs ${b}`).toBe(true);
@@ -92,6 +94,12 @@ describe('O4. limits', () => {
     const r = flyTurbojet({ M0: 2, ...at(11_000), Tt4: 1670, pic: 10 }, { M0: 0.8, ...at(11_000), Tt4: 1670 }, TYPICAL_FIGURES);
     expect(r.limit).toBe('pic');
     expect(r.Tt4).toBeLessThan(1400);
+  });
+  it('with no compression, or too little to hold its speed, the engine does not fly', () => {
+    for (const pic of [1, 1.3]) {
+      const d = { M0: 0.3, ...at(0), Tt4: 1670, pic };
+      expect(flyTurbojet(d, d, IDEAL_FIGURES).cycle.why).toBe('low-compression');
+    }
   });
   it('with the throttle nearly closed at rest the engine cannot keep turning', () => {
     const r = flyTurbojet({ M0: 0, ...at(0), Tt4: 1670, pic: 10 }, { M0: 0, ...at(0), Tt4: 400 }, TYPICAL_FIGURES);

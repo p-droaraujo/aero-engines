@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
-import type { ChartKey, Control, Engine, InputKey, Inputs } from '../../content';
+import type { ChartKey, Control, Engine, FlyInputs, InputKey, Inputs } from '../../content';
 import type { CycleResult } from '../../physics';
-import { compute, engineOf, inputsOf, itemOf, pinnedCycleOf, pinnedOf, pinnedResult, useApp } from '../../navigator';
+import { engineOf, flightControls, flyOf, inputsOf, itemOf, solve, useApp, useReference } from '../../navigator';
 import type { CycleMode } from '../../content';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
@@ -18,17 +18,18 @@ const VALUE: Record<ChartKey, { d: number; v: (r: CycleResult) => number; q?: Qu
   etaP: { d: 1, v: (r) => r.etaP * 100 },
 };
 
-/** Sweep runs, memoized by engine, swept parameter and the other inputs. */
+/** Sweep runs, memoized by engine, swept parameter and the other inputs. In flight the sweep moves the flight, not the design. */
 const memo = new Map<string, { v: number; r: CycleResult }[]>();
-function runs(e: Engine, c: Control, i: Inputs, m: CycleMode) {
+function runs(e: Engine, c: Control, i: Inputs, m: CycleMode, f: FlyInputs | null) {
   const min = c.k === 'M0' ? Math.max(c.min, 0.05) : c.min;
-  const others = e.controls.filter((x) => x.k !== c.k).map((x) => `${x.k}=${i[x.k]}`).join('&');
-  const key = `${e.id}|${m}|${c.k}|${others}`;
+  const others = e.controls.filter((x) => f || x.k !== c.k).map((x) => `${x.k}=${i[x.k]}`).join('&');
+  const flight = f ? JSON.stringify({ ...f, [c.k]: 0 }) : '';
+  const key = `${e.id}|${m}|${c.k}:${min}:${c.max}|${others}|${flight}`;
   let out = memo.get(key);
   if (!out) {
     out = Array.from({ length: N + 1 }, (_, j) => {
       const v = min + ((c.max - min) * j) / N;
-      return { v, r: compute(e, { ...i, [c.k]: v }, m) };
+      return { v, r: (f ? solve(e, i, m, { ...f, [c.k]: v }) : solve(e, { ...i, [c.k]: v }, m)).results };
     });
     if (memo.size > 200) memo.clear();
     memo.set(key, out);
@@ -103,20 +104,22 @@ export function SweepCharts() {
   const inputs = useApp(inputsOf);
   const current = useApp((s) => s.results);
   const scene = useApp((s) => itemOf(s).scene);
-  const c = engine.controls.find((x) => x.k === scene.sweep)!;
+  const fly = useApp(flyOf), op = useApp((s) => s.op);
+  const c = useMemo(() => (fly ? flightControls(engine, inputs) : engine.controls).find((x) => x.k === scene.sweep)!, [engine, inputs, !fly, scene]);
   const cycle = useApp((s) => s.cycle);
-  const { min, out } = useMemo(() => runs(engine, c, inputs, cycle), [engine, c, inputs, cycle]);
-  const pin = useApp(pinnedOf);
-  const pinCycle = useApp(pinnedCycleOf);
+  const { min, out } = useMemo(() => runs(engine, c, inputs, cycle, fly), [engine, c, inputs, cycle, fly]);
+  const ref = useReference(), pin = ref?.kind === 'pin' ? ref : null;
   const ghost = useMemo<Ghost | null>(() => {
-    if (!pin) return null;
-    const r = pinnedResult(engine, pin, pinCycle);
-    return r.ok ? { rows: runs(engine, c, pin, pinCycle).out, at: pin[c.k as InputKey] ?? 0, r } : null;
-  }, [engine, c, pin, pinCycle]);
+    if (!pin?.results.ok) return null;
+    const at = c.k === 'Tt4' && pin.op ? pin.op.Tt4 : { ...pin.inputs, ...pin.fly }[c.k as InputKey] ?? 0;
+    return { rows: runs(engine, c, pin.inputs, pin.cycle, pin.fly).out, at, r: pin.results };
+  }, [engine, c, pin?.inputs, pin?.cycle, pin?.fly]);
+  // in flight the point sits at the throttle in effect, not at the one asked for
+  const cur = c.k === 'Tt4' && op ? op.Tt4 : { ...inputs, ...fly }[c.k as InputKey] ?? 0;
   return (
     <>
       {(scene.charts ?? ['F']).map((k) => (
-        <Chart key={k} n={(scene.charts ?? ['F']).length} chart={k} c={c} rows={out} min={min} cur={inputs[c.k as InputKey] ?? 0} current={current} ghost={ghost} />
+        <Chart key={k} n={(scene.charts ?? ['F']).length} chart={k} c={c} rows={out} min={min} cur={cur} current={current} ghost={ghost} />
       ))}
     </>
   );

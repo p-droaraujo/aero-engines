@@ -1,10 +1,12 @@
-import { ENGINES, ENGINE_ORDER, isEngineId, shown, type CycleMode, type EngineId, type InputKey, type Inputs } from '../content';
+import { ENGINES, ENGINE_ORDER, isEngineId, shown, type CycleMode, type EngineId, type FlyInputs, type InputKey, type Inputs } from '../content';
 import { FLIGHT_KEYS, FLIGHT_RANGE, isCmpLens, type CmpLens, type Flight, type FlightKey } from './compare';
+import { PIC_LIMIT_MAX, TT4_IDLE } from './cycle';
 
 /**
  * The URL holds the screen. Two patterns:
  *   #/engine/lens/item?cycle=real&M0=…&pic=…&Tt4=…&h=…&ref&ref.pic=…  (a control hidden by an option is left out;
  *     `ref` marks a pinned reference design, ref.* holds only where it differs from the current one, ref.cycle too)
+ *     fly&fly.M0=…&fly.h=…&fly.Tt4=…  the same design, built and flying there (fly.picMax: its πc limit, when set); ref.fly.* for a pin taken in flight
  *   #/theory/section
  *   #/compare/lens?cycle=real&M0=…&h=…&Tt4=…&hide=ramjet,…&turbojet.pic=…  (design inputs only where they differ from the defaults)
  * Without cycle=real a link opens the ideal cycle.
@@ -12,7 +14,7 @@ import { FLIGHT_KEYS, FLIGHT_RANGE, isCmpLens, type CmpLens, type Flight, type F
 export type Route =
   | { mode: 'theory'; section: string | null }
   | { mode: 'compare'; cycle?: CycleMode; lens: CmpLens; flight: Partial<Flight>; hidden: EngineId[]; inputs: Partial<Record<EngineId, Partial<Inputs>>> }
-  | { mode: 'engine'; cycle?: CycleMode; engine: EngineId; lens: number; item: number; inputs: Partial<Inputs>; pinned?: Partial<Inputs>; pinnedCycle?: CycleMode };
+  | { mode: 'engine'; cycle?: CycleMode; engine: EngineId; lens: number; item: number; inputs: Partial<Inputs>; pinned?: Partial<Inputs>; pinnedCycle?: CycleMode; fly?: Partial<FlyInputs>; pinnedFly?: Partial<FlyInputs> };
 
 const isCycle = (v: string | null): v is CycleMode => v === 'ideal' || v === 'real';
 
@@ -30,6 +32,18 @@ function clampTo(c: { min: number; max: number }, v: string): number | null {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(c.max, Math.max(c.min, n)) : null;
 }
+
+const FLY_KEYS: (keyof FlyInputs)[] = ['M0', 'h', 'Tt4', 'picMax'];
+/** A flight value, clamped; null when the key or the text is not one. The store caps Tt4 at the design's. */
+function readFly(engine: EngineId, k: string, v: string): [keyof FlyInputs, number] | null {
+  if (!(FLY_KEYS as string[]).includes(k)) return null;
+  const key = k as keyof FlyInputs;
+  const c = key === 'picMax' ? { min: 1, max: PIC_LIMIT_MAX } : ENGINES[engine].controls.find((x) => x.k === key)!;
+  const n = clampTo({ min: key === 'Tt4' ? TT4_IDLE : c.min, max: c.max }, v);
+  return n === null ? null : [key, n];
+}
+const flyQuery = (f: Partial<FlyInputs> | undefined, pre = ''): string[] =>
+  f ? [`${pre}fly`, ...FLY_KEYS.filter((k) => f[k] !== undefined).map((k) => `${pre}fly.${k}=${f[k]}`)] : [];
 
 function parseCompare(lens: string | undefined, query: string): Route {
   const r: Extract<Route, { mode: 'compare' }> = { mode: 'compare', lens: isCmpLens(lens) ? lens : 'map', flight: {}, hidden: [], inputs: {} };
@@ -61,17 +75,26 @@ export function parse(hash: string): Route {
   const lens = Math.max(0, lenses.findIndex((l) => l.id === b));
   const item = Math.max(0, lenses[lens]!.items.findIndex((i) => i.id === c));
   const inputs: Partial<Inputs> = {}, ref: Partial<Inputs> = {};
+  const fly: Partial<FlyInputs> = {}, refFly: Partial<FlyInputs> = {};
+  let flying = false, refFlying = false;
   let pinned = false, cycle: CycleMode | undefined, pinnedCycle: CycleMode | undefined;
   for (const [k, v] of new URLSearchParams(query)) {
     if (k === 'ref') { pinned = true; continue; }
     if (k === 'cycle') { if (v === 'real') cycle = 'real'; continue; }
     if (k === 'ref.cycle') { if (isCycle(v)) pinnedCycle = v; continue; }
-    const isRef = k.startsWith('ref.');
-    const kv = readInput(engine, isRef ? k.slice(4) : k, v);
+    const isRef = k.startsWith('ref.'), key = isRef ? k.slice(4) : k;
+    if (key === 'fly') { if (isRef) refFlying = true; else flying = true; continue; }
+    if (key.startsWith('fly.')) {
+      const fv = readFly(engine, key.slice(4), v);
+      if (fv) (isRef ? refFly : fly)[fv[0]] = fv[1];
+      continue;
+    }
+    const kv = readInput(engine, key, v);
     if (kv) (isRef ? ref : inputs)[kv[0]] = kv[1];
   }
-  const r: Extract<Route, { mode: 'engine' }> = { mode: 'engine', engine, lens, item, inputs, ...(cycle ? { cycle } : {}) };
+  const r: Extract<Route, { mode: 'engine' }> = { mode: 'engine', engine, lens, item, inputs, ...(cycle ? { cycle } : {}), ...(flying && ENGINES[engine].fly ? { fly } : {}) };
   if (pinned) {
+    if (refFlying && ENGINES[engine].fly) r.pinnedFly = refFly;
     if (pinnedCycle && pinnedCycle !== (cycle ?? 'ideal')) r.pinnedCycle = pinnedCycle;
     // the pin is the current design with its differences
     const full = { ...ENGINES[engine].defaults, ...inputs, ...ref };
@@ -100,10 +123,11 @@ export function format(r: Route): string {
   const q = [
     ...(cyc === 'real' ? ['cycle=real'] : []),
     ...now.map((c) => `${c.k}=${r.inputs[c.k]}`),
+    ...flyQuery(r.fly),
     ...(r.pinned ? ['ref', ...(r.pinnedCycle && r.pinnedCycle !== cyc ? [`ref.cycle=${r.pinnedCycle}`] : []), ...e.controls
       .filter((c) => r.pinned![c.k] !== undefined && shown(c, r.pinned as Inputs) && !(now.includes(c) && r.inputs[c.k] === r.pinned![c.k])
         && (!c.fig || ((r.pinnedCycle ?? cyc) === 'real' && r.pinned![c.k] !== (now.includes(c) ? r.inputs[c.k] : e.defaults[c.k]))))
-      .map((c) => `ref.${c.k}=${r.pinned![c.k]}`)] : []),
+      .map((c) => `ref.${c.k}=${r.pinned![c.k]}`), ...flyQuery(r.pinnedFly, 'ref.')] : []),
   ].join('&');
   return `#/${e.id}/${l.id}/${l.items[r.item]!.id}${q ? `?${q}` : ''}`;
 }

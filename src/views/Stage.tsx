@@ -1,6 +1,6 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MESSAGES, shown } from '../content';
-import { engineOf, inputsOf, itemOf, useApp } from '../navigator';
+import { effectiveOf, engineOf, inputsOf, isFlying, itemOf, useApp } from '../navigator';
 import { fmt } from '../lib/format';
 import { fq, fv, quantityOfUnit } from '../lib/units';
 import { t } from '../i18n';
@@ -116,13 +116,15 @@ function Inset() {
 
 function Status() {
   const why = useApp((s) => s.results.why);
+  const flying = useApp(isFlying);
   if (!why) return null;
-  return <div className="status" role="status">{MESSAGES[why]}</div>;
+  return <div className="status" role="status">{(flying && t.fly.why[why]) || MESSAGES[why]}</div>;
 }
 
 function Hud() {
   const engine = useApp(engineOf);
-  const inputs = useApp(inputsOf);
+  const design = useApp(inputsOf), flying = useApp(isFlying), results = useApp((s) => s.results);
+  const inputs = useMemo(() => effectiveOf(useApp.getState()), [design, flying, results]);
   const cycle = useApp((s) => s.cycle);
   // options read as their tag when on and drop out when off; controls they hide drop out too
   const meta = engine.controls
@@ -135,7 +137,7 @@ function Hud() {
     .join(' · ');
   return (
     <>
-      <div className="hud-meta" style={{ left: 36, top: 16 }}>{t.hud(fq('h', inputs.h, 1).toUpperCase(), cycle === 'real')}</div>
+      <div className="hud-meta" style={{ left: 36, top: 16 }}>{t.hud(fq('h', inputs.h, 1).toUpperCase(), cycle === 'real')}{flying && ` · ${t.fly.hud(fmt(design.M0, 2), fq('h', design.h, 1).toUpperCase())}`}</div>
       <div className="hud-meta num" style={{ right: 36, top: 16 }}>{meta}</div>
     </>
   );

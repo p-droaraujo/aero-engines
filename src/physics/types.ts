@@ -14,10 +14,11 @@ export type Station = 0 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 13 | 19;
  * - no-shaft-power: the turbine stops at or above what the compressor needs, so nothing is left for the propeller.
  * - mixer-sonic: the mixer is too small for the flow (M6 too high): a stream entering or leaving it would be sonic.
  * - exhaust-pressure: the turbine expands the gas below ambient pressure, so it cannot leave the nozzle (turboprop, τt too low).
+ * - low-compression: off-design only: πc is so low that the design point is not a balance the engine holds.
  * - below-idle: off-design only: the throttle is too low for the fixed engine to keep itself turning.
  * - nozzle-pressure: the gas reaches the nozzle below ambient pressure while the turbine still drives what it must.
  */
-export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust' | 'afterburner-cold' | 'mixer-pressure' | 'no-shaft-power' | 'exhaust-pressure' | 'nozzle-pressure' | 'mixer-sonic' | 'below-idle';
+export type Reason = 'ram-too-hot' | 'compressor-too-hot' | 'turbine-work' | 'at-rest' | 'no-thrust' | 'afterburner-cold' | 'mixer-pressure' | 'no-shaft-power' | 'exhaust-pressure' | 'nozzle-pressure' | 'mixer-sonic' | 'below-idle' | 'low-compression';
 
 export type Status = 'ok' | 'no-cycle' | 'no-thrust';
 

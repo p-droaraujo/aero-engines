@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { ENGINES, ENGINE_ORDER, isFig, shown, type CycleMode, type EngineId, type Engine, type InputKey, type Inputs, type Item, type Lens } from '../content';
-import type { CycleResult, Station } from '../physics';
-import { carry, compute, defaultsOf } from './cycle';
+import { ENGINES, ENGINE_ORDER, isFig, shown, type CycleMode, type EngineId, type Engine, type FlyInputs, type InputKey, type Inputs, type Item, type Lens } from '../content';
+import type { CycleResult, FlyResult, Station } from '../physics';
+import { canFly, carry, compute, defaultsOf, flyFrom, inEffect, solve, type Run } from './cycle';
 import { format, parse, type Route } from './route';
 import { writeLast } from './last';
 import { COMPARE_DEFAULT, designDiff, type CompareState } from './compare';
@@ -31,8 +31,12 @@ export interface AppState {
   item: number;
   section: string | null;
   inputs: Record<EngineId, Inputs>;
-  /** always the cycle of the current engine and inputs */
+  /** the flight of each engine that is flying: its inputs are then a built design. Absent: it is being designed */
+  fly: Partial<Record<EngineId, FlyInputs>>;
+  /** always the cycle of the current engine, its inputs and its flight */
   results: CycleResult;
+  /** how the built engine runs while it flies; null while designing */
+  op: FlyResult | null;
   view: ViewOptions;
   /** a part clicked in 3D that has no item in the current lens */
   picked: string | null;
@@ -46,6 +50,8 @@ export interface AppState {
   pinned: Partial<Record<EngineId, Inputs>>;
   /** the mode each pin was taken in */
   pinnedCycle: Partial<Record<EngineId, CycleMode>>;
+  /** the flight each pin was taken in, when it was flying */
+  pinnedFly: Partial<Record<EngineId, FlyInputs>>;
 
   applyRoute: (r: Route) => void;
   goItem: (lens: number, item: number, tag?: string | null) => void;
@@ -63,6 +69,9 @@ export interface AppState {
   setInputOf: (id: EngineId, k: InputKey, v: number) => void;
   /** pin the current engine's design as its reference, or unpin it */
   setPinned: (on: boolean) => void;
+  /** build the current design and fly it from its own design point (also back to that point), or return to designing it */
+  setFlying: (on: boolean) => void;
+  setFlight: (f: Partial<FlyInputs>) => void;
   /** switch every engine to the ideal or the real cycle */
   setCycle: (m: CycleMode) => void;
   /** the current engine's parameters, or its component figures, back to their defaults (options stay as they are) */
@@ -74,9 +83,9 @@ const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-r
 const initialInputs = (): Record<EngineId, Inputs> => Object.fromEntries(ENGINE_ORDER.map((id) => [id, { ...ENGINES[id].defaults }])) as Record<EngineId, Inputs>;
 
 /** The item to open: the asked one when the inputs show it, else the first shown item of the lens. */
-const visibleItem = (e: Engine, lens: number, item: number, i: Inputs): number => {
+const visibleItem = (e: Engine, lens: number, item: number, i: Inputs, flying = false): number => {
   const items = e.lenses[lens]!.items;
-  return items[item] && shown(items[item], i) ? item : Math.max(0, items.findIndex((it) => shown(it, i)));
+  return items[item] && shown(items[item], i, flying) ? item : Math.max(0, items.findIndex((it) => shown(it, i, flying)));
 };
 
 /**
@@ -110,7 +119,7 @@ function writeUrl(hash: string, push: boolean): void {
   });
 }
 
-export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 'section' | 'inputs' | 'compare'> & { cycle?: CycleMode; pinned?: AppState['pinned']; pinnedCycle?: AppState['pinnedCycle'] }): Route => {
+export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 'section' | 'inputs' | 'compare'> & { cycle?: CycleMode; pinned?: AppState['pinned']; pinnedCycle?: AppState['pinnedCycle']; fly?: AppState['fly']; pinnedFly?: AppState['pinnedFly'] }): Route => {
   const cycle = s.cycle ?? 'ideal';
   if (s.mode === 'theory') return { mode: 'theory', section: s.section };
   if (s.mode === 'compare') {
@@ -121,8 +130,9 @@ export const routeOf = (s: Pick<AppState, 'mode' | 'engine' | 'lens' | 'item' | 
     }
     return { mode: 'compare', cycle, lens: s.compare.lens, flight: s.compare.flight, hidden: s.compare.hidden, inputs };
   }
-  const pinned = s.pinned?.[s.engine];
-  return { mode: 'engine', cycle, engine: s.engine, lens: s.lens, item: s.item, inputs: s.inputs[s.engine], ...(pinned ? { pinned, pinnedCycle: s.pinnedCycle?.[s.engine] ?? cycle } : {}) };
+  const pinned = s.pinned?.[s.engine], pinnedFly = s.pinnedFly?.[s.engine];
+  const fly = canFly(ENGINES[s.engine], s.inputs[s.engine]) ? s.fly?.[s.engine] : undefined;
+  return { mode: 'engine', cycle, engine: s.engine, lens: s.lens, item: s.item, inputs: s.inputs[s.engine], ...(fly ? { fly } : {}), ...(pinned ? { pinned, pinnedCycle: s.pinnedCycle?.[s.engine] ?? cycle, ...(pinnedFly ? { pinnedFly } : {}) } : {}) };
 };
 
 export const useApp = create<AppState>()((set, get) => {
@@ -140,7 +150,9 @@ export const useApp = create<AppState>()((set, get) => {
     item: 0,
     section: null,
     inputs: initialInputs(),
+    fly: {},
     results: compute(ENGINES.ramjet, ENGINES.ramjet.defaults),
+    op: null,
     view: { explode: 0, casing: true, flow: true, grid: true, spin: !reduceMotion, labels: true },
     picked: null,
     pickedTag: null,
@@ -149,6 +161,7 @@ export const useApp = create<AppState>()((set, get) => {
     compare: COMPARE_DEFAULT,
     pinned: {},
     pinnedCycle: {},
+    pinnedFly: {},
 
     applyRoute: (r) => {
       if (r.mode === 'theory') {
@@ -161,7 +174,7 @@ export const useApp = create<AppState>()((set, get) => {
         const inputs = carried(s.inputs, s.cycle, cycle);
         for (const id of ENGINE_ORDER) if (r.inputs[id]) inputs[id] = linked(ENGINES[id], inputs[id], r.inputs[id], cycle);
         set({
-          mode: 'compare', cycle, hoverTag: null, inputs, results: compute(ENGINES[s.engine], inputs[s.engine], cycle),
+          mode: 'compare', cycle, hoverTag: null, inputs, ...solve(ENGINES[s.engine], inputs[s.engine], cycle, s.fly[s.engine]),
           compare: { ...s.compare, lens: r.lens, flight: { ...s.compare.flight, ...r.flight }, hidden: r.hidden },
         });
         writeLast(format(routeOf(get())));
@@ -170,14 +183,19 @@ export const useApp = create<AppState>()((set, get) => {
       const s = get(), cycle = r.cycle ?? 'ideal';
       const base = carried(s.inputs, s.cycle, cycle);
       const inputs = { ...base, [r.engine]: linked(ENGINES[r.engine], base[r.engine], r.inputs, cycle) };
-      const item = visibleItem(ENGINES[r.engine], r.lens, r.item, inputs[r.engine]);
+      const i = inputs[r.engine], fly = { ...s.fly };
+      if (r.fly && canFly(ENGINES[r.engine], i)) fly[r.engine] = flyFrom(i, r.fly);
+      else delete fly[r.engine];
+      const item = visibleItem(ENGINES[r.engine], r.lens, r.item, i, !!fly[r.engine]);
       // the link holds the engine's pin: no ref.* means no pin
-      const pinned = { ...s.pinned }, pinnedCycle = { ...s.pinnedCycle };
+      const pinned = { ...s.pinned }, pinnedCycle = { ...s.pinnedCycle }, pinnedFly = { ...s.pinnedFly };
+      delete pinnedFly[r.engine];
       if (r.pinned) {
         pinnedCycle[r.engine] = r.pinnedCycle ?? cycle;
         pinned[r.engine] = { ...defaultsOf(ENGINES[r.engine], pinnedCycle[r.engine]!), ...r.pinned };
+        if (r.pinnedFly) pinnedFly[r.engine] = flyFrom(pinned[r.engine]!, r.pinnedFly);
       } else { delete pinned[r.engine]; delete pinnedCycle[r.engine]; }
-      set({ ...enterItem(r.engine, r.lens, item), cycle, section: null, inputs, pinned, pinnedCycle, results: compute(ENGINES[r.engine], inputs[r.engine], cycle) });
+      set({ ...enterItem(r.engine, r.lens, item), cycle, section: null, inputs, fly, pinned, pinnedCycle, pinnedFly, ...solve(ENGINES[r.engine], i, cycle, fly[r.engine]) });
       writeLast(format(routeOf(get())));
     },
 
@@ -191,16 +209,16 @@ export const useApp = create<AppState>()((set, get) => {
       const s = get();
       const items = ENGINES[s.engine].lenses[s.lens]!.items, i = inputsOf(s);
       let next = s.item + d;
-      while (next >= 0 && next < items.length && !shown(items[next]!, i)) next += d;
+      while (next >= 0 && next < items.length && !shown(items[next]!, i, isFlying(s))) next += d;
       if (next >= 0 && next < items.length) s.goItem(s.lens, next);
     },
 
     setInput: (k, v) => {
       const s = get();
       const inputs = { ...s.inputs, [s.engine]: { ...s.inputs[s.engine], [k]: v } };
-      set({ inputs, results: compute(ENGINES[s.engine], inputs[s.engine], s.cycle) });
+      set({ inputs, ...solve(ENGINES[s.engine], inputs[s.engine], s.cycle, s.fly[s.engine]) });
       // an option switched off can hide the open item: fall back to the first item still shown
-      const item = visibleItem(ENGINES[s.engine], s.lens, s.item, inputs[s.engine]);
+      const item = visibleItem(ENGINES[s.engine], s.lens, s.item, inputs[s.engine], isFlying(get()));
       if (item !== s.item) set(enterItem(s.engine, s.lens, item));
       writeUrl(format(routeOf(get())), false);
     },
@@ -208,7 +226,7 @@ export const useApp = create<AppState>()((set, get) => {
     pickPart: (part, tag) => {
       const s = get();
       const items = ENGINES[s.engine].lenses[s.lens]!.items, i = inputsOf(s);
-      const k = part ? items.findIndex((it) => shown(it, i) && (it.part === part || it.scene.focus === part)) : -1;
+      const k = part ? items.findIndex((it) => shown(it, i, isFlying(s)) && (it.part === part || it.scene.focus === part)) : -1;
       if (k >= 0 && k !== s.item) return s.goItem(s.lens, k, tag);
       set({ picked: k >= 0 ? null : part, pickedTag: tag });
     },
@@ -216,8 +234,8 @@ export const useApp = create<AppState>()((set, get) => {
     pickStation: (st) => {
       const s = get();
       const items = ENGINES[s.engine].lenses[s.lens]!.items, i = inputsOf(s);
-      let k = items.findIndex((it) => shown(it, i) && it.scene.lit?.[1] === st);
-      if (k < 0) k = items.findIndex((it) => shown(it, i) && it.scene.lit?.[0] === st);
+      let k = items.findIndex((it) => shown(it, i, isFlying(s)) && it.scene.lit?.[1] === st);
+      if (k < 0) k = items.findIndex((it) => shown(it, i, isFlying(s)) && it.scene.lit?.[0] === st);
       if (k >= 0) s.goItem(s.lens, k);
     },
 
@@ -235,16 +253,37 @@ export const useApp = create<AppState>()((set, get) => {
       const s = get();
       if (s.mode === 'engine' && id === s.engine) return s.setInput(k, v);
       const inputs = { ...s.inputs, [id]: { ...s.inputs[id], [k]: v } };
-      set({ inputs, ...(id === s.engine ? { results: compute(ENGINES[id], inputs[id], s.cycle) } : {}) });
+      set({ inputs, ...(id === s.engine ? solve(ENGINES[id], inputs[id], s.cycle, s.fly[id]) : {}) });
       writeUrl(format(routeOf(get())), false);
     },
 
     setPinned: (on) => {
       const s = get();
-      const pinned = { ...s.pinned }, pinnedCycle = { ...s.pinnedCycle };
-      if (on) { pinned[s.engine] = { ...s.inputs[s.engine] }; pinnedCycle[s.engine] = s.cycle; }
+      const pinned = { ...s.pinned }, pinnedCycle = { ...s.pinnedCycle }, pinnedFly = { ...s.pinnedFly }, fly = flyOf(s);
+      delete pinnedFly[s.engine];
+      if (on) { pinned[s.engine] = { ...s.inputs[s.engine] }; pinnedCycle[s.engine] = s.cycle; if (fly) pinnedFly[s.engine] = fly; }
       else { delete pinned[s.engine]; delete pinnedCycle[s.engine]; }
-      set({ pinned, pinnedCycle });
+      set({ pinned, pinnedCycle, pinnedFly });
+      writeUrl(format(routeOf(get())), false);
+    },
+
+    setFlying: (on) => {
+      const s = get(), e = ENGINES[s.engine], i = inputsOf(s), was = isFlying(s);
+      if (on ? !canFly(e, i) : !was) return;
+      const fly = { ...s.fly };
+      if (on) fly[s.engine] = flyFrom(i); else delete fly[s.engine];
+      set({ fly, ...solve(e, i, s.cycle, fly[s.engine]) });
+      // the open item may be about designing only
+      const item = visibleItem(e, s.lens, s.item, i, on);
+      if (item !== s.item) set(enterItem(s.engine, s.lens, item));
+      writeUrl(format(routeOf(get())), on !== was);
+    },
+
+    setFlight: (x) => {
+      const s = get(), f = flyOf(s), i = inputsOf(s);
+      if (!f) return;
+      const next = flyFrom(i, { ...f, ...x });
+      set({ fly: { ...s.fly, [s.engine]: next }, ...solve(ENGINES[s.engine], i, s.cycle, next) });
       writeUrl(format(routeOf(get())), false);
     },
 
@@ -253,7 +292,7 @@ export const useApp = create<AppState>()((set, get) => {
       const i = { ...s.inputs[s.engine] };
       for (const c of e.controls) if (!c.toggle && !!c.fig === (group === 'figs') && d[c.k] !== undefined) i[c.k] = d[c.k]!;
       const inputs = { ...s.inputs, [s.engine]: i };
-      set({ inputs, results: compute(e, i, s.cycle) });
+      set({ inputs, ...solve(e, i, s.cycle, s.fly[s.engine]) });
       writeUrl(format(routeOf(get())), false);
     },
 
@@ -261,10 +300,10 @@ export const useApp = create<AppState>()((set, get) => {
       const s = get();
       if (m === s.cycle) return;
       const inputs = carried(s.inputs, s.cycle, m);
-      set({ cycle: m, inputs, results: compute(ENGINES[s.engine], inputs[s.engine], m) });
+      set({ cycle: m, inputs, ...solve(ENGINES[s.engine], inputs[s.engine], m, s.fly[s.engine]) });
       // the open item may show only in one mode
       if (s.mode === 'engine') {
-        const item = visibleItem(ENGINES[s.engine], s.lens, s.item, inputs[s.engine]);
+        const item = visibleItem(ENGINES[s.engine], s.lens, s.item, inputs[s.engine], isFlying(get()));
         if (item !== s.item) set(enterItem(s.engine, s.lens, item));
       }
       if (s.mode !== 'theory') writeUrl(format(routeOf(get())), true);
@@ -277,15 +316,30 @@ export const engineOf = (s: AppState): Engine => ENGINES[s.engine];
 export const lensOf = (s: AppState): Lens => ENGINES[s.engine].lenses[s.lens]!;
 export const itemOf = (s: AppState): Item => lensOf(s).items[s.item]!;
 export const inputsOf = (s: AppState): Inputs => s.inputs[s.engine];
+/** the current engine's flight, while it flies */
+export const flyOf = (s: AppState): FlyInputs | null => (canFly(ENGINES[s.engine], s.inputs[s.engine]) ? s.fly[s.engine] ?? null : null);
+export const isFlying = (s: AppState): boolean => flyOf(s) !== null;
 export const pinnedOf = (s: AppState): Inputs | null => s.pinned[s.engine] ?? null;
 export const pinnedCycleOf = (s: AppState): CycleMode => s.pinnedCycle[s.engine] ?? s.cycle;
 
 /** The pinned design's cycle, in the mode it was pinned in, memoized (it changes only on pin and unpin). */
-let pinMemo: { i: Inputs; m: CycleMode; r: CycleResult } | null = null;
-export function pinnedResult(e: Engine, i: Inputs, m: CycleMode = 'ideal'): CycleResult {
-  if (pinMemo?.i !== i || pinMemo.m !== m) pinMemo = { i, m, r: compute(e, i, m) };
+let pinMemo: { i: Inputs; m: CycleMode; f: FlyInputs | null; r: Run } | null = null;
+export function pinnedRun(e: Engine, i: Inputs, m: CycleMode, f: FlyInputs | null): Run {
+  if (pinMemo?.i !== i || pinMemo.m !== m || pinMemo.f !== f) pinMemo = { i, m, f, r: solve(e, i, m, f) };
   return pinMemo.r;
 }
+export const pinnedResult = (e: Engine, i: Inputs, m: CycleMode = 'ideal'): CycleResult => pinnedRun(e, i, m, null).results;
+
+/** What the current cycle is shown against: the pin or, with no pin, the design of an engine in flight. */
+export interface Reference extends Run { kind: 'pin' | 'design'; inputs: Inputs; cycle: CycleMode; fly: FlyInputs | null }
+export function useReference(): Reference | null {
+  const e = useApp(engineOf), pin = useApp(pinnedOf), pinCycle = useApp(pinnedCycleOf), pinFly = useApp((s) => s.pinnedFly[s.engine] ?? null);
+  const flying = useApp(isFlying), inputs = useApp(inputsOf), cycle = useApp((s) => s.cycle);
+  if (pin) return { kind: 'pin', inputs: pin, cycle: pinCycle, fly: pinFly, ...pinnedRun(e, pin, pinCycle, pinFly) };
+  return flying ? { kind: 'design', inputs, cycle, fly: null, ...pinnedRun(e, inputs, cycle, null) } : null;
+}
+/** The inputs in effect: the design's, or the flight's with what the built engine settles at. */
+export const effectiveOf = (s: AppState): Inputs => inEffect(inputsOf(s), flyOf(s), s.op);
 
 /** The change from the pinned value to the current one, in percent; null when it does not mean anything. */
 export function change(cur: number, ref: number): number | null {

@@ -92,12 +92,12 @@ export function flyTurbojet(
   // the turbine with its nozzle choked: the design one, unless the design nozzle is itself not choked
   const ttMin = nozzleR === 1 ? ref.tt : bisect((tt) => flowT(tt) - K, 1 - etaTurb!, ref.tt);
 
-  const settle = (Tt4: number): { m: Match; choked: boolean } | null => {
+  const settle = (Tt4: number, Y = X): { m: Match; choked: boolean } | null => {
     const at = (tt: number): Match => {
-      const tc = 1 + (ref.tc - 1) * ((Tt4 / X.Tt2) / (design.Tt4 / R.Tt2)) * ((1 - tt) / (1 - ref.tt));
+      const tc = 1 + (ref.tc - 1) * ((Tt4 / Y.Tt2) / (design.Tt4 / R.Tt2)) * ((1 - tt) / (1 - ref.tt));
       return { tt, pt: piT(tt), tc, pc: piC(tc) };
     };
-    const nozzle = (m: Match) => throat(overAmbient(X.Pt2P0, m.pc, m.pt), gt);
+    const nozzle = (m: Match) => throat(overAmbient(Y.Pt2P0, m.pc, m.pt), gt);
     const m0 = at(ttMin);
     if (nozzle(m0) === 1) return { m: m0, choked: true };
     // unchoked: the first τt above the choked one that passes the turbine's flow
@@ -111,6 +111,13 @@ export function flyTurbojet(
     return null;
   };
 
+  // With little compression and an unchoked nozzle, the flow balance has two solutions. The design is then the one that
+  // does not hold: a little more speed gives the turbine more work than the compressor takes, and the engine runs away.
+  const home = picR > 1 ? (nozzleR === 1 ? ref : settle(design.Tt4, R)?.m) : undefined;
+  if (!home || Math.abs(home.tt - ref.tt) > 1e-6) {
+    return { cycle: { ...ref, ok: false, status: 'no-cycle', why: 'low-compression', F: 0, S: 0, etaT: 0, etaP: 0, eta0: 0, V9: 0 }, Tt4: design.Tt4, limit: null, pic: picR, mdot: 1, mc2: 1, choked: false };
+  }
+
   let Tt4 = Math.min(flight.Tt4, limits.Tt4);
   let limit: FlyResult['limit'] = flight.Tt4 > limits.Tt4 ? 'Tt4' : null;
   let s = settle(Tt4);
@@ -118,7 +125,9 @@ export function flyTurbojet(
     // πc rises with Tt4: ease the throttle until the compressor is back at its limit
     Tt4 = bisect((T) => (settle(T)?.m.pc ?? 0) - limits.pic, X.Tt2, Tt4);
     limit = 'pic';
-    s = settle(Tt4) ?? s;
+    s = settle(Tt4);
+    // a weak compressor at low speed can jump from not turning to past its limit: no throttle holds it in between
+    if (s && s.m.pc > limits.pic * (1 + 1e-6)) s = null;
   }
   const m = s?.m ?? { tc: 1, pc: 1, tt: 1, pt: 1 };
   let cycle = matchedTurbojet({ M0: flight.M0, T0: flight.T0, Tt4 }, { ...fig, p0p9 }, m);

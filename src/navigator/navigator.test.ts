@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Inputs } from '../content';
 import { format, parse, type Route } from './route';
-import { change, compute, inputsOf, pinnedCycleOf, pinnedOf, pinnedResult, routeOf, useApp } from './store';
-import { ctxOf } from './cycle';
+import { change, compute, effectiveOf, flyOf, inputsOf, pinnedCycleOf, pinnedOf, pinnedResult, routeOf, useApp } from './store';
+import { ctxOf, solve } from './cycle';
 import { t } from '../i18n';
 import { absolute, csvFileName, toCsv } from './csv';
 import { CMP_LENSES, COMPARE_DEFAULT, FLIGHT_RANGE, compareCsv, compareCsvName, run } from './compare';
@@ -454,3 +454,97 @@ describe('component figures', () => {
   });
 });
 
+
+describe('flying a built engine', () => {
+  const st = () => useApp.getState();
+  const open = (h: string) => st().applyRoute(parse(h));
+  const J = ENGINES.turbojet;
+  const num = (min: number, max: number) => fc.double({ min, max, noNaN: true });
+
+  it('at its design point it gives the design, ideal and real', () =>
+    fc.assert(fc.property(num(0.1, 2.2), num(0, 18), num(1300, 2000), num(2, 30), fc.constantFrom('ideal' as const, 'real' as const), (M0, h, Tt4, pic, m) => {
+      const i: Inputs = { ...J.defaults, M0, h, Tt4, pic };
+      const on = compute(J, i, m), { results: r, op } = solve(J, i, m, { M0, h, Tt4 });
+      if (!on.ok || on.F < 1 || r.why === 'low-compression') return;
+      expect(op!.mdot).toBeCloseTo(1, 6);
+      for (const k of ['F', 'S', 'f', 'etaT', 'etaP', 'V9', 'tc', 'tt'] as const) expect(Math.abs(r[k] - on[k])).toBeLessThanOrEqual(1e-6 * Math.max(1, Math.abs(on[k])));
+      r.ts.forEach(([s, x, T], n) => {
+        expect(s).toBe(on.ts[n]![0]);
+        expect(x).toBeCloseTo(on.ts[n]![1], 3);
+        expect(T).toBeCloseTo(on.ts[n]![2], 3);
+      });
+    }), { numRuns: 1000 }));
+
+  it('flying changes nothing of the design, and back to design restores the same screen', () => {
+    open('#/turbojet/perf/tt4?ab=0&cycle=real&M0=2&pic=10&Tt4=1670&h=11');
+    const before = format(routeOf(st())), r = st().results, i = inputsOf(st());
+    st().setFlying(true);
+    st().setFlight({ M0: 0.8, Tt4: 1500 });
+    expect(inputsOf(st())).toBe(i);
+    expect(st().results.F).not.toBeCloseTo(r.F, 0);
+    expect(effectiveOf(st()).pic).toBeCloseTo(12, 6);
+    st().setFlying(false);
+    expect(format(routeOf(st()))).toBe(before);
+    expect(st().results).toEqual(r);
+    expect(st().op).toBeNull();
+  });
+
+  it('the link reproduces the flight, its limit and a pin taken in flight', () =>
+    fc.assert(fc.property(num(0, 3), num(0, 20), num(800, 1670), fc.option(num(10, 60), { nil: undefined }), fc.boolean(), fc.boolean(), (M0, h, Tt4, picMax, pin, real) => {
+      open(`#/turbojet/cycle/turbine?${real ? 'cycle=real&' : ''}M0=2&pic=10&Tt4=1670&h=11`);
+      st().setFlying(true);
+      if (pin) st().setPinned(true);
+      st().setFlight({ M0, h, Tt4, ...(picMax === undefined ? {} : { picMax }) });
+      const link = format(routeOf(st())), was = { r: st().results, fly: flyOf(st()), pinnedFly: st().pinnedFly };
+      open('#/turbojet');
+      expect(flyOf(st())).toBeNull();
+      expect(st().pinnedFly).toEqual({});
+      open(link);
+      expect(flyOf(st())).toEqual(was.fly);
+      expect(st().results).toEqual(was.r);
+      expect(st().pinnedFly).toEqual(was.pinnedFly);
+      expect(format(routeOf(st()))).toBe(link);
+    }), { numRuns: 300 }));
+
+  it('the throttle stays at or below the design Tt4, from a link too', () => {
+    open('#/turbojet/cycle/turbine?ab=0&Tt4=1500&fly&fly.Tt4=1900');
+    expect(flyOf(st())!.Tt4).toBe(1500);
+    st().setFlight({ Tt4: 3000 });
+    expect(flyOf(st())!.Tt4).toBe(1500);
+  });
+
+  it('an item about choosing the engine gives way to one that is not', () => {
+    open('#/turbojet/perf/pic?ab=0&M0=2&pic=10&Tt4=1670&h=11');
+    st().setFlying(true);
+    expect(J.lenses[st().lens]!.items[st().item]!.id).toBe('tt4');
+    open('#/turbojet/perf/pic?fly');
+    expect(J.lenses[st().lens]!.items[st().item]!.id).toBe('tt4');
+    open('#/turbojet');
+  });
+
+  it('what cannot fly does not: the ramjet, and for now a lit afterburner', () => {
+    open('#/ramjet/anatomy/overview?fly&fly.M0=1');
+    expect(flyOf(st())).toBeNull();
+    st().setFlying(true);
+    expect(st().op).toBeNull();
+    open('#/turbojet/anatomy/overview?ab=1&fly&fly.M0=1');
+    expect(flyOf(st())).toBeNull();
+    expect(format(routeOf(st()))).not.toContain('fly');
+    open('#/turbojet/anatomy/overview?ab=0');
+  });
+
+  it('a built engine keeps its stages; πc and air flow in the CSV are those in effect', () => {
+    open('#/turbojet/anatomy/comp?cycle=real&M0=2&pic=10&Tt4=1670&h=11&fly&fly.M0=0.8');
+    const i = inputsOf(st()), f = flyOf(st())!, op = st().op!;
+    const csv = toCsv(J, i, st().results, 'real', undefined, { f, op });
+    expect(csv).toMatch(/^pic,12,$/m);
+    expect(csv).toMatch(/^design_pic,10,$/m);
+    expect(csv).toMatch(/^M0,0.8,$/m);
+    expect(csv).toContain('off-design');
+    const rows = J.lenses[0]!.items.find((x) => x.id === 'comp')!.kv!(st().results, i, ctxOf(J, i, 'real', f, op));
+    const onDesign = J.lenses[0]!.items.find((x) => x.id === 'comp')!.kv!(compute(J, i, 'real'), i, ctxOf(J, i, 'real'));
+    expect(rows[1]).toEqual(onDesign[1]);
+    expect(rows[2]![1]).not.toBe(onDesign[2]![1]);
+    open('#/turbojet');
+  });
+});
