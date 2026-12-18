@@ -462,8 +462,8 @@ describe('flying a built engine', () => {
   const num = (min: number, max: number) => fc.double({ min, max, noNaN: true });
 
   it('at its design point it gives the design, ideal and real', () =>
-    fc.assert(fc.property(num(0.1, 2.2), num(0, 18), num(1300, 2000), num(2, 30), fc.constantFrom('ideal' as const, 'real' as const), (M0, h, Tt4, pic, m) => {
-      const i: Inputs = { ...J.defaults, M0, h, Tt4, pic };
+    fc.assert(fc.property(num(0.1, 2.2), num(0, 18), num(1300, 2000), num(2, 30), fc.constantFrom('ideal' as const, 'real' as const), fc.constantFrom(0, 1), (M0, h, Tt4, pic, m, ab) => {
+      const i: Inputs = { ...J.defaults, M0, h, Tt4, pic, ab };
       const on = compute(J, i, m), { results: r, op } = solve(J, i, m, { M0, h, Tt4 });
       if (!on.ok || on.F < 1 || r.why === 'low-compression') return;
       expect(op!.mdot).toBeCloseTo(1, 6);
@@ -522,14 +522,30 @@ describe('flying a built engine', () => {
     open('#/turbojet');
   });
 
-  it('what cannot fly does not: the ramjet, and for now a lit afterburner', () => {
+  it('what cannot fly does not: the ramjet', () => {
     open('#/ramjet/anatomy/overview?fly&fly.M0=1');
     expect(flyOf(st())).toBeNull();
     st().setFlying(true);
     expect(st().op).toBeNull();
-    open('#/turbojet/anatomy/overview?ab=1&fly&fly.M0=1');
-    expect(flyOf(st())).toBeNull();
     expect(format(routeOf(st()))).not.toContain('fly');
+  });
+
+  it('the afterburner lights and goes out in flight, up to its design Tt7, and the link keeps it', () => {
+    open('#/turbojet/anatomy/ab?cycle=real&M0=2&pic=10&Tt4=1670&h=11&ab=1&Tt7=2200&fly&fly.M0=1.2&fly.Tt7=2400');
+    expect(flyOf(st())!.Tt7).toBe(2200);
+    const wet = st().results, air = st().op!.mdot;
+    st().setFlight({ Tt7: 0 });
+    expect(st().op!.mdot).toBe(air);
+    expect(st().results.F).toBeLessThan(wet.F);
+    expect(st().results.S).toBeLessThan(wet.S);
+    expect(st().results.stations).not.toContain(7);
+    expect(effectiveOf(st()).ab).toBe(0);
+    const link = format(routeOf(st())), dry = st().results;
+    expect(link).toContain('fly.Tt7=0');
+    open('#/turbojet');
+    open(link);
+    expect(st().results).toEqual(dry);
+    expect(inputsOf(st()).ab).toBe(1);
     open('#/turbojet/anatomy/overview?ab=0');
   });
 

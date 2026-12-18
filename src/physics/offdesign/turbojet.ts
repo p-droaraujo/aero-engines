@@ -10,6 +10,8 @@ export interface Flight {
   P0: number;
   /** throttle: the combustor exit temperature asked for, K */
   Tt4: number;
+  /** afterburner exit temperature, K; absent when it is off */
+  Tt7?: number;
 }
 
 /** What the hardware tolerates. */
@@ -58,12 +60,14 @@ function bisect(g: (x: number) => number, a: number, b: number): number {
 }
 
 /**
- * A dry turbojet built at `design` and flown at `flight` (Mattingly 1996, Sec. 8-3, Eqs. 8-32).
+ * A turbojet built at `design` and flown at `flight` (Mattingly 1996, Sec. 8-3, Eqs. 8-32).
  * Fixed: the turbine inlet and nozzle throat areas, and the adiabatic efficiencies of the design point.
  * - The turbine inlet is choked, so ṁ ∝ P0·πr·πd·πc/√Tt4.
  * - The same gas leaves through the nozzle throat, so πt/√τt · MFP(M8) is constant. While the nozzle is
  *   choked, τt and πt therefore keep their design values; once it unchokes the turbine expands the gas less.
  * - The shaft balance then sets the compressor: τc − 1 ∝ (Tt4/Tt2)·(1 − τt).
+ * An afterburner leaves the core alone (Sec. 8-4, Eq. 8-39): lit, its variable nozzle opens to keep the turbine exit as it
+ * is with the afterburner off. So the core is matched dry, and Tt7 acts only after it.
  * As in the book, the change in 1 + f is left out of the matching.
  */
 export function flyTurbojet(
@@ -71,9 +75,11 @@ export function flyTurbojet(
   limits: Limits = { Tt4: design.Tt4, pic: (design.pic ?? 1) * PIC_MARGIN }, p0p9 = fig.p0p9,
 ): FlyResult {
   const { gc, gt } = fig;
-  const ref = realTurbojet({ ...design, Tt7: undefined }, fig);
+  const built = realTurbojet(design, fig);
+  // the same core without its afterburner: what the turbine and the nozzle throat are sized by
+  const ref = design.Tt7 === undefined ? built : realTurbojet({ ...design, Tt7: undefined }, fig);
   const picR = design.pic ?? 1;
-  if (!ref.ok) return { cycle: ref, Tt4: design.Tt4, limit: null, pic: picR, mdot: 1, mc2: 1, choked: false };
+  if (!built.ok) return { cycle: built, Tt4: design.Tt4, limit: null, pic: picR, mdot: 1, mc2: 1, choked: false };
   const { etaC, etaTurb } = ref.real!;
 
   /** total pressure and temperature at the compressor inlet */
@@ -115,7 +121,7 @@ export function flyTurbojet(
   // does not hold: a little more speed gives the turbine more work than the compressor takes, and the engine runs away.
   const home = picR > 1 ? (nozzleR === 1 ? ref : settle(design.Tt4, R)?.m) : undefined;
   if (!home || Math.abs(home.tt - ref.tt) > 1e-6) {
-    return { cycle: { ...ref, ok: false, status: 'no-cycle', why: 'low-compression', F: 0, S: 0, etaT: 0, etaP: 0, eta0: 0, V9: 0 }, Tt4: design.Tt4, limit: null, pic: picR, mdot: 1, mc2: 1, choked: false };
+    return { cycle: { ...built, ok: false, status: 'no-cycle', why: 'low-compression', F: 0, S: 0, etaT: 0, etaP: 0, eta0: 0, V9: 0 }, Tt4: design.Tt4, limit: null, pic: picR, mdot: 1, mc2: 1, choked: false };
   }
 
   let Tt4 = Math.min(flight.Tt4, limits.Tt4);
@@ -130,7 +136,7 @@ export function flyTurbojet(
     if (s && s.m.pc > limits.pic * (1 + 1e-6)) s = null;
   }
   const m = s?.m ?? { tc: 1, pc: 1, tt: 1, pt: 1 };
-  let cycle = matchedTurbojet({ M0: flight.M0, T0: flight.T0, Tt4 }, { ...fig, p0p9 }, m);
+  let cycle = matchedTurbojet({ M0: flight.M0, T0: flight.T0, Tt4, Tt7: flight.Tt7 }, { ...fig, p0p9 }, m);
   if (!s) cycle = { ...cycle, ok: false, status: 'no-cycle', why: 'below-idle', F: 0, S: 0, etaT: 0, etaP: 0, eta0: 0, V9: 0 };
   const mdot = s ? ((X.P0 * X.Pt2P0 * m.pc) / (R.P0 * R.Pt2P0 * picR)) * Math.sqrt(design.Tt4 / Tt4) : 0;
   return {

@@ -59,6 +59,8 @@ export const pt: Strings = {
     flight: 'Voo',
     engine: 'Motor, projeto → agora',
     limit: 'Limite de [[pic:πc]]',
+    off: 'Apagado',
+    lit: 'Aceso',
     back: 'Ponto de projeto',
     held: (T: string, pic: string) => `Preso em ${T}: o compressor está no limite, πc ${pic}`,
     unchoked: 'O bocal não está mais bloqueado',

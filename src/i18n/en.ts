@@ -60,6 +60,8 @@ export const en = {
     flight: 'Flight',
     engine: 'Engine, design → now',
     limit: '[[pic:πc]] limit',
+    off: 'Off',
+    lit: 'Lit',
     back: 'Design point',
     held: (T: string, pic: string) => `Held at ${T}: the compressor is at its limit, πc ${pic}`,
     unchoked: 'The nozzle is no longer choked',

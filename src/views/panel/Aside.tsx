@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { GLOSSARY, shown, type Control, type InputKey } from '../../content';
-import { airFlow, canFly, compute, ctxOf, defaultsOf, engineOf, flightControls, flyOf, inputsOf, isFlying, itemOf, lensOf, PIC_LIMIT_MAX, picLimit, useApp } from '../../navigator';
+import { airFlow, canFly, compute, ctxOf, defaultsOf, engineOf, flightControls, flightTt7, flyOf, inputsOf, isFlying, itemOf, lensOf, PIC_LIMIT_MAX, picLimit, useApp } from '../../navigator';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { ValueEdit } from '../common/ValueEdit';
@@ -67,7 +67,7 @@ function Chips() {
         const chip = (
           <button key={it.id} aria-current={i === item && !picked} onClick={() => goItem(lensIdx, i)}>{label}</button>
         );
-        if (!it.adds || !first) return chip;
+        if (!it.adds || !first || flying) return chip;
         const k = it.adds;
         return (
           <span key={it.id} className="opt">
@@ -191,9 +191,10 @@ function FlySwitch() {
 function FlightControls() {
   const engine = useApp(engineOf), i = useApp(inputsOf), f = useApp(flyOf)!, op = useApp((s) => s.op)!;
   const setFlight = useApp((s) => s.setFlight), setFlying = useApp((s) => s.setFlying);
-  const moved = f.M0 !== i.M0 || f.h !== i.h || f.Tt4 !== i.Tt4 || f.picMax !== undefined;
+  const lit = flightTt7(i, f) > 0;
+  const moved = f.M0 !== i.M0 || f.h !== i.h || f.Tt4 !== i.Tt4 || (i.ab === 1 && flightTt7(i, f) !== i.Tt7) || f.picMax !== undefined;
   const limit = picLimit(i, f), set = (k: InputKey, v: number) => setFlight({ [k]: v });
-  const throttle = !op.cycle.ok ? undefined : op.limit === 'pic' ? t.fly.held(fq('T', op.Tt4), fmt(limit, 1)) : op.choked ? undefined : t.fly.unchoked;
+  const throttle = !op.cycle.ok ? undefined : op.limit === 'pic' ? t.fly.held(fq('T', op.Tt4), fmt(limit, 1)) : op.choked || lit ? undefined : t.fly.unchoked;
   const now = (a: string, b: string) => (op.cycle.ok ? `${a} → ${b}` : `${a} → —`);
   return (
     <>
@@ -203,7 +204,20 @@ function FlightControls() {
           {moved && <button className="restore" onClick={() => setFlying(true)}>{t.fly.back}</button>}
         </div>
         <div className="gbody">
-          {flightControls(engine, i).map((c) => <Slider key={c.k} c={c} v={f[c.k as 'M0' | 'h' | 'Tt4']} note={c.k === 'Tt4' ? throttle : undefined} set={set} />)}
+          {flightControls(engine, i).map((c) => (
+            <Fragment key={c.k}>
+              {c.k === 'Tt7' && (
+                <div className="lever">
+                  <Rich text={engine.controls.find((x) => x.k === 'ab')!.label} />
+                  <div className="cycle" role="group" aria-label={plain(engine.controls.find((x) => x.k === 'ab')!.label)}>
+                    <button aria-pressed={!lit} onClick={() => setFlight({ Tt7: 0 })}>{t.fly.off}</button>
+                    <button aria-pressed={lit} onClick={() => { if (!lit) setFlight({ Tt7: i.Tt7 }); }}>{t.fly.lit}</button>
+                  </div>
+                </div>
+              )}
+              {(c.k !== 'Tt7' || lit) && <Slider c={c} v={f[c.k as 'M0' | 'h' | 'Tt4' | 'Tt7'] ?? c.max} note={c.k === 'Tt4' ? throttle : undefined} set={set} />}
+            </Fragment>
+          ))}
         </div>
       </div>
       <div className="group built">
