@@ -40,7 +40,7 @@ It is made for:
 
 ## Roadmap
 
-Next: off-design performance (a fixed engine flown at another Mach number, altitude or throttle setting), then rocket engines.
+Next: off-design performance for the turbofan and the turboprop (the turbojet already flies, with the Design | Fly switch), then rocket engines.
 
 ## Run it locally
 

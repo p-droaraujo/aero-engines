@@ -170,10 +170,12 @@ nav.engines { margin-left: 0; }
 .inset .tick { fill: var(--ink-3); font: 9px "IBM Plex Mono"; }
 .inset .curve { stroke: var(--signal); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .inset .curve.ink { stroke: var(--ink-3); }
+.inset .curve.level { stroke: var(--ink-3); stroke-width: 1; opacity: .75; }
 .inset .pt { fill: var(--card); stroke: var(--ink-3); stroke-width: 2; }
 .inset .pt.lit { stroke: var(--signal); fill: var(--signal); }
 .inset .pt.cur { fill: var(--card); stroke: var(--signal); stroke-width: 2; }
 .inset .pk { fill: var(--ink-3); }
+.inset .limit { stroke: var(--hot); stroke-width: 1; stroke-dasharray: 2 3; }
 .inset .pl { fill: var(--ink-2); font: 500 10px "IBM Plex Mono"; }
 .inset .pl.lit { fill: var(--signal); }
 .inset .xh { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }

@@ -201,7 +201,7 @@ export const useApp = create<AppState>()((set, get) => {
 
     goItem: (lens, item, tag = null) => {
       const s = get();
-      set(enterItem(s.engine, lens, item, tag));
+      set(enterItem(s.engine, lens, visibleItem(ENGINES[s.engine], lens, item, inputsOf(s), isFlying(s)), tag));
       writeUrl(format(routeOf(get())), true);
     },
 
