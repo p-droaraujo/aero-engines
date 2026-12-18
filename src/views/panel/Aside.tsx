@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { GLOSSARY, shown, type Control, type InputKey } from '../../content';
 import { airFlow, canFly, compute, ctxOf, defaultsOf, engineOf, flightControls, flightTt7, flyOf, inputsOf, isFlying, itemOf, lensOf, PIC_LIMIT_MAX, picLimit, useApp } from '../../navigator';
 import { t } from '../../i18n';
@@ -6,6 +6,7 @@ import { plain, Rich } from '../common/Rich';
 import { ValueEdit } from '../common/ValueEdit';
 import { fq, fv, qtext } from '../../lib/units';
 import { fmt } from '../../lib/format';
+import { useGlide } from '../../lib/motion';
 
 function LensTabs() {
   const engine = useApp(engineOf);
@@ -257,8 +258,10 @@ function DesignControls() {
 }
 
 export function Aside() {
+  const box = useRef<HTMLElement>(null);
+  useGlide(box);
   return (
-    <aside>
+    <aside ref={box}>
       <LensTabs />
       <Chips />
       <Card />

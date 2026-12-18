@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef,
 import { MESSAGES, shown } from '../content';
 import { effectiveOf, engineOf, inputsOf, isFlying, itemOf, useApp } from '../navigator';
 import { fmt } from '../lib/format';
+import { useGrow } from '../lib/motion';
 import { fq, fv, quantityOfUnit } from '../lib/units';
 import { t } from '../i18n';
 import { SweepCharts } from './charts/SweepChart';
@@ -67,6 +68,7 @@ function Inset() {
   useLayoutEffect(() => { setLifted(size.w > limits().liftAt); });
   // the stage changes width with the window and the side panel: fit the remembered size to it again
   const open = !!kind && !picked;
+  useGrow(box, open);
   useEffect(() => {
     const stage = box.current?.parentElement;
     if (!open || !stage) return;

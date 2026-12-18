@@ -41,15 +41,16 @@ function Readouts() {
       {rows.map(({ l, u, show, cur, was }) => {
         const d = was === undefined ? null : delta(cur, was);
         const pinned = was !== undefined && d ? (
-          <span className="dv">{ref!.kind === 'pin' ? <PinIcon /> : <DesignIcon />}<span className="sr-only">{ref!.kind === 'pin' ? t.pinnedValue : t.fly.ref} </span>{show(was)} · {d}</span>
+          <span className="in">{ref!.kind === 'pin' ? <PinIcon /> : <DesignIcon />}<span className="sr-only">{ref!.kind === 'pin' ? t.pinnedValue : t.fly.ref} </span>{show(was)} · {d}</span>
         ) : null;
         return (
           <div key={l}>
             <div className="l"><Rich text={l} /></div>
             <div className="v">
               {r.ok ? `${show(cur)}${NB}${u}` : '—'}
-              {/* the pinned (or, in flight, the design) value, in the unit above, and the change from it */}
-              {pinned}
+              {/* the pinned (or, in flight, the design) value, in the unit above, and the change from it.
+                  Its line is always there, so nothing else on the page moves when it fills */}
+              <span className="dv">{pinned}</span>
             </div>
           </div>
         );
@@ -93,7 +94,7 @@ function Actions() {
         {/* both words take the same cell, so the button keeps its width when it flips */}
         <span className="pw"><span aria-hidden={pinned}>{t.pin}</span><span aria-hidden={!pinned}>{t.unpin}</span></span>
       </button>
-      <button className="btn" onClick={copy}>{copied ? t.copied : t.copyLink}</button>
+      <button className="btn" onClick={copy}><span className="pw"><span aria-hidden={copied}>{t.copyLink}</span><span aria-hidden={!copied}>{t.copied}</span></span></button>
       <button className="btn" onClick={csv}>{t.csv}</button>
     </div>
   );
