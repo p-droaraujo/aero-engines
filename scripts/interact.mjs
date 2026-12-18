@@ -433,6 +433,25 @@ await page.waitForTimeout(300);
 check((await page.locator('footer').innerText()) === wetFoot, 'Fly: lit again, the same thrust');
 await go('#/turbojet/anatomy/overview?ab=0');
 
+// a file missing while a new version goes live: the page fetches it again and reloads, once
+for (const [what, file] of [['the 3D chunk', /EngineScene-.*\.js/], ['the entry script', /assets\/index-.*\.js/]]) {
+  for (const times of [1, Infinity]) {
+    const c = await browser.newContext(), p = await c.newPage();
+    let n = 0, loads = 0;
+    p.on('load', () => loads++);
+    await p.route(file, (r) => (n++ < times ? r.fulfill({ status: 404, body: 'not found', headers: { 'cache-control': 'public, max-age=31536000, immutable' } }) : r.continue()));
+    await p.goto(`${BASE}/#/turbojet/anatomy/burner`);
+    if (times === 1) {
+      const back = await p.waitForSelector('canvas', { timeout: 15000 }).then(() => true, () => false);
+      check(back, `${what} missing once: the page recovers by itself`);
+    } else {
+      await p.waitForTimeout(3000);
+      check(loads <= 2, `${what} missing for good: one reload, no loop (${loads} loads)`);
+    }
+    await c.close();
+  }
+}
+
 check(errors.length === 0, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
 await browser.close();
 process.exit(failed ? 1 : 0);
