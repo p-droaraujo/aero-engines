@@ -12,8 +12,11 @@ export type InputKey = 'M0' | 'pic' | 'pif' | 'alpha' | 'Tt4' | 'h' | 'ab' | 'Tt
 /** Control values. h is the altitude in km; ab is an option switch, 0 off or 1 on; mdot (kg/s) sizes the engine. */
 export type Inputs = Partial<Record<InputKey, number>> & { M0: number; Tt4: number; h: number };
 
-/** A built engine in flight: where it flies, its throttle and, when set, its compressor's limit on πc. h in km. */
-export interface FlyInputs { M0: number; h: number; Tt4: number; picMax?: number }
+/**
+ * A built engine in flight: where it flies (h in km), its throttle, its afterburner if it has one (Tt7, or 0 when off)
+ * and, when set, its compressor's limit on πc.
+ */
+export interface FlyInputs { M0: number; h: number; Tt4: number; Tt7?: number; picMax?: number }
 
 export type LensId = 'anatomy' | 'cycle' | 'perf';
 export type ChartKey = 'F' | 'S' | 'etaT' | 'etaP';

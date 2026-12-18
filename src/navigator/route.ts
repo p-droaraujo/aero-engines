@@ -1,12 +1,12 @@
 import { ENGINES, ENGINE_ORDER, isEngineId, shown, type CycleMode, type EngineId, type FlyInputs, type InputKey, type Inputs } from '../content';
 import { FLIGHT_KEYS, FLIGHT_RANGE, isCmpLens, type CmpLens, type Flight, type FlightKey } from './compare';
-import { PIC_LIMIT_MAX, TT4_IDLE } from './cycle';
+import { PIC_LIMIT_MAX, TT4_IDLE, TT7_MIN } from './cycle';
 
 /**
  * The URL holds the screen. Two patterns:
  *   #/engine/lens/item?cycle=real&M0=…&pic=…&Tt4=…&h=…&ref&ref.pic=…  (a control hidden by an option is left out;
  *     `ref` marks a pinned reference design, ref.* holds only where it differs from the current one, ref.cycle too)
- *     fly&fly.M0=…&fly.h=…&fly.Tt4=…  the same design, built and flying there (fly.picMax: its πc limit, when set); ref.fly.* for a pin taken in flight
+ *     fly&fly.M0=…&fly.h=…&fly.Tt4=…[&fly.Tt7=…, 0: afterburner off]  the same design, built and flying there (fly.picMax: its πc limit, when set); ref.fly.* for a pin taken in flight
  *   #/theory/section
  *   #/compare/lens?cycle=real&M0=…&h=…&Tt4=…&hide=ramjet,…&turbojet.pic=…  (design inputs only where they differ from the defaults)
  * Without cycle=real a link opens the ideal cycle.
@@ -33,13 +33,15 @@ function clampTo(c: { min: number; max: number }, v: string): number | null {
   return Number.isFinite(n) ? Math.min(c.max, Math.max(c.min, n)) : null;
 }
 
-const FLY_KEYS: (keyof FlyInputs)[] = ['M0', 'h', 'Tt4', 'picMax'];
+const FLY_KEYS: (keyof FlyInputs)[] = ['M0', 'h', 'Tt4', 'Tt7', 'picMax'];
 /** A flight value, clamped; null when the key or the text is not one. The store caps Tt4 at the design's. */
 function readFly(engine: EngineId, k: string, v: string): [keyof FlyInputs, number] | null {
   if (!(FLY_KEYS as string[]).includes(k)) return null;
   const key = k as keyof FlyInputs;
-  const c = key === 'picMax' ? { min: 1, max: PIC_LIMIT_MAX } : ENGINES[engine].controls.find((x) => x.k === key)!;
-  const n = clampTo({ min: key === 'Tt4' ? TT4_IDLE : c.min, max: c.max }, v);
+  const c = key === 'picMax' ? { min: 1, max: PIC_LIMIT_MAX } : ENGINES[engine].controls.find((x) => x.k === key);
+  if (!c) return null;
+  if (key === 'Tt7' && Number(v) === 0 && v.trim() !== '') return [key, 0];
+  const n = clampTo({ min: key === 'Tt4' ? TT4_IDLE : key === 'Tt7' ? TT7_MIN : c.min, max: c.max }, v);
   return n === null ? null : [key, n];
 }
 const flyQuery = (f: Partial<FlyInputs> | undefined, pre = ''): string[] =>

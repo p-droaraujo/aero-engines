@@ -23,7 +23,7 @@ export const turbojet: Engine = {
   name: 'Turbojet',
   cycle: run,
   real,
-  fly: { can: dry, run: flyTurbojet },
+  fly: { can: () => true, run: (d: CycleInputs & { P0: number; ab?: number }, x, fig, lim) => flyTurbojet({ ...d, Tt7: d.ab === 1 ? d.Tt7 : undefined }, x, fig, lim) },
   figures: TYPICAL_FIGURES,
   controls: [
     { k: 'M0', label: M0_LABEL, min: 0, max: 3, step: 0.05, digits: 2 },
@@ -73,7 +73,7 @@ export const turbojet: Engine = {
       { id: 'efficiency', design: true, title: 'Efficiency', body: 'Thermal efficiency keeps rising with [[pic:πc]]. Past the thrust peak the jet slows toward the flight speed, so [[etaP:propulsive efficiency]] rises too: less thrust per kilogram of air, less fuel per newton.', kv: (r) => [kEtaT(r), kEtaP(r)], scene: sweep('pic', ['etaT', 'etaP']) },
       { id: 'tt4', title: 'Turbine temperature', body: 'A hotter [[Tt4]] puts more energy into each kilogram of air: more specific thrust, so a smaller engine for the same thrust. The limit is what the turbine blades survive.', kv: (r) => [kF(r), kS(r)], scene: sweep('Tt4') },
       { id: 'tt7', title: 'Afterburner temperature', body: 'A hotter [[Tt7]] speeds up the jet, so the thrust grows. The heat is added at the lowest pressure in the engine, so less of it becomes jet energy: [[etaT:thermal efficiency]] drops and fuel per newton climbs.', kv: (r) => [kF(r), kS(r), kEtaT(r)], scene: sweep('Tt7'), adds: 'ab' },
-      { id: 'abcost', title: 'Thrust for fuel', body: 'The afterburner trades fuel for thrust: it burns far more fuel per kilogram of air for a gain in specific thrust, so every newton costs more fuel. Fighters light it for takeoff, climb and supersonic dash, not for cruise. Lit, thrust peaks at a much higher [[pic:πc]].', kv: (r, _i, x) => [...kOffOn(x.again({ ab: 0 }), r), kOptPic(r, x)], scene: sweep('pic', ['F', 'S']), adds: 'ab' },
+      { id: 'abcost', design: true, title: 'Thrust for fuel', body: 'The afterburner trades fuel for thrust: it burns far more fuel per kilogram of air for a gain in specific thrust, so every newton costs more fuel. Fighters light it for takeoff, climb and supersonic dash, not for cruise. Lit, thrust peaks at a much higher [[pic:πc]].', kv: (r, _i, x) => [...kOffOn(x.again({ ab: 0 }), r), kOptPic(r, x)], scene: sweep('pic', ['F', 'S']), adds: 'ab' },
       { id: 'mach', title: 'Flight Mach', body: 'As M0 rises, the inlet does more of the compressing and the compressor less. Near Mach 3 the turbojet runs out of room, and the ramjet takes over.', kv: (r) => [['[[tau_r:τr]]', fmt(r.tr, 2)], kF(r)], scene: sweep('M0') },
     ] },
   ],

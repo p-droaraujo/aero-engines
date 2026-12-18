@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import type { ChartKey, Control, Engine, FlyInputs, InputKey, Inputs } from '../../content';
 import type { CycleResult } from '../../physics';
-import { engineOf, flightControls, flyOf, inputsOf, itemOf, solve, useApp, useReference } from '../../navigator';
+import { engineOf, flightControls, flightTt7, flyOf, inputsOf, itemOf, solve, useApp, useReference } from '../../navigator';
 import type { CycleMode } from '../../content';
 import { fmt, NB } from '../../lib/format';
 import { t } from '../../i18n';
@@ -52,7 +52,7 @@ function pathOf(pts: { v: number; y: number | null }[], sx: (v: number) => numbe
   return d;
 }
 
-function Chart({ chart, c, rows, min, cur, current, n, ghost }: { n: number; chart: ChartKey; c: Control; rows: Rows; min: number; cur: number; current: CycleResult; ghost: Ghost | null }) {
+function Chart({ chart, c, rows, min, cur, current, n, ghost }: { n: number; chart: ChartKey; c: Control; rows: Rows; min: number; cur: number; current: CycleResult | null; ghost: Ghost | null }) {
   const box = useChartBox(), W = box.w, H = plotH(88, box, n);
   const V = VALUE[chart], label = t.axisLabel[c.k] ?? c.k, name = t.charts[chart];
   const unit = V.q ? unitOf(V.q) : name.u, yd = V.q ? digitsOf(V.q, V.d) : V.d;
@@ -91,7 +91,7 @@ function Chart({ chart, c, rows, min, cur, current, n, ghost }: { n: number; cha
         {ghost?.r.ok && <circle className="pt ghost" cx={sx(Math.max(lo, X(ghost.at)))} cy={sy(V.v(ghost.r))} r={4} />}
         <path className="curve" d={d} />
         {peak && peak.y !== null && <circle className="pk" cx={sx(peak.v)} cy={sy(peak.y)} r={2.5} />}
-        {current.ok && <circle className="pt cur" cx={sx(Math.max(lo, X(cur)))} cy={sy(V.v(current))} r={5} />}
+        {current?.ok && <circle className="pt cur" cx={sx(Math.max(lo, X(cur)))} cy={sy(V.v(current))} r={5} />}
         <line ref={xh} className="xh" y1={6} y2={H} x1={0} x2={0} display="none" />
         <rect className="hit" x={PADL} y={0} width={W - PADL - PADR} height={H} onPointerMove={move} onPointerLeave={leave} />
       </svg>
@@ -114,12 +114,13 @@ export function SweepCharts() {
     const at = c.k === 'Tt4' && pin.op ? pin.op.Tt4 : { ...pin.inputs, ...pin.fly }[c.k as InputKey] ?? 0;
     return { rows: runs(engine, c, pin.inputs, pin.cycle, pin.fly).out, at, r: pin.results };
   }, [engine, c, pin?.inputs, pin?.cycle, pin?.fly]);
-  // in flight the point sits at the throttle in effect, not at the one asked for
+  // in flight the point sits at the throttle in effect, not at the one asked for; an afterburner that is off has no Tt7
+  const unlit = c.k === 'Tt7' && !!fly && !flightTt7(inputs, fly);
   const cur = c.k === 'Tt4' && op ? op.Tt4 : { ...inputs, ...fly }[c.k as InputKey] ?? 0;
   return (
     <>
       {(scene.charts ?? ['F']).map((k) => (
-        <Chart key={k} n={(scene.charts ?? ['F']).length} chart={k} c={c} rows={out} min={min} cur={cur} current={current} ghost={ghost} />
+        <Chart key={k} n={(scene.charts ?? ['F']).length} chart={k} c={c} rows={out} min={min} cur={cur} current={unlit ? null : current} ghost={ghost} />
       ))}
     </>
   );

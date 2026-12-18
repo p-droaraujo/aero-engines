@@ -18,6 +18,8 @@ export interface Run { results: CycleResult; op: FlyResult | null }
 
 /** Throttle range in flight, K: from near idle up to the design Tt4, the hottest the turbine was built for. */
 export const TT4_IDLE = 800;
+/** The coolest afterburner the slider offers, K; below the turbine exit it has nothing to heat, and the cycle says so. */
+export const TT7_MIN = 1000;
 /** The highest compressor limit the panel accepts. */
 export const PIC_LIMIT_MAX = 60;
 
@@ -26,8 +28,14 @@ export const picLimit = (i: Inputs, f: FlyInputs): number => Math.max(i.pic ?? 1
 
 export const canFly = (e: Engine, i: Inputs): boolean => !!e.fly?.can(i);
 
+/** The afterburner's Tt7 in flight, up to the design's: 0 when it is off, or when the engine has none. */
+export const flightTt7 = (i: Inputs, f: FlyInputs): number => (i.ab === 1 ? Math.min(i.Tt7!, f.Tt7 ?? i.Tt7!) : 0);
+
 /** The design at its own point, ready to fly; the values given go over it. */
-export const flyFrom = (i: Inputs, over: Partial<FlyInputs> = {}): FlyInputs => ({ M0: i.M0, h: i.h, ...over, Tt4: Math.min(i.Tt4, over.Tt4 ?? i.Tt4) });
+export function flyFrom(i: Inputs, over: Partial<FlyInputs> = {}): FlyInputs {
+  const { Tt7: _, ...f } = { M0: i.M0, h: i.h, ...over, Tt4: Math.min(i.Tt4, over.Tt4 ?? i.Tt4) };
+  return i.ab === 1 ? { ...f, Tt7: flightTt7(i, { ...f, Tt7: over.Tt7 }) } : f;
+}
 
 /**
  * An engine designed at `i` and, when `f` is given, flown there with its hardware fixed.
@@ -36,20 +44,25 @@ export const flyFrom = (i: Inputs, over: Partial<FlyInputs> = {}): FlyInputs => 
 export function solve(e: Engine, i: Inputs, m: CycleMode, f?: FlyInputs | null): Run {
   if (!f || !e.fly?.can(i)) return { results: compute(e, i, m), op: null };
   const D = isa(i.h * 1000), X = isa(f.h * 1000);
-  const op = e.fly.run({ ...i, T0: D.T, P0: D.p }, { M0: f.M0, Tt4: f.Tt4, T0: X.T, P0: X.p }, m === 'real' ? figuresOf(e.figures, i) : IDEAL_FIGURES, { Tt4: i.Tt4, pic: picLimit(i, f) });
+  const op = e.fly.run({ ...i, T0: D.T, P0: D.p }, { M0: f.M0, Tt4: f.Tt4, T0: X.T, P0: X.p, Tt7: flightTt7(i, f) || undefined }, m === 'real' ? figuresOf(e.figures, i) : IDEAL_FIGURES, { Tt4: i.Tt4, pic: picLimit(i, f) });
   return { results: op.cycle, op };
 }
 
 /** Air mass flow in effect, kg/s: the design's, or what the built engine swallows where it flies. */
 export const airFlow = (i: Inputs, op: FlyResult | null): number => (i.mdot ?? 0) * (op?.mdot ?? 1);
 
-/** The inputs in effect: in flight, the flight's with the πc and air flow the engine settles at. */
-export const inEffect = (i: Inputs, f: FlyInputs | null, op: FlyResult | null): Inputs =>
-  f && op ? { ...i, M0: f.M0, h: f.h, Tt4: op.Tt4, pic: op.pic, mdot: airFlow(i, op) } : i;
+/** The inputs in effect: in flight, the flight's with the πc and air flow the engine settles at (an afterburner that is off reads as absent). */
+export function inEffect(i: Inputs, f: FlyInputs | null, op: FlyResult | null): Inputs {
+  if (!f || !op) return i;
+  const Tt7 = flightTt7(i, f);
+  return { ...i, M0: f.M0, h: f.h, Tt4: op.Tt4, pic: op.pic, mdot: airFlow(i, op), ...(i.ab === 1 ? (Tt7 ? { Tt7 } : { ab: 0 }) : {}) };
+}
 
-/** The controls of a flight: M0, altitude, and the throttle up to the design Tt4. */
+/** The controls of a flight: M0, altitude, the throttle up to the design Tt4 and, with an afterburner, Tt7 up to the design's. */
 export const flightControls = (e: Engine, i: Inputs): Control[] =>
-  e.controls.filter((c) => c.k === 'M0' || c.k === 'h' || c.k === 'Tt4').map((c) => (c.k === 'Tt4' ? { ...c, min: TT4_IDLE, max: i.Tt4 } : c));
+  e.controls.flatMap((c) => (c.k === 'M0' || c.k === 'h' ? [c]
+    : c.k === 'Tt4' ? [{ ...c, min: TT4_IDLE, max: i.Tt4 }]
+    : c.k === 'Tt7' && i.ab === 1 ? [{ ...c, min: TT7_MIN, max: i.Tt7! }] : []));
 
 /** What an item's rows can ask: the mode, the πc in effect, and the same cycle with some inputs changed (in flight, the flight's). */
 export const ctxOf = (e: Engine, i: Inputs, m: CycleMode, f: FlyInputs | null = null, op: FlyResult | null = null): Ctx => ({

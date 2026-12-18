@@ -50,7 +50,7 @@ for (const href of engines.filter((h) => !h.startsWith('#/theory') && !h.startsW
 // every engine route again in the real cycle
 routes.push(...routes.map((r) => `${r}${r.includes('?') ? '&' : '?'}cycle=real`));
 // the engines that fly, in flight away from their design point
-routes.push(...routes.filter((r) => r.startsWith('#/turbojet/') && !r.includes('ab=1')).map((r) => `${r}${r.includes('?') ? '&' : '?'}ab=0&fly&fly.M0=0.8`));
+routes.push(...routes.filter((r) => r.startsWith('#/turbojet/')).map((r) => `${r}${r.includes('?') ? '&' : '?'}${r.includes('ab=1') ? '' : 'ab=0&'}fly&fly.M0=0.8`));
 await page.evaluate(() => { location.hash = '#/theory'; });
 await page.waitForSelector('.toc a');
 routes.push(...(await page.locator('.toc a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))));

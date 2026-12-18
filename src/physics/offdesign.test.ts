@@ -3,7 +3,8 @@
  * O1 = Example 8-3, the book's step-by-step turbojet (numbers only);
  * O2 = flown at its design point, an engine is its design;
  * O3 = matching: flow continuity, the shaft balance, and how the throttle and the altitude act;
- * O4 = limits.
+ * O4 = limits;
+ * O5 = the afterburner: Example 8-7's reference point, and a core that does not notice it.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
@@ -78,6 +79,37 @@ describe('O3. matching', () => {
     if (!a.cycle.ok) return;
     expect(near(b.mdot / a.mdot, hi.p / lo.p, 1e-9)).toBe(true);
     expect(near(b.cycle.F, a.cycle.F, 1e-9)).toBe(true);
+  }), RUNS));
+});
+
+describe('O5. the afterburner', () => {
+  // Example 8-7 has two spools; one spool of the same πc, at the same losses, gives nearly the same reference point
+  const fig: Figures = {
+    ...TYPICAL_FIGURES, pid: 0.98, pib: 0.96, pin: 0.98, piAB: 0.94, ec: 0.9, et: 0.9, etab: 0.995, etaAB: 0.95, etam: 0.995, p0p9: 1,
+    gc: { gamma: 1.4, cp: 1004.8 }, gt: { gamma: 1.3, cp: 1235.1 }, gAB: { gamma: 1.3, cp: 1235.1 },
+  };
+  const d = { M0: 0, T0: 288.2, P0: 101_325, Tt4: 1777.8, pic: 20, Tt7: 2000 };
+  const wet = flyTurbojet(d, d, fig), off = flyTurbojet(d, { ...d, Tt7: undefined }, fig);
+  it.each([
+    ['f0', wet.cycle.f, 0.0554],
+    ['F/ṁ0, N·s/kg', wet.cycle.F, 1350],
+    ['S, mg/(N·s)', wet.cycle.S, 41.0],
+    ['wet over dry thrust', wet.cycle.F / off.cycle.F, 1.2],
+  ])('Example 8-7, %s', (_k, got, want) => expect(Math.abs(got - want) / want).toBeLessThan(0.02));
+
+  const wetDesign = fc.tuple(design, num(1500, 2400)).map(([x, Tt7]) => ({ ...x, Tt7 }));
+  it('flown at its design point, lit, the engine is its design', () => fc.assert(fc.property(wetDesign, figs, (x, g) => {
+    const on = realTurbojet(x, g);
+    if (!on.ok || on.F < 1) return;
+    const r = flyTurbojet(x, x, g);
+    if (r.cycle.why === 'low-compression') return;
+    expect(near(r.cycle.F, on.F, 1e-6) && near(r.cycle.S, on.S, 1e-6) && near(r.mdot, 1, 1e-6)).toBe(true);
+  }), RUNS));
+  it('the core does not notice it: same πc, air and turbine, lit or not', () => fc.assert(fc.property(wetDesign, flight, num(0.6, 1), figs, (x, y, k, g) => {
+    const at7 = { ...y, Tt4: k * x.Tt4 };
+    const a = flyTurbojet(x, { ...at7, Tt7: x.Tt7 }, g), b = flyTurbojet(x, at7, g);
+    expect([a.pic, a.mdot, a.Tt4, a.limit]).toEqual([b.pic, b.mdot, b.Tt4, b.limit]);
+    if (a.cycle.ok && b.cycle.ok) { expect(a.cycle.tt).toBe(b.cycle.tt); expect(a.cycle.f).toBeGreaterThan(b.cycle.f); }
   }), RUNS));
 });
 

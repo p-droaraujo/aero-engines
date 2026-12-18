@@ -159,6 +159,7 @@ nav.engines { margin-left: 0; }
 .gbody[hidden] { display: none; }
 .lenses button:disabled { opacity: .45; cursor: default; }
 .built .kv { margin-top: 0; }
+.lever { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
 .inset { position: absolute; left: 28px; bottom: 28px; width: 360px; background: var(--card); border: 1px solid var(--line); padding: 10px 12px 8px; }
 .inset[hidden] { display: none; }
 .inset .t { font: 700 13px "Space Grotesk"; color: var(--ink); }
