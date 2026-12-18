@@ -67,6 +67,7 @@ export const en = {
     unchoked: 'The nozzle is no longer choked',
     value: (v: string) => `design ${v}`,
     ref: 'design:',
+    charts: { F: 'Thrust F', line: 'Operating line', mc2: 'ṁc2 [% of design]', limit: 'πc limit' },
     hud: (M0: string, h: string) => `DESIGNED AT M0 ${M0}, ${h}`,
     why: {
       'compressor-too-hot': 'The throttle is too low for this flight: the air leaves the compressor hotter than Tt4. Raise Tt4 or fly slower.',

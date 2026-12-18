@@ -433,6 +433,25 @@ await page.waitForTimeout(300);
 check((await page.locator('footer').innerText()) === wetFoot, 'Fly: lit again, the same thrust');
 await go('#/turbojet/anatomy/overview?ab=0');
 
+// the flight charts: the lens opens on them in flight, their point follows the flight, and the hover reads a curve
+await go('#/turbojet/cycle/turbine?cycle=real&ab=0&M0=2&pic=10&Tt4=1670&h=11&fly');
+await page.getByRole('tab', { name: 'Performance' }).click();
+await page.waitForTimeout(300);
+check((await title()) === 'Speed and altitude' && (await page.locator('.inset svg[role=img]').count()) === 2, 'Fly: Performance opens on thrust and S against speed, per altitude');
+const dotAt = () => page.locator('.inset .pt.cur').first().getAttribute('cx');
+const x0 = await dotAt();
+await set('in-M0', 1);
+await page.waitForTimeout(200);
+check(+(await dotAt()) < +x0, 'Fly: the point moves along the curve with M0');
+const plot = await page.locator('.inset .hit').first().boundingBox();
+await page.mouse.move(plot.x + plot.width / 2, plot.y + plot.height / 2);
+await page.waitForTimeout(150);
+check(/kN/.test(await page.locator('body').innerText()) && (await page.locator('.inset .pk[display="none"]').count()) === 1, 'Fly: the hover reads the nearest curve');
+await page.mouse.move(700, 20);
+await page.locator('nav.items button', { hasText: 'Operating line' }).click();
+await page.waitForTimeout(200);
+check((await page.locator('.inset .limit').count()) === 1 && (await page.locator('.inset path.curve').count()) === 2, 'Fly: the operating line, with the compressor limit');
+
 // a file missing while a new version goes live: the page fetches it again and reloads, once
 for (const [what, file] of [['the 3D chunk', /EngineScene-.*\.js/], ['the entry script', /assets\/index-.*\.js/]]) {
   for (const times of [1, Infinity]) {

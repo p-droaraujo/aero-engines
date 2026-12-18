@@ -52,7 +52,9 @@ export interface Scene {
   explode?: number;
   hide?: string[];
   view?: ViewId;
-  inset?: 'ts' | 'sweep';
+  inset?: 'ts' | 'sweep' | 'flight';
+  /** what the flight charts show: thrust and S against M0, the throttle hook, or the operating line */
+  flight?: 'envelope' | 'throttle' | 'line';
   /** T–s stations to light: [from, to] */
   lit?: [Station, Station];
   sweep?: InputKey;
@@ -69,8 +71,8 @@ export type CycleMode = 'ideal' | 'real';
 export interface Ctx {
   real: boolean;
   again: (over: Partial<Inputs>) => CycleResult;
-  /** the compressor pressure ratio in effect: in flight the engine settles at its own */
-  pic?: number;
+  /** in flight, where the engine settles: πc, and the corrected air flow over the design one */
+  op?: { pic: number; mc2: number };
 }
 
 export interface Item {
@@ -91,11 +93,13 @@ export interface Item {
   adds?: InputKey;
   /** about choosing the engine: hidden while a built one flies */
   design?: true;
+  /** about flying a built engine: shown only then */
+  flight?: true;
 }
 
 /** Whether a control or an item applies to the current inputs (and, for an item, to an engine in flight). */
-export const shown = (x: { when?: (i: Inputs) => boolean; adds?: InputKey; design?: true }, i: Inputs, flying = false): boolean =>
-  (!x.adds || i[x.adds] === 1) && (!x.when || x.when(i)) && !(flying && x.design);
+export const shown = (x: { when?: (i: Inputs) => boolean; adds?: InputKey; design?: true; flight?: true }, i: Inputs, flying = false): boolean =>
+  (!x.adds || i[x.adds] === 1) && (!x.when || x.when(i)) && !(flying ? x.design : x.flight);
 
 export interface Lens {
   id: LensId;

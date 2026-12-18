@@ -66,6 +66,7 @@ export const pt: Strings = {
     unchoked: 'O bocal não está mais bloqueado',
     value: (v: string) => `projeto ${v}`,
     ref: 'projeto:',
+    charts: { F: 'Empuxo F', line: 'Linha de operação', mc2: 'ṁc2 [% do projeto]', limit: 'limite de πc' },
     hud: (M0: string, h: string) => `PROJETADO PARA M0 ${M0}, ${h}`,
     why: {
       'compressor-too-hot': 'Acelerador baixo demais para este voo: o ar sai do compressor mais quente que Tt4. Aumente Tt4 ou voe mais devagar.',

@@ -92,7 +92,7 @@ describe('content integrity', () => {
       const it = e.lenses.find((l) => l.id === lens)?.items.find((i) => i.id === item);
       expect(it, route).toBeDefined();
       const inputs = { ...e.defaults, ...Object.fromEntries([...new URLSearchParams(query)].map(([k, v]) => [k, Number(v)])) } as Inputs;
-      expect(shown(it!, inputs), route).toBe(true);
+      expect(shown(it!, inputs, new URLSearchParams(query).has('fly')), route).toBe(true);
     }
   });
 

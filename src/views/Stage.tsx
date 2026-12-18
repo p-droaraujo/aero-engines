@@ -6,6 +6,7 @@ import { fq, fv, quantityOfUnit } from '../lib/units';
 import { t } from '../i18n';
 import { SweepCharts } from './charts/SweepChart';
 import { TsChart } from './charts/TsChart';
+import { FlightCharts } from './charts/FlightCharts';
 import { Toolbar } from './toolbar/Toolbar';
 import { ChartBox } from './charts/axes';
 import { PanelGrip } from './panel/PanelGrip';
@@ -109,7 +110,7 @@ function Inset() {
       <button className="grip" aria-label={t.resizeChart} data-tip={t.resizeChart} onPointerDown={drag} onDoubleClick={() => commit(NATURAL)} onKeyDown={key}>
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h8v8M7 1h4v4" /></svg>
       </button>
-      <ChartBox.Provider value={inner}>{kind === 'ts' ? <TsChart /> : <SweepCharts />}</ChartBox.Provider>
+      <ChartBox.Provider value={inner}>{kind === 'ts' ? <TsChart /> : kind === 'flight' ? <FlightCharts /> : <SweepCharts />}</ChartBox.Provider>
     </div>
   );
 }

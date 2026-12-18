@@ -64,11 +64,11 @@ export const flightControls = (e: Engine, i: Inputs): Control[] =>
     : c.k === 'Tt4' ? [{ ...c, min: TT4_IDLE, max: i.Tt4 }]
     : c.k === 'Tt7' && i.ab === 1 ? [{ ...c, min: TT7_MIN, max: i.Tt7! }] : []));
 
-/** What an item's rows can ask: the mode, the πc in effect, and the same cycle with some inputs changed (in flight, the flight's). */
+/** What an item's rows can ask: the mode, where a built engine settles, and the same cycle with some inputs changed (in flight, the flight's). */
 export const ctxOf = (e: Engine, i: Inputs, m: CycleMode, f: FlyInputs | null = null, op: FlyResult | null = null): Ctx => ({
   real: m === 'real',
   again: (over) => (f ? solve(e, i, m, { ...f, ...over }).results : compute(e, { ...i, ...over }, m)),
-  ...(op ? { pic: op.pic } : {}),
+  ...(op ? { op } : {}),
 });
 
 /**

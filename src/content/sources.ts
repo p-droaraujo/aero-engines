@@ -24,6 +24,7 @@ export const SOURCES: Source[] = [
       ['Real turbojet, with and without afterburner, and the ram recovery of a supersonic inlet', 'Sec. 7-2, 7-3, Example 7-1'],
       ['Real turbofan, separate and mixed exhausts, and the constant-area mixer', 'Sec. 7-4, 7-6, Examples 7-6, 7-10'],
       ['Real turboprop and its optimum turbine expansion', 'Sec. 7-7, Example 7-12'],
+      ['Off-design turbojet, with and without afterburner: matching, air flow and limits', 'Sec. 8-2 to 8-4, Examples 8-3, 8-6, 8-7'],
       ['Propeller efficiency near Mach 0.7', 'Sec. 8-7'],
       ['Engine components', 'Sec. 4-4, ch. 9, 10'],
       ['Afterburner parts: spray bars, flameholders, liner, variable-area nozzle', 'Sec. 10-8'],

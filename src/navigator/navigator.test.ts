@@ -5,6 +5,7 @@ import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Inputs } from '../con
 import { format, parse, type Route } from './route';
 import { change, compute, effectiveOf, flyOf, inputsOf, pinnedCycleOf, pinnedOf, pinnedResult, routeOf, useApp } from './store';
 import { ctxOf, solve } from './cycle';
+import { envelope, flightPoint, operating, throttle } from './flight';
 import { t } from '../i18n';
 import { absolute, csvFileName, toCsv } from './csv';
 import { CMP_LENSES, COMPARE_DEFAULT, FLIGHT_RANGE, compareCsv, compareCsvName, run } from './compare';
@@ -95,13 +96,13 @@ describe('store', () => {
     useApp.getState().applyRoute(parse('#/turbojet/cycle/reheat?ab=1'));
     expect(useApp.getState().item).toBe(ENGINES.turbojet.lenses[1]!.items.findIndex((it) => it.id === 'reheat'));
     useApp.getState().setInput('ab', 0);
-    expect(useApp.getState().item).toBe(0);
+    expect(ENGINES.turbojet.lenses[1]!.items[useApp.getState().item]!.id).toBe('compression');
     expect(useApp.getState().results.stations).not.toContain(7);
   });
 
   it('a link to an afterburner item with it off opens the first item instead', () => {
     useApp.getState().applyRoute(parse('#/turbojet/perf/tt7?ab=0'));
-    expect(useApp.getState().item).toBe(0);
+    expect(ENGINES.turbojet.lenses[2]!.items[useApp.getState().item]!.id).toBe('pic');
   });
 });
 
@@ -476,7 +477,7 @@ describe('flying a built engine', () => {
     }), { numRuns: 1000 }));
 
   it('flying changes nothing of the design, and back to design restores the same screen', () => {
-    open('#/turbojet/perf/tt4?ab=0&cycle=real&M0=2&pic=10&Tt4=1670&h=11');
+    open('#/turbojet/cycle/turbine?ab=0&cycle=real&M0=2&pic=10&Tt4=1670&h=11');
     const before = format(routeOf(st())), r = st().results, i = inputsOf(st());
     st().setFlying(true);
     st().setFlight({ M0: 0.8, Tt4: 1500 });
@@ -516,9 +517,9 @@ describe('flying a built engine', () => {
   it('an item about choosing the engine gives way to one that is not', () => {
     open('#/turbojet/perf/pic?ab=0&M0=2&pic=10&Tt4=1670&h=11');
     st().setFlying(true);
-    expect(J.lenses[st().lens]!.items[st().item]!.id).toBe('tt4');
+    expect(J.lenses[st().lens]!.items[st().item]!.id).toBe('flight');
     open('#/turbojet/perf/pic?fly');
-    expect(J.lenses[st().lens]!.items[st().item]!.id).toBe('tt4');
+    expect(J.lenses[st().lens]!.items[st().item]!.id).toBe('flight');
     open('#/turbojet');
   });
 
@@ -562,5 +563,34 @@ describe('flying a built engine', () => {
     expect(rows[1]).toEqual(onDesign[1]);
     expect(rows[2]![1]).not.toBe(onDesign[2]![1]);
     open('#/turbojet');
+  });
+
+  it('lens tabs open an item the flight shows, and flight items stay out of the design', () => {
+    open('#/turbojet/cycle/turbine?ab=0&fly');
+    st().goItem(2, 0);
+    expect(J.lenses[2]!.items[st().item]!.flight).toBe(true);
+    open('#/turbojet/perf/line');
+    expect(J.lenses[2]!.items[st().item]!.flight).toBeUndefined();
+  });
+
+  it('the flight curves pass through the engine\'s point, and share one operating line while the nozzle is choked', () => {
+    const i: Inputs = { ...J.defaults, ab: 1 }, f = { M0: 1.5, h: 10, Tt4: 1670, Tt7: 0 };
+    const now = flightPoint(J, i, 'real', f), env = envelope(J, i, 'real', f, [0, 3]);
+    expect(env.map((c) => c.h)).toEqual([10, 0, 5, 15, 20]);
+    expect(env[0]!.pts[30]!.F).toBeCloseTo(now.F!, 6);
+    for (let k = 1; k < 5; k++) if (env[k]!.h > 10) expect(env[k]!.pts[30]!.F!).toBeLessThan(now.F!);
+    const hook = throttle(J, i, 'real', f);
+    expect(hook.dry.at(-1)!.F).toBeCloseTo(now.F!, 6);
+    expect(hook.wet.at(-1)!.F!).toBeGreaterThan(now.F!);
+    expect(hook.wet.at(-1)!.S!).toBeGreaterThan(now.S!);
+    // one line: πc at equal corrected flow agrees between the throttle sweep and the Mach sweep
+    const { throttle: a, mach: b } = operating(J, i, 'real', f, [0, 3]);
+    const line = a.filter((p) => p.mc2 !== null).sort((p, q) => p.mc2! - q.mc2!);
+    for (const p of b.filter((q) => q.M0 > 1.6 && q.mc2 !== null)) {
+      const n = line.findIndex((q) => q.mc2! >= p.mc2!);
+      if (n <= 0) continue;
+      const u = (p.mc2! - line[n - 1]!.mc2!) / (line[n]!.mc2! - line[n - 1]!.mc2!);
+      expect(line[n - 1]!.pic + u * (line[n]!.pic - line[n - 1]!.pic)).toBeCloseTo(p.pic, 1);
+    }
   });
 });
