@@ -11,6 +11,7 @@ export const MESSAGES: Messages = {
   'no-shaft-power': 'No power for the propeller: the turbine stops where the compressor alone is paid. Lower τt.',
   'exhaust-pressure': 'No cycle: the turbines expand the gas below ambient pressure, so it cannot leave the nozzle. Raise τt.',
   'mixer-sonic': 'No cycle: the flow through the mixer would reach the speed of sound. Lower M6, which makes the mixer larger.',
+  'no-bypass': 'At the mixer, the core\'s pressure is above the fan\'s: the bypass air cannot enter. Lower Tt4 or fly faster.',
   'below-idle': 'The throttle is too low: the turbine cannot keep this engine turning. Raise Tt4 or fly faster.',
   'low-compression': 'With πc this low, the engine cannot hold its speed in flight. Go back to the design and raise πc.',
   'nozzle-pressure': 'No cycle: the gas reaches the nozzle below ambient pressure, so it cannot leave. Raise Tt4 or lower the work the turbine drives; with πc near 1, raise πc.',

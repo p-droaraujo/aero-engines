@@ -539,11 +539,19 @@ describe('flying a built engine', () => {
     open('#/turbojet');
     open(link);
     expect(st().results).toEqual(r);
-    // the mixed turbofan has no flight yet: the mixer lands it
+    // mixed and lit: its own items, the bypass ratio it was built with, and an afterburner that goes off and on
     st().setFlying(false);
-    open('#/turbofan/anatomy/overview?mix=1&fly&fly.M0=0.3');
-    expect(flyOf(st())).toBeNull();
-    expect(st().op).toBeNull();
+    open('#/turbofan/perf/pifmix?cycle=real&M0=0.8&pic=24&pif=3&Tt4=1670&h=11&mix=1&ab=1&Tt7=2200&fly&fly.M0=1.4&fly.Tt7=2000');
+    expect(E.lenses[st().lens]!.items[st().item]!.id).toBe('flightmix');
+    const lit = st(), dry = solve(E, inputsOf(lit), 'real', { ...flyOf(lit)!, Tt7: 0 });
+    expect(lit.op!.alphaR).toBeGreaterThan(0.5);
+    expect(lit.op!.fan!.alpha).toBeGreaterThan(lit.op!.alphaR!);
+    expect(lit.results.T[7]).toBe(2000);
+    expect(lit.results.F).toBeGreaterThan(1.5 * dry.results.F);
+    expect(dry.op!.fan).toEqual(lit.op!.fan);
+    const hook = throttle(E, inputsOf(lit), 'real', flyOf(lit)!);
+    expect(hook.wet[0]!.Tt7).toBeCloseTo(dry.results.T[6]! + 1, 6);
+    st().setFlying(false);
     open('#/turbofan/anatomy/overview?mix=0');
     st().setFlying(false);
     open('#/turbojet');

@@ -114,8 +114,12 @@ export function FlightCharts() {
     const xy = (pts: FlightPt[]): XY[] => pts.flatMap((p) => (p.F === null ? [] : [{ x: F(p)!, y: S(p), p }]));
     const series: Series[] = [{ pts: xy(hook.dry), cls: now.Tt7 ? 'ink' : '' }, ...(hook.wet.length ? [{ pts: xy(hook.wet), cls: now.Tt7 ? '' : 'ink' }] : [])];
     const marks: Mark[] = [...(was?.F ? [{ x: F(was)!, y: S(was), cls: 'ghost' }] : []), ...(now.F !== null ? [{ x: F(now)!, y: S(now), cls: 'cur' }] : [])];
+    // only the dry branch climbs without bound: the lit one and its points are always in sight
+    const points = marks.flatMap((k) => (k.y === null ? [] : [k.y]));
+    const lit = [...values(series.slice(1)), ...[was, now].flatMap((p) => (p?.Tt7 && p.S !== null ? [S(p)!] : []))];
+    const [lo, hi] = spanS([...values(series), ...points], 2.2, 0.85), y: [number, number] = [lo, lit.length ? Math.max(hi, top(lit)) : hi];
     const xs = [...series.flatMap((s) => s.pts.map((p) => p.x)), ...marks.map((k) => k.x)];
-    return <Plot n={1} base={180} title={t.charts.S.t} sub={`${uS} · ${t.vs} ${t.fly.charts.F} [${uF}]`} x={[0, top(xs)]} y={spanS([...values(series), ...marks.flatMap((k) => (k.y === null ? [] : [k.y]))], 2.2, 0.85)} series={series} marks={marks}
+    return <Plot n={1} base={180} title={t.charts.S.t} sub={`${uS} · ${t.vs} ${t.fly.charts.F} [${uF}]`} x={[0, top(xs)]} y={y} series={series} marks={marks}
       tip={(p) => [p.Tt7 ? `Tt7 = ${fq('T', p.Tt7)}` : `Tt4 = ${fq('T', p.Tt4)}`, `${f1(F(p), dF, uF)} · ${f1(S(p), dS, uS)}`]} />;
   }
   if (line) {

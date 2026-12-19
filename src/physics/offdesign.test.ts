@@ -9,7 +9,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { flyTurbofan, flyTurbojet, IDEAL_FIGURES, isa, matchedTurbofan, realTurbofan, realTurbojet, settleFan, SUBSONIC_FIGURES, TYPICAL_FIGURES, type FanCore, type Figures } from './index';
+import { fitMixer, flyTurbofan, flyTurbojet, IDEAL_FIGURES, isa, matchedTurbofan, realTurbofan, realTurbojet, settleFan, settleMixed, SUBSONIC_FIGURES, TYPICAL_FIGURES, type FanCore, type Figures } from './index';
+import { inletOf } from './offdesign/common';
 
 const RUNS = { numRuns: 2000 };
 const near = (a: number, b: number, r: number) => Math.abs(a - b) <= r * Math.max(1e-9, Math.abs(b));
@@ -197,11 +198,96 @@ describe('O6. the turbofan with separate exhausts', () => {
     expect(a.pic).toBeLessThan(b.pic);
     expect(a.fan!.pif).toBeLessThan(b.fan!.pif);
     expect(a.mdot * a.cycle.F).toBeLessThan(b.mdot * b.cycle.F);
-    // at rest, only the fan drives air through its nozzle: near idle that flow falls faster than the core's
-    if (x.M0 > 0.6 && d.alpha > 0.1) expect(a.fan!.alpha).toBeGreaterThan(b.fan!.alpha);
+    // at rest only the fan drives air through its nozzle, and near idle that flow falls faster than the core's at any speed
+    if (x.M0 > 0.6 && d.alpha > 0.1 && a.pic > 0.6 * d.pic) expect(a.fan!.alpha).toBeGreaterThan(b.fan!.alpha);
   }), RUNS));
   it('a fan that does all the compression leaves no core compressor to fly', () => {
     const d = { M0: 0.8, ...at(11_000), Tt4: 1670, pic: 2, pif: 2, alpha: 1 };
     expect(flyTurbofan(d, d, SUBSONIC_FIGURES).cycle.why).toBe('low-compression');
+  });
+});
+
+describe('O7. the mixed turbofan, with its afterburner', () => {
+  describe('Example 8-10, an engine of 25 000 lbf built at sea level and at rest', () => {
+    const K = 1 / 1.8, BTU = 4186.8, FT = 0.3048, hot = { gamma: 1.3, cp: 0.295 * BTU };
+    const fig: Figures = {
+      ...SUBSONIC_FIGURES, pid: 0.97, pib: 0.94, piM: 0.96, pin: 0.98, piAB: 0.94, etab: 0.99, etaAB: 0.95, etam: 0.99, M6: 0.4, p0p9: 1,
+      gc: { gamma: 1.4, cp: 0.24 * BTU }, gt: hot, gAB: hot,
+    };
+    const Tt2 = 518.7 * K, Tt4 = 2909 * K, picH = 20 / 4.16;
+    const spools: FanCore = {
+      Tt2, Tt4, Pt2P0: 0.97, pif: 4.16, tf: 1 + (4.16 ** (1 / 3.5) - 1) / 0.8663, picH, tcH: 1 + (picH ** (1 / 3.5) - 1) / 0.8761,
+      ttH: 0.8548, ptH: 0.46591, ttL: 0.8552, ptL: 0.4749, alpha: 0.5, etaF: 0.8663, etaCH: 0.8761, etaTL: 0.9169,
+    };
+    const R = fitMixer(spools, 1.0308, fig)!;
+    /** the engine at a flight, its throttle held by the two limits, Tt4 3200 °R and πc 20 */
+    const fly = (M0: number, kft: number, Tt7?: number) => {
+      const A = isa(kft * 1000 * FT), x = inletOf(fig, M0, A.T, A.p);
+      const point = (T: number) => { const m = settleMixed(R, { ...x, Tt4: T }, fig); return typeof m === 'string' ? null : m; };
+      let lo = 1000, hi = 3200 * K;
+      for (let n = 0; n < 50 && point(hi)!.pc > 20; n++) { const T = (lo + hi) / 2; if ((point(T)?.pc ?? 0) > 20) hi = T; else lo = T; if (hi - lo < 1e-6) break; }
+      const m = point(hi)!, c = matchedTurbofan({ M0, T0: A.T, Tt4: hi, Tt7 }, fig, m);
+      const air = 207.65 * ((x.P0 * x.Pt2P0 * m.pc) / (101_325 * 0.97 * 20)) * Math.sqrt(Tt4 / hi) * ((1 + m.alpha) / 1.5);
+      return { F: (air * c.F) / 9.80665, S: c.S / 28.325 };
+    };
+    const off = (got: number, want: number) => Math.abs(got - want) / want;
+    it('the design point: M16, thrust and fuel, lit at 3600 °R', () => {
+      const m = settleMixed(R, R, fig);
+      if (typeof m === 'string') throw new Error(m);
+      expect(off(m.M16, 0.386)).toBeLessThan(1e-3);
+      const x = fly(0, 0, 3600 * K);
+      expect(off(x.F, 25_000)).toBeLessThan(2e-3);
+      expect(off(x.S, 1.683)).toBeLessThan(2e-3);
+    });
+    // read off the curves of Fig. 8-65
+    it.each([[0.7, 0, 30_000], [1.4, 0, 37_200], [1.6, 10, 33_600], [1.8, 20, 30_000], [2, 36, 22_600], [2, 50, 11_500]])('Fig. 8-65, thrust with the afterburner at Mach %s and %s kft', (M0, kft, F) => {
+      expect(off(fly(M0, kft, 3600 * K).F, F)).toBeLessThan(0.02);
+    });
+    it('Figs. 8-63 and 8-64: with less throttle α, πtL and M16 rise, and πf and M6 fall', () => {
+      const m = settleMixed(R, { Tt2, Tt4: 4.5 * Tt2, Pt2P0: 0.97 }, fig);
+      if (typeof m === 'string') throw new Error(m);
+      for (const [got, want] of [[m.alpha, 0.63], [m.pt / R.ptH, 0.505], [m.M16, 0.47], [m.M6, 0.377], [m.pf / 4.16, 0.67]] as const) expect(off(got, want)).toBeLessThan(0.03);
+    });
+  });
+
+  const mixed = fc.record({ M0: num(0, 1.6), h: num(0, 18_000), Tt4: num(1300, 2000), Tt7: num(2050, 2400), pif: num(1.2, 4), pic: num(6, 40) })
+    .map(({ h, ...d }) => ({ ...d, mixed: true, ...at(h) }));
+  const gas = fc.oneof(fc.constant(IDEAL_FIGURES), fc.oneof(fc.constant(0), num(0.01, 0.6)).map((M6): Figures => ({ ...SUBSONIC_FIGURES, M6 })));
+  it('flown at its design point, lit or not, it is its design', () => fc.assert(fc.property(mixed, gas, fc.boolean(), (x, fig, lit) => {
+    const d = lit ? x : { ...x, Tt7: undefined }, on = realTurbofan(d, fig);
+    if (!on.ok || on.F < 1) return;
+    const r = flyTurbofan(d, d, fig);
+    expect(r.cycle.why).toBeNull();
+    for (const [a, b] of [[r.pic, d.pic], [r.fan!.pif, d.pif], [r.fan!.alpha, on.fan!.alpha], [r.mdot, 1], [r.cycle.F, on.F], [r.cycle.S, on.S], [r.cycle.T[6], on.T[6]], [r.cycle.etaT, on.etaT]] as const) {
+      expect(Math.abs(a! - b!), `${a} vs ${b}`).toBeLessThanOrEqual(1e-6 * Math.max(1, Math.abs(b!)));
+    }
+  }), RUNS));
+  it('both shafts balance, the limits hold, and the core does not notice the afterburner', () => fc.assert(fc.property(mixed, flight, num(0.5, 1), gas, (d, x, k, fig) => {
+    const on = realTurbofan({ ...d, Tt7: undefined }, fig);
+    if (!on.ok) return;
+    const dry = flyTurbofan(d, { ...x, Tt4: k * d.Tt4 }, fig), wet = flyTurbofan(d, { ...x, Tt4: k * d.Tt4, Tt7: d.Tt7 }, fig);
+    expect([wet.pic, wet.mdot, wet.Tt4, wet.limit, wet.fan]).toEqual([dry.pic, dry.mdot, dry.Tt4, dry.limit, dry.fan]);
+    if (!dry.cycle.ok) return;
+    const work = (c: typeof on, alpha: number, Tt4: number) => ((c.T[2]! / Tt4) * (c.tc - 1 + alpha * (c.fan!.tf - 1))) / (1 - c.tt);
+    expect(near(work(dry.cycle, dry.fan!.alpha, dry.Tt4), work(on, on.fan!.alpha, d.Tt4), 1e-6)).toBe(true);
+    expect(dry.pic).toBeLessThanOrEqual(1.2 * d.pic * (1 + 1e-6));
+    // with the nozzle near closing, the flame's pressure loss outweighs its heat
+    if (wet.cycle.ok && dry.cycle.real!.pt9p9 > 1.3) expect(wet.cycle.F).toBeGreaterThan(dry.cycle.F);
+  }), RUNS));
+  it('more throttle, more πc, πf and thrust', () => fc.assert(fc.property(mixed, flight, num(0.6, 0.97), gas, (x, y, k, fig) => {
+    const d = { ...x, Tt7: undefined }, a = flyTurbofan(d, { ...y, Tt4: k * d.Tt4 }, fig, FREE), b = flyTurbofan(d, { ...y, Tt4: (k + 0.03) * d.Tt4 }, fig, FREE);
+    if (!a.cycle.ok || !b.cycle.ok) return;
+    expect(b.pic).toBeGreaterThan(a.pic);
+    expect(b.fan!.pif).toBeGreaterThan(a.fan!.pif);
+    expect(b.mdot * b.cycle.F).toBeGreaterThan(a.mdot * a.cycle.F);
+  }), RUNS));
+  it('built fast with almost no bypass and flown slowly, the core shuts the bypass out', () => {
+    const d = { M0: 1.6, ...at(11_000), Tt4: 1350, pic: 19.7, pif: 3, mixed: true };
+    expect(realTurbofan(d, SUBSONIC_FIGURES).fan!.alpha).toBeLessThan(0.2);
+    expect(flyTurbofan(d, { M0: 0.5, ...at(11_000), Tt4: 1350 }, SUBSONIC_FIGURES, FREE).cycle.why).toBe('no-bypass');
+  });
+  it('with the throttle nearly closed at rest it cannot keep turning', () => {
+    const d = { M0: 0, ...at(0), Tt4: 1670, pic: 24, pif: 3, mixed: true };
+    expect(flyTurbofan(d, { ...d, Tt4: 500 }, SUBSONIC_FIGURES).cycle.why).toBe('below-idle');
   });
 });

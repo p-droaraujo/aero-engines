@@ -1,7 +1,7 @@
 import type { CycleInputs } from '../types';
 import type { Figures } from '../real/figures';
-import { matchedTurbofan, realTurbofan, type FanMatch } from '../real/turbofan';
-import { exp, inletOf, PIC_MARGIN, root, stopped, throat, type Flight, type FlyResult, type Limits } from './common';
+import { realTurbofan, type FanMatch } from '../real/turbofan';
+import { exp, root, throat } from './common';
 
 /**
  * The built engine: its ratios at the design point, split between the two spools. The fan and the low-pressure turbine
@@ -70,9 +70,9 @@ export function settleFan(R: FanCore, X: { Tt2: number; Tt4: number; Pt2P0: numb
 }
 
 /** The built engine's reference, from its design cycle: the single turbine of the design, split between the two shafts. */
-function coreOf(d: CycleInputs, fig: Figures, Tt2: number, Pt2P0: number): FanCore | null {
-  const r = realTurbofan({ ...d, mixed: false }, fig), { gc, gt } = fig;
-  const pic = d.pic ?? 1, pif = d.pif ?? 1, alpha = d.alpha ?? 0, tf = r.fan!.tf;
+export function coreOf(d: CycleInputs, fig: Figures, Tt2: number, Pt2P0: number): FanCore | null {
+  const r = realTurbofan(d, fig), { gc, gt } = fig;
+  const pic = d.pic ?? 1, pif = d.pif ?? 1, alpha = r.fan!.alpha, tf = r.fan!.tf;
   if (!(pif > 1) || !(pic > pif)) return null;
   const tcH = r.tc / tf, picH = pic / pif;
   // the work of the whole turbine is (τc − 1) + α(τf − 1); the core compressor's part is τc − τf
@@ -81,46 +81,5 @@ function coreOf(d: CycleInputs, fig: Figures, Tt2: number, Pt2P0: number): FanCo
   return {
     Tt2, Tt4: d.Tt4, Pt2P0, pif, tf, picH, tcH, ttH, ptH: ttH ** poly, ttL, ptL, alpha,
     etaF: (pif ** (1 / exp(gc)) - 1) / (tf - 1), etaCH: (picH ** (1 / exp(gc)) - 1) / (tcH - 1), etaTL: (1 - ttL) / (1 - ptL ** (1 / exp(gt))),
-  };
-}
-
-/**
- * A two-spool turbofan with separate exhausts, built at `design` and flown at `flight` (Mattingly 1996, Sec. 8-5).
- * The fan pressure ratio and the bypass ratio are results too: they come back in `fan`. πc is the overall pressure ratio.
- */
-export function flyTurbofan(
-  design: CycleInputs & { P0: number }, flight: Flight, fig: Figures,
-  limits: Limits = { Tt4: design.Tt4, pic: (design.pic ?? 1) * PIC_MARGIN },
-): FlyResult {
-  const picR = design.pic ?? 1, fanR = { pif: design.pif ?? 1, alpha: design.alpha ?? 0 };
-  const built = realTurbofan({ ...design, mixed: false }, fig);
-  const grounded = (cycle: FlyResult['cycle']): FlyResult => ({ cycle, Tt4: design.Tt4, limit: null, pic: picR, mdot: 1, mc2: 1, choked: false, fan: fanR });
-  if (!built.ok) return grounded(built);
-  const A = inletOf(fig, design.M0, design.T0, design.P0), X = inletOf(fig, flight.M0, flight.T0, flight.P0);
-  const R = coreOf(design, fig, A.Tt2, A.Pt2P0);
-  // as with the turbojet, a design with little compression may be a balance the engine does not hold
-  const home = R && settleFan(R, R, fig);
-  if (!R || !home || Math.abs(home.tf - R.tf) > 1e-6) return grounded(stopped(built, 'low-compression'));
-
-  const settle = (Tt4: number) => settleFan(R, { Tt2: X.Tt2, Pt2P0: X.Pt2P0, Tt4 }, fig);
-  let Tt4 = Math.min(flight.Tt4, limits.Tt4);
-  let limit: FlyResult['limit'] = flight.Tt4 > limits.Tt4 ? 'Tt4' : null;
-  let m = settle(Tt4);
-  if (m && m.pc > limits.pic * (1 + 1e-12)) {
-    // πc rises with Tt4: ease the throttle until the compressor is back at its limit
-    Tt4 = root((T) => (settle(T)?.pc ?? 0) - limits.pic, X.Tt2, Tt4);
-    limit = 'pic';
-    m = settle(Tt4);
-    if (m && m.pc > limits.pic * (1 + 1e-6)) m = null;
-  }
-  const M = m ?? { tc: 1, pc: 1, tf: 1, pf: 1, tt: 1, pt: 1, alpha: fanR.alpha, choked: false };
-  let cycle = matchedTurbofan({ M0: flight.M0, T0: flight.T0, Tt4 }, fig, M);
-  if (!m) cycle = stopped(cycle, 'below-idle');
-  // the choked turbine sets the core flow; the bypass comes on top of it (8-52x)
-  const mdot = m ? ((X.P0 * X.Pt2P0 * m.pc) / (A.P0 * A.Pt2P0 * picR)) * Math.sqrt(design.Tt4 / Tt4) * ((1 + m.alpha) / (1 + fanR.alpha)) : 0;
-  return {
-    cycle, Tt4, limit, pic: M.pc, mdot,
-    mc2: mdot * Math.sqrt(X.Tt2 / A.Tt2) * ((A.P0 * A.Pt2P0) / (X.P0 * X.Pt2P0)),
-    choked: M.choked, fan: { pif: M.pf, alpha: M.alpha },
   };
 }

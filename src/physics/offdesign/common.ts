@@ -40,6 +40,8 @@ export interface FlyResult {
   choked: boolean;
   /** a turbofan also settles its fan pressure ratio and its bypass ratio */
   fan?: { pif: number; alpha: number };
+  /** the bypass ratio it was built with: with a mixer, a result of the design too */
+  alphaR?: number;
 }
 
 /** γ/(γ−1): π = τ^(γ/(γ−1)) */
@@ -63,21 +65,28 @@ export function bisect(g: (x: number) => number, a: number, b: number): number {
 }
 
 /**
- * The same root, in a handful of evaluations: false position with the Illinois correction, kept inside the bracket.
- * For equations solved many times per point.
+ * The same root, in a handful of evaluations: Chandrupatla's method, inverse quadratic steps where they are safe and
+ * halving where they are not. For equations solved many times per point. With no sign change, the nearer end.
  */
 export function root(g: (x: number) => number, a: number, b: number): number {
-  let ga = g(a), gb = g(b), side = 0;
-  if (ga === 0) return a;
-  if (!(ga < 0) || !(gb > 0)) return gb <= 0 ? b : a;
-  for (let n = 0; n < 80 && Math.abs(b - a) > 1e-14 * Math.abs(b); n++) {
-    // every fourth step halves, so a flat end cannot stall it
-    const x = n % 4 === 3 ? (a + b) / 2 : b - (gb * (b - a)) / (gb - ga), y = g(x);
-    if (y === 0) return x;
-    if (y > 0) { b = x; gb = y; if (side > 0) ga /= 2; side = 1; } else { a = x; ga = y; if (side < 0) gb /= 2; side = -1; }
-    if (Math.abs(y) < 1e-14) return x;
+  let fa = g(a), fb = g(b);
+  if (fa === 0) return a;
+  if (!(fa < 0) || !(fb > 0)) return fb <= 0 ? b : a;
+  let c = a, fc = fa, t = 0.5;
+  for (let n = 0; n < 100; n++) {
+    const x = a + t * (b - a), y = g(x);
+    if (y > 0 === fa > 0) { c = a; fc = fa; } else { c = b; fc = fb; b = a; fb = fa; }
+    a = x; fa = y;
+    const near = Math.abs(fa) < Math.abs(fb) ? a : b;
+    const tol = 2e-15 * Math.abs(near) / Math.abs(b - a);
+    if (fa === 0 || tol > 0.5 || Math.abs(fa) < 1e-14) return near;
+    const xi = (a - b) / (c - b), phi = (fa - fb) / (fc - fb);
+    t = phi * phi < xi && (1 - phi) ** 2 < 1 - xi
+      ? (fa / (fb - fa)) * (fc / (fb - fc)) + ((c - a) / (b - a)) * (fa / (fc - fa)) * (fb / (fc - fb))
+      : 0.5;
+    t = Math.min(1 - tol, Math.max(tol, t));
   }
-  return (a + b) / 2;
+  return a;
 }
 
 /** Total temperature and pressure at the compressor inlet, the pressure as Pt2/P0. */
