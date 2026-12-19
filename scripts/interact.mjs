@@ -489,6 +489,52 @@ const still = await glide(2);
 check(!still.between, 'with reduced motion it goes there at once');
 await page.emulateMedia({ reducedMotion: null });
 
+// what loads on its own takes the saved language: the Theory text, the chart labels
+{
+  const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), p = await c.newPage();
+  const wants = [];
+  p.on('request', (r) => wants.push(r.url()));
+  await p.addInitScript(() => localStorage.setItem('ps.lang', 'pt'));
+  await p.goto(`${BASE}/#/turbojet/anatomy/burner`);
+  await p.waitForSelector('canvas');
+  await p.waitForTimeout(500);
+  check(wants.some((u) => /Charts-/.test(u)) && !wants.some((u) => /TheoryPage-/.test(u)), 'the charts are fetched ahead, Theory is not');
+  await p.goto(`${BASE}/#/theory/offdesign`);
+  await p.waitForSelector('.theory h2');
+  const pt = await p.locator('.theory').innerText();
+  check(/Voando um motor fixo/.test(pt) && !/Flying a fixed engine/i.test(pt), 'Theory opened after the engine is in Portuguese');
+  await p.getByRole('button', { name: 'Idioma: PT' }).click();
+  await p.getByText('English', { exact: true }).click();
+  await p.waitForTimeout(400);
+  const eng = await p.locator('.theory').innerText();
+  check(!/Voando um motor fixo/.test(eng) && /Theory/.test(eng), 'and turns to English with the rest');
+  await c.close();
+}
+
+// a direct link to a chart, the chart file arriving late: the box waits for it, then grows to the next chart
+{
+  const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), p = await c.newPage();
+  await p.route(/Charts-/, async (r) => { await new Promise((f) => setTimeout(f, 800)); await r.continue(); });
+  await p.goto(`${BASE}/#/turbojet/cycle/turbine`, { waitUntil: 'commit' });
+  await p.waitForSelector('footer');
+  const empty = await p.locator('.inset').count();
+  await p.waitForSelector('.inset svg[role=img]');
+  await p.waitForTimeout(400);
+  // the animation itself, not its frames: software rendering draws too few of them to sample
+  const grows = await p.evaluate(async () => {
+    const box = document.querySelector('.inset'), h0 = box.offsetHeight;
+    document.querySelectorAll('aside [role=tab]')[2].click();
+    for (let n = 0; n < 20; n++) {
+      await new Promise((f) => setTimeout(f, 5));
+      const k = box.getAnimations().map((a) => a.effect.getKeyframes()).find((f) => f[0].height);
+      if (k) return k[0].height === `${h0}px` && k[1].height !== k[0].height;
+    }
+    return false;
+  });
+  check(empty === 0 && grows, 'the chart box waits for its chart, then grows to the next one');
+  await c.close();
+}
+
 // a file missing while a new version goes live: the page fetches it again and reloads, once
 for (const [what, file] of [['the 3D chunk', /EngineScene-.*\.js/], ['the entry script', /assets\/index-.*\.js/]]) {
   for (const times of [1, Infinity]) {

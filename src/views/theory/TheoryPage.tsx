@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { GLOSSARY, SOURCES, THEORY, type Block, type TheorySection } from '../../content';
+import { GLOSSARY, type Block, type TheorySection } from '../../content';
+import { SOURCES, THEORY } from '../../content/reference';
 import { useApp } from '../../navigator';
 import { t } from '../../i18n';
 import { Rich } from '../common/Rich';

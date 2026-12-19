@@ -5,15 +5,16 @@ import { fmt } from '../lib/format';
 import { useGrow } from '../lib/motion';
 import { fq, fv, quantityOfUnit } from '../lib/units';
 import { t } from '../i18n';
-import { SweepCharts } from './charts/SweepChart';
-import { TsChart } from './charts/TsChart';
-import { FlightCharts } from './charts/FlightCharts';
 import { Toolbar } from './toolbar/Toolbar';
 import { ChartBox } from './charts/axes';
 import { PanelGrip } from './panel/PanelGrip';
 
 /** The 3D scene is its own chunk (plain Three.js), loaded after the page so the first paint stays light. */
 const EngineScene = lazy(() => import('./scene/EngineScene'));
+/** The charts are another, fetched with the scene. The chart box appears once they are here, never empty. */
+type ChartsView = typeof import('./charts/Charts').default;
+let Charts: ChartsView | null = null;
+const loadCharts = () => import('./charts/Charts').then((m) => { Charts = m.default; });
 
 class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -43,7 +44,7 @@ const save = (s: Size) => { try { localStorage.setItem(INSET_KEY, JSON.stringify
  * both directions: drag, arrow keys (← → width, ↑ ↓ height), double-click or Home for the natural
  * size. Charts draw at the real pixel size (text keeps its size) and share the height. Remembered.
  */
-function Inset() {
+function Inset({ ready }: { ready: boolean }) {
   const kind = useApp((s) => itemOf(s).scene.inset);
   const picked = useApp((s) => s.picked);
   const [size, setSize] = useState(readSize);
@@ -67,7 +68,7 @@ function Inset() {
   const commit = (s: Size) => { const c = clamp(s); setSize(c); save(c); };
   useLayoutEffect(() => { setLifted(size.w > limits().liftAt); });
   // the stage changes width with the window and the side panel: fit the remembered size to it again
-  const open = !!kind && !picked;
+  const open = !!kind && !picked && ready;
   useGrow(box, open);
   useEffect(() => {
     const stage = box.current?.parentElement;
@@ -104,7 +105,7 @@ function Inset() {
     if (n) { e.preventDefault(); e.stopPropagation(); commit(n); }
   };
 
-  if (!kind || picked) return null;
+  if (!kind || !open || !Charts) return null;
   // inner box: panel minus padding (10 + 8 vertical, 12 + 12 horizontal) and borders
   const inner = { w: size.w - 26, h: size.h === null ? null : size.h - 20 };
   return (
@@ -112,7 +113,7 @@ function Inset() {
       <button className="grip" aria-label={t.resizeChart} data-tip={t.resizeChart} onPointerDown={drag} onDoubleClick={() => commit(NATURAL)} onKeyDown={key}>
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h8v8M7 1h4v4" /></svg>
       </button>
-      <ChartBox.Provider value={inner}>{kind === 'ts' ? <TsChart /> : kind === 'flight' ? <FlightCharts /> : <SweepCharts />}</ChartBox.Provider>
+      <ChartBox.Provider value={inner}><Charts kind={kind} /></ChartBox.Provider>
     </div>
   );
 }
@@ -159,6 +160,8 @@ export function Stage() {
   const mode = useApp((s) => s.mode);
   const [seen, setSeen] = useState(mode === 'engine');
   useEffect(() => { if (mode === 'engine') setSeen(true); }, [mode]);
+  const [ready, setReady] = useState(Charts !== null);
+  useEffect(() => { if (seen && !ready) void loadCharts().then(() => setReady(true)); }, [seen]);
   const hasCasing = useApp((s) => 'casing' in engineOf(s).parts);
   return (
     <div className="stage">
@@ -171,7 +174,7 @@ export function Stage() {
       {BRACKETS.map((s, i) => <div key={i} className="bracket" style={s} />)}
       <Hud />
       <Status />
-      <Inset />
+      <Inset ready={ready} />
       <Toolbar hasCasing={hasCasing} />
       <PanelGrip />
     </div>

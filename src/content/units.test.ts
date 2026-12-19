@@ -1,6 +1,7 @@
 /** Prose follows the unit selector: no hand-written SI value outside the quoted sources. */
 import { describe, expect, it } from 'vitest';
 import { englishText } from './localize';
+import './reference';
 import { PT } from './pt';
 import { QTEXT } from '../lib/units';
 

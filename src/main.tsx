@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { inject } from '@vercel/analytics';
 import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';
 import '@fontsource/ibm-plex-mono/400.css';
@@ -13,7 +12,7 @@ import { startUnits } from './shell/unitSystem';
 
 // Vercel Web Analytics (cookieless). The script is same-origin, /_vercel/insights; only Vercel serves it,
 // so a local build or preview skips it.
-if (import.meta.env.PROD && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) inject();
+if (import.meta.env.PROD && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) void import('@vercel/analytics').then((m) => m.inject());
 
 await startLanguage();
 startUnits();

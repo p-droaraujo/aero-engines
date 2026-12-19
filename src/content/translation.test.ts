@@ -1,6 +1,7 @@
 /** PT covers every English text, with the same glossary terms and the same number of formulas. */
 import { describe, expect, it } from 'vitest';
 import { englishText } from './localize';
+import './reference';
 import { PT } from './pt';
 import type { Block } from './types';
 import { en } from '../i18n/en';

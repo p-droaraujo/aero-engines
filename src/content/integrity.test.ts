@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { drawnStages, isa, type Reason } from '../physics';
 import { t } from '../i18n';
-import { ENGINES, ENGINE_ORDER, GLOSSARY, MESSAGES, THEORY, shown, type Block, type Ctx, type Engine, type Inputs } from './index';
+import { ENGINES, ENGINE_ORDER, GLOSSARY, MESSAGES, shown, type Block, type Ctx, type Engine, type Inputs } from './index';
+import { THEORY } from './reference';
 
 const TERM = /\[\[(\w+)(?::[^\]]+)?\]\]/g;
 const blockText = (b: Block): string[] => (typeof b === 'string' ? [b] : 'table' in b ? [...(b.head ?? []), ...b.table.flat()] : b.list);
