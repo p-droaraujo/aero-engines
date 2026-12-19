@@ -523,6 +523,32 @@ describe('flying a built engine', () => {
     open('#/turbojet');
   });
 
+  it('the turbofan flies with separate exhausts: πf and α settle too, in the HUD values, the CSV and the link', () => {
+    const E = ENGINES.turbofan;
+    open('#/turbofan/perf/alpha?cycle=real&M0=0.8&pic=24&pif=1.8&alpha=5&Tt4=1670&h=11&mix=0&fly&fly.M0=0.3&fly.h=0&fly.Tt4=1500');
+    expect(E.lenses[st().lens]!.items[st().item]!.id).toBe('flight');
+    const now = effectiveOf(st()), i = inputsOf(st());
+    expect(now.alpha).toBeGreaterThan(5);
+    expect(now.pif).toBeLessThan(1.8);
+    expect([i.alpha, i.pif, i.pic]).toEqual([5, 1.8, 24]);
+    expect(st().results.fan!.alpha).toBe(now.alpha);
+    const csv = toCsv(E, i, st().results, 'real', undefined, { f: flyOf(st())!, op: st().op! });
+    expect(csv).toMatch(/^design_alpha,5,$/m);
+    expect(+/^alpha,(.*),$/m.exec(csv)![1]!).toBeCloseTo(now.alpha!, 3);
+    const link = format(routeOf(st())), r = st().results;
+    open('#/turbojet');
+    open(link);
+    expect(st().results).toEqual(r);
+    // the mixed turbofan has no flight yet: the mixer lands it
+    st().setFlying(false);
+    open('#/turbofan/anatomy/overview?mix=1&fly&fly.M0=0.3');
+    expect(flyOf(st())).toBeNull();
+    expect(st().op).toBeNull();
+    open('#/turbofan/anatomy/overview?mix=0');
+    st().setFlying(false);
+    open('#/turbojet');
+  });
+
   it('what cannot fly does not: the ramjet', () => {
     open('#/ramjet/anatomy/overview?fly&fly.M0=1');
     expect(flyOf(st())).toBeNull();

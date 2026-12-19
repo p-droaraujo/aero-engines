@@ -71,8 +71,8 @@ export type CycleMode = 'ideal' | 'real';
 export interface Ctx {
   real: boolean;
   again: (over: Partial<Inputs>) => CycleResult;
-  /** in flight, where the engine settles: πc, and the corrected air flow over the design one */
-  op?: { pic: number; mc2: number };
+  /** in flight, where the engine settles: πc, the corrected air flow over the design one, and a turbofan's πf and α */
+  op?: { pic: number; mc2: number; fan?: { pif: number; alpha: number } };
 }
 
 export interface Item {
