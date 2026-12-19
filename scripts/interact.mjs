@@ -212,7 +212,7 @@ await page.waitForTimeout(600);
 check((await page.locator('.inset .curve.ghost').count()) >= 1 && (await pinBtn.getAttribute('aria-pressed')) === 'true', 'the link restores the pin');
 await pinBtn.click();
 await page.waitForTimeout(300);
-check((await page.locator('.inset .curve.ghost').count()) === 0 && (await page.locator('footer .dv').count()) === 0 && !(await hash()).includes('ref'), 'Unpin removes the ghost, the changes and the pin from the link');
+check((await page.locator('.inset .curve.ghost').count()) === 0 && (await page.locator('footer .dv .in').count()) === 0 && !(await hash()).includes('ref'), 'Unpin removes the ghost, the changes and the pin from the link');
 
 // theme
 await page.locator('.switch').click();
@@ -451,6 +451,43 @@ await page.mouse.move(700, 20);
 await page.locator('nav.items button', { hasText: 'Operating line' }).click();
 await page.waitForTimeout(200);
 check((await page.locator('.inset .limit').count()) === 1 && (await page.locator('.inset path.curve').count()) === 2, 'Fly: the operating line, with the compressor limit');
+
+// comparing with a pin or flying never moves the page: the stage, the panel and the footer keep their boxes
+const boxes = () => page.evaluate(() => ['.stage', 'aside', 'footer', 'footer .actions'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => v.toFixed(1)).join(); }).join(' '));
+for (const [w, h] of [[1440, 900], [1280, 720], [1000, 800]]) {
+  await page.setViewportSize({ width: w, height: h });
+  await go('#/turbojet/perf/tt4?cycle=real&ab=0&M0=2&pic=10&Tt4=1670&h=11&mdot=50');
+  await page.waitForTimeout(300);
+  const b0 = await boxes();
+  await page.locator('.btn.pin').click();
+  await set('in-M0', 1.5);
+  const b1 = await boxes();
+  await page.locator('.btn.pin').click();
+  await set('in-M0', 2);
+  await page.locator('.lenses.fly button').nth(1).click();
+  await page.waitForTimeout(100);
+  const b2 = await boxes();
+  check(b0 === b1 && b0 === b2, `${w} px: Pin and Fly leave the stage, the panel and the footer in place${b0 === b1 && b0 === b2 ? '' : ` (${b0} | ${b1} | ${b2})`}`);
+}
+await page.setViewportSize({ width: 1440, height: 900 });
+
+// what does change size moves there: the panel below the card starts from where it was, and ends with no offset
+await go('#/turbojet/perf/tt4?cycle=real&ab=0&M0=2&pic=10&Tt4=1670&h=11&mdot=50');
+await page.waitForTimeout(600);
+const glide = (lens) => page.evaluate(async (n) => {
+  const sw = document.querySelector('.lenses.fly'), y = () => sw.getBoundingClientRect().top;
+  const from = y();
+  document.querySelectorAll('aside [role=tab]')[n].click();
+  const seen = [];
+  for (const t0 = performance.now(); performance.now() - t0 < 600;) { await new Promise(requestAnimationFrame); seen.push(y()); }
+  return { from, end: seen.at(-1), between: seen.some((v) => Math.abs(v - from) > 1 && Math.abs(v - seen.at(-1)) > 1), moving: sw.getAnimations().length };
+}, lens);
+const slid = await glide(1);
+check(Math.abs(slid.end - slid.from) > 5 && slid.between && slid.moving === 0, `the panel slides to its new place (${slid.from} to ${slid.end})`);
+await page.emulateMedia({ reducedMotion: 'reduce' });
+const still = await glide(2);
+check(!still.between, 'with reduced motion it goes there at once');
+await page.emulateMedia({ reducedMotion: null });
 
 // a file missing while a new version goes live: the page fetches it again and reloads, once
 for (const [what, file] of [['the 3D chunk', /EngineScene-.*\.js/], ['the entry script', /assets\/index-.*\.js/]]) {

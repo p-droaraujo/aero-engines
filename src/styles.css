@@ -214,12 +214,15 @@ footer .actions .btn { min-height: 32px; }
 /* pinned reference: the button, the change next to each readout, the ghost on the charts */
 footer .btn.pin { display: inline-flex; align-items: center; gap: 6px; }
 footer .btn.pin svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-footer .btn.pin .pw { display: inline-grid; }
-footer .btn.pin .pw > span { grid-area: 1 / 1; text-align: left; }
-footer .btn.pin .pw > [aria-hidden="true"] { visibility: hidden; }
+footer .btn .pw { display: inline-grid; }
+footer .btn .pw > span { grid-area: 1 / 1; text-align: left; }
+footer .btn .pw > [aria-hidden="true"] { visibility: hidden; }
 footer .btn.pin.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 /* the pinned line never widens its cell (contain): where the cell is narrow it uses the padding, then wraps at the "·" */
-footer .v .dv { display: block; contain: inline-size; margin-right: -18px; font: 500 11px/14px "IBM Plex Mono"; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+footer .v .dv { display: block; min-height: 14px; contain: inline-size; margin-right: -18px; font: 500 11px/14px "IBM Plex Mono"; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+footer .v .dv .in { animation: appear 160ms var(--ease-out); }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { footer .v .dv .in { animation: none; } }
 footer .v .dv svg { width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .inset .curve.ghost { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .9; pointer-events: none; }
 .inset .pt.ghost { fill: var(--card); stroke: var(--ink-3); stroke-width: 1.5; pointer-events: none; }
@@ -481,3 +484,5 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; font-varian
 .legend-toggle:hover, .legend-toggle:focus-visible { color: var(--ink); border-color: var(--ink-3); }
 .legend-toggle[aria-pressed="false"] { color: var(--ink-3); opacity: .55; text-decoration: line-through; }
 .legend-toggle[aria-pressed="false"] line { stroke-dasharray: none; opacity: .4; }
+/* the panel moves its own blocks (lib/motion): the browser must not correct the scroll as well */
+aside { overflow-anchor: none; }
