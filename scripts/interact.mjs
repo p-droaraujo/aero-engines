@@ -535,7 +535,7 @@ await page.emulateMedia({ reducedMotion: null });
   await c.close();
 }
 
-// the turbofan flies too: πf and α join the design → now rows; with the mixer there is no switch
+// the turbofan flies too: πf and α join the design → now rows; mixed, the afterburner lights in flight
 await go('#/turbofan/anatomy/overview?cycle=real&M0=0.8&pic=24&pif=1.8&alpha=5&Tt4=1670&h=11&mix=0');
 await page.locator('.lenses.fly button').nth(1).click();
 await page.waitForTimeout(150);
@@ -546,9 +546,17 @@ check(/1\.80 → 1\.4\d/.test(fanRows) && /5\.0 → 6\.\d/.test(fanRows), 'turbo
 await page.getByRole('tab', { name: 'Performance' }).click();
 await page.waitForTimeout(300);
 check((await title()) === 'Speed and altitude' && (await page.locator('.inset svg[role=img]').count()) === 2, 'turbofan in flight: its own flight charts');
-await go('#/turbofan/anatomy/overview?mix=1');
-await page.waitForTimeout(200);
-check((await page.locator('.lenses.fly').count()) === 0, 'the mixed turbofan has no Fly switch');
+await page.locator('.lenses.fly button').nth(0).click();
+await go('#/turbofan/perf/flightmix?cycle=real&M0=0.8&pic=24&pif=3&Tt4=1670&h=11&mix=1&ab=1&Tt7=2200&fly&fly.M0=1.5');
+await page.waitForTimeout(400);
+const mixRows = await page.locator('.built').innerText();
+check((await title()) === 'Speed and altitude' && (await page.locator('.inset svg[role=img]').count()) === 2 && /3\.00 → 2\.\d/.test(mixRows) && /2\.\d → [23]\.\d/.test(mixRows), `mixed turbofan in flight: charts, πf and α (got "${mixRows.replace(/\s+/g, " ")}")`);
+await go('#/turbofan/perf/throttlemix');
+await page.waitForTimeout(400);
+const hookMark = await page.evaluate(() => { const s = document.querySelector('.inset svg[role=img]'), c = s.querySelector('circle.cur, .cur circle, .cur'); return c && [c.getBoundingClientRect().top, s.getBoundingClientRect().top]; });
+check((await page.locator('.inset path.curve').count()) === 2 && hookMark && hookMark[0] >= hookMark[1], 'mixed turbofan in flight: the afterburner adds its branch, and the point stays inside the chart');
+await page.locator('.lenses.fly button').nth(0).click();
+await go('#/turbofan/anatomy/overview?mix=0&ab=0');
 
 // a file missing while a new version goes live: the page fetches it again and reloads, once
 for (const [what, file] of [['the 3D chunk', /EngineScene-.*\.js/], ['the entry script', /assets\/index-.*\.js/]]) {

@@ -36,8 +36,9 @@ export function envelope(e: Engine, i: Inputs, m: CycleMode, f: FlyInputs, M0: [
 export function throttle(e: Engine, i: Inputs, m: CycleMode, f: FlyInputs): { dry: FlightPt[]; wet: FlightPt[] } {
   const dry = steps(TT4_IDLE, i.Tt4).map((Tt4) => flightPoint(e, i, m, { ...f, Tt4, Tt7: 0 }));
   if (i.ab !== 1) return { dry, wet: [] };
-  const Tt5 = solve(e, i, m, { ...f, Tt7: 0 }).results.T[5] ?? i.Tt7!;
-  return { dry, wet: Tt5 < i.Tt7! ? steps(Tt5 + 1, i.Tt7!).map((Tt7) => flightPoint(e, i, m, { ...f, Tt7 })) : [] };
+  // what reaches the flame: the turbine exit, or the mixed stream
+  const { T } = solve(e, i, m, { ...f, Tt7: 0 }).results, cold = T[6] ?? T[5] ?? i.Tt7!;
+  return { dry, wet: cold < i.Tt7! ? steps(cold + 1, i.Tt7!).map((Tt7) => flightPoint(e, i, m, { ...f, Tt7 })) : [] };
 }
 
 /** πc against corrected air flow: as the throttle moves at this flight, and as the flight Mach moves at this altitude and throttle. */

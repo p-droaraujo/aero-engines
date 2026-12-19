@@ -6,16 +6,16 @@ import { ramRecovery } from './turbojet';
 /** γ/(γ−1): π = τ^(γ/(γ−1)) */
 const ex = (g: Gas): number => g.gamma / (g.gamma - 1);
 /** a perfect-gas mixture of a mass of `a` with b kilograms of `b` per kilogram of a */
-const mix = (a: Gas, b: Gas, kb: number): Gas => {
+export const mix = (a: Gas, b: Gas, kb: number): Gas => {
   const cp = (a.cp + kb * b.cp) / (1 + kb), R = (gasR(a) + kb * gasR(b)) / (1 + kb);
   return { cp, gamma: cp / (cp - R) };
 };
 /** entropy change of a leg in its own gas, from its total temperature and pressure ratios */
 const ds = (g: Gas, tau: number, pi: number): number => g.cp * Math.log(tau) - gasR(g) * Math.log(pi);
 /** 1 + (γ−1)/2·M²: Tt/T */
-const tT = (g: Gas, M: number): number => 1 + ((g.gamma - 1) / 2) * M * M;
+export const tT = (g: Gas, M: number): number => 1 + ((g.gamma - 1) / 2) * M * M;
 /** mass flow parameter ṁ√Tt/(Pt·A) (Eq. 3-13) */
-const mfp = (g: Gas, M: number): number => M * Math.sqrt(g.gamma / gasR(g)) * tT(g, M) ** (-(g.gamma + 1) / (2 * (g.gamma - 1)));
+export const mfp = (g: Gas, M: number): number => M * Math.sqrt(g.gamma / gasR(g)) * tT(g, M) ** (-(g.gamma + 1) / (2 * (g.gamma - 1)));
 /** Φ(M, γ) = M²(1 + (γ−1)/2·M²)/(1 + γM²)²: the impulse of a stream is ṁ√(R·Tt/γ)/√Φ (Eq. 7-78) */
 const phiOf = (g: Gas, M: number): number => (M * M * tT(g, M)) / (1 + g.gamma * M * M) ** 2;
 
@@ -37,7 +37,11 @@ export function mixerState(g6: Gas, g16: Gas, g6A: Gas, M6: number, a1: number, 
   const M16 = Math.sqrt(x);
   if (!(M6 < 1) || !(M16 < 1)) return null;
   // the area ratio that passes the bypass flow (7-72)
-  const A16A6 = (a1 * Math.sqrt(t16) * mfp(g6, M6)) / mfp(g16, M16);
+  return mixStreams(g6, g16, g6A, M6, M16, (a1 * Math.sqrt(t16) * mfp(g6, M6)) / mfp(g16, M16), a1, t16, tm);
+}
+
+/** Two streams at the Mach numbers and the area ratio A16/A6 given, at one static pressure, mixed in a duct of constant area. */
+export function mixStreams(g6: Gas, g16: Gas, g6A: Gas, M6: number, M16: number, A16A6: number, a1: number, t16: number, tm: number) {
   // momentum (7-79): Φ of the mixed stream, then its subsonic Mach number (7-80)
   const imp = 1 / Math.sqrt(phiOf(g6, M6)) + (a1 * Math.sqrt((gasR(g16) * g6.gamma * t16) / (gasR(g6) * g16.gamma))) / Math.sqrt(phiOf(g16, M16));
   const phi = ((1 + a1) ** 2 * gasR(g6A) * g6.gamma * tm) / (gasR(g6) * g6A.gamma * imp * imp);
@@ -67,10 +71,13 @@ export interface FanMatch {
   tf: number; pf: number;
   tt: number; pt: number;
   alpha: number;
+  /** mixed exhausts: the mixer's whole total pressure ratio */
+  piM?: number;
 }
 
-/** Off-design: the turbofan with separate exhausts at the ratios its built hardware settles at. */
-export const matchedTurbofan = (i: Pick<CycleInputs, 'M0' | 'T0' | 'Tt4'>, fig: Figures, match: FanMatch): CycleResult => separate(i, fig, match);
+/** Off-design: the turbofan at the ratios its built hardware settles at; with `piM`, the mixed one, its afterburner lit at Tt7. */
+export const matchedTurbofan = (i: Pick<CycleInputs, 'M0' | 'T0' | 'Tt4' | 'Tt7'>, fig: Figures, match: FanMatch): CycleResult =>
+  (match.piM === undefined ? separate(i, fig, match) : mixed(i, fig, match));
 
 /** what both turbofans share up to the turbine */
 function front(i: CycleInputs, fig: Figures, match?: FanMatch) {
@@ -155,23 +162,23 @@ function separate(i: CycleInputs, fig: Figures, match?: FanMatch): CycleResult {
   };
 }
 
-function mixed(i: CycleInputs, fig: Figures): CycleResult {
+function mixed(i: CycleInputs, fig: Figures, match?: FanMatch): CycleResult {
   const { M0, Tt4, T0, Tt7 } = i;
   const { gc, gt, gAB } = fig;
   const Rc = gasR(gc);
-  const { a0, tr, pr, pid, tl, tc, tf, etaC, etaF, f, m, pic, pif } = front(i, fig);
+  const { a0, tr, pr, pid, tl, tc, tf, etaC, etaF, f, m, pic, pif } = front(i, fig, match);
   // 7-91: the turbine drops the core to the fan's total pressure, πt = πf/(πc·πb)
-  const pt = pif / (pic * fig.pib);
-  const tt = pt ** (fig.et / ex(gt));
+  const pt = match?.pt ?? pif / (pic * fig.pib);
+  const tt = match?.tt ?? pt ** (fig.et / ex(gt));
   // 7-92: the turbine balance then fixes the bypass ratio
-  const alpha = tf > 1 ? (fig.etam * m * (tl / tr) * (1 - tt) - (tc - 1)) / (tf - 1) : -1;
+  const alpha = match ? match.alpha : tf > 1 ? (fig.etam * m * (tl / tr) * (1 - tt) - (tc - 1)) / (tf - 1) : -1;
   const a = Math.max(0, alpha);
   const Tt2 = T0 * tr, Tt3 = Tt2 * tc, Tt5 = Tt4 * tt, Tt13 = Tt2 * tf;
   // 1 + f kilograms of gas mix with α of air (7-73c, 7-74); here station 6 is the mixed stream (the book's 6A)
   const a1 = a / m;
   const g6 = mix(gt, gc, a1);
   const Tt6 = (gt.cp * Tt5 + a1 * gc.cp * Tt13) / ((1 + a1) * g6.cp);
-  const piMi = alpha > 0 && Tt4 > Tt3 ? idealMixer(gt, gc, g6, fig.M6, a1, Tt13 / Tt5, Tt6 / Tt5) : 1;
+  const piMi = match ? match.piM! / fig.piM : alpha > 0 && Tt4 > Tt3 ? idealMixer(gt, gc, g6, fig.M6, a1, Tt13 / Tt5, Tt6 / Tt5) : 1;
   const piM = fig.piM * (piMi ?? 1); // 7-68
   const lit = Tt7 !== undefined;
   let why: Reason | null = null;
@@ -188,7 +195,8 @@ function mixed(i: CycleInputs, fig: Figures): CycleResult {
     : 0;
   const f0 = fc + fAB, m0 = fig.fuelMass ? 1 + f0 : 1;
   const g9 = lit ? gAB : g6, R9 = gasR(g9), Tt9 = lit ? Tt7 : Tt6;
-  const pt9p9 = fig.p0p9 * pr * pid * pif * piM * (lit ? fig.piAB : 1) * fig.pin;
+  const pt6 = match ? pic * fig.pib * pt : pif; // equal at the design; off it, the core's total pressure is the reference
+  const pt9p9 = fig.p0p9 * pr * pid * pt6 * piM * (lit ? fig.piAB : 1) * fig.pin;
   if (!why && pt9p9 <= 1) why = 'no-thrust';
   const M9 = why ? 0 : Math.sqrt((2 / (g9.gamma - 1)) * (pt9p9 ** (1 / ex(g9)) - 1));
   const T9T0 = why ? 1 : Tt9 / T0 / pt9p9 ** (1 / ex(g9));
@@ -203,7 +211,7 @@ function mixed(i: CycleInputs, fig: Figures): CycleResult {
   // T–s, leg by leg. The mixed stream's entropy is the mass average of its two parts, each taken to Tt6 and
   // Pt6: above that average by the mixing, but below the hot core's, since the bypass air enters with less
   const { s2, s3, s4, s5, s13 } = core(fig, tc, pic, Tt4 / Tt3, tt, pt, pid, tf, pif);
-  const s6 = (s5 + ds(gt, Tt6 / Tt5, piM) + a1 * (s13 + ds(gc, Tt6 / Tt13, piM))) / (1 + a1);
+  const s6 = (s5 + ds(gt, Tt6 / Tt5, piM) + a1 * (s13 + ds(gc, Tt6 / Tt13, (piM * pt6) / pif))) / (1 + a1);
   const s7 = lit ? s6 + ds(gAB, Tt7 / Tt6, fig.piAB) : s6;
   const ts: [Station, number, number][] = [[0, 0, T0], [2, s2, Tt2], [3, s3, Tt3], [4, s4, Tt4], [5, s5, Tt5], [6, s6, Tt6]];
   if (lit) ts.push([7, s7, Tt7]);
@@ -219,6 +227,6 @@ function mixed(i: CycleInputs, fig: Figures): CycleResult {
     etaT, etaP, eta0: etaT * etaP, V0: a0 * M0, V9: V9a0 * a0,
     fan: { alpha: a, tf, V19: V9a0 * a0, mixed: true, share: null, ts: [[0, 0, T0], [13, s13, Tt13], [19, s13, T0]] },
     prop: null,
-    real: { pid, etaC, etaTurb: turbineEta(tt, fig.et), etaF, pt9p9, M9 },
+    real: { pid, etaC, etaTurb: match ? (1 - tt) / (1 - pt ** (1 / ex(gt))) : turbineEta(tt, fig.et), etaF, pt9p9, M9 },
   };
 }
