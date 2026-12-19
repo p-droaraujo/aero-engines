@@ -2,8 +2,6 @@ import type { Lang } from '../i18n';
 import { ENGINES, ENGINE_ORDER } from './index';
 import { GLOSSARY } from './glossary';
 import { MESSAGES } from './messages';
-import { SOURCES } from './sources';
-import { THEORY } from './theory';
 import type { ContentText } from './pt';
 
 /**
@@ -13,6 +11,19 @@ import type { ContentText } from './pt';
  * reference sees it, and the Shell re-renders. Missing translations fall back to English.
  */
 let EN: ContentText | null = null;
+/** the text on screen; null until a language has been set (English, as written) */
+let current: ContentText | null = null;
+
+type Late = Pick<ContentText, 'theory' | 'sources'>;
+/** Text that arrives with its own page (see reference.ts) */
+let late: { read: () => Late; write: (x: ContentText, base: ContentText) => void } | null = null;
+
+/** Called once by a late module: its English is captured and the current language is written onto it. */
+export function onLanguage(read: () => Late, write: (x: ContentText, base: ContentText) => void): void {
+  late = { read, write };
+  if (EN) Object.assign(EN, read());
+  if (current && EN) write(current, EN);
+}
 
 function capture(): ContentText {
   const engines = {} as ContentText['engines'];
@@ -29,9 +40,8 @@ function capture(): ContentText {
   return {
     engines,
     glossary: Object.fromEntries(Object.entries(GLOSSARY).map(([k, g]) => [k, { name: g.name, def: g.def }])),
-    theory: Object.fromEntries(THEORY.map((s) => [s.id, { title: s.title, body: s.body, see: s.see?.map(([, l]) => l) }])),
     messages: { ...MESSAGES },
-    sources: SOURCES.map((s) => ({ what: s.what.map(([w]) => w) })),
+    ...(late ? late.read() : { theory: {}, sources: [] }),
   };
 }
 
@@ -53,14 +63,8 @@ function write(x: ContentText, base: ContentText): void {
     for (const [k, p] of Object.entries(e.parts)) Object.assign(p, tx.parts[k] ?? b.parts[k]);
   }
   for (const [k, g] of Object.entries(GLOSSARY)) Object.assign(g, x.glossary[k] ?? base.glossary[k]);
-  for (const s of THEORY) {
-    const o = x.theory[s.id] ?? base.theory[s.id]!;
-    s.title = o.title;
-    s.body = o.body;
-    s.see?.forEach((pair, i) => { pair[1] = o.see?.[i] ?? base.theory[s.id]!.see![i]!; });
-  }
   Object.assign(MESSAGES, x.messages);
-  SOURCES.forEach((s, i) => s.what.forEach((pair, j) => { pair[0] = x.sources[i]?.what[j] ?? base.sources[i]!.what[j]!; }));
+  late?.write(x, base);
 }
 
 /** Portuguese text is its own chunk: English readers never download it. */
@@ -68,6 +72,7 @@ export async function setContentLanguage(lang: Lang): Promise<void> {
   EN ??= capture();
   const text = lang === 'pt' ? (await import('./pt')).PT : EN;
   write(text, EN);
+  current = text;
 }
 
 /** the English text, for the translation tests */

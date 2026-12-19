@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { setStrings, type Lang } from '../i18n';
+import { setStrings, stringsOf, type Lang } from '../i18n';
 import { setContentLanguage } from '../content/localize';
 
 /**
@@ -9,8 +9,8 @@ import { setContentLanguage } from '../content/localize';
 const KEY = 'ps.lang';
 
 async function apply(lang: Lang) {
-  await setContentLanguage(lang);
-  setStrings(lang);
+  const [strings] = await Promise.all([stringsOf(lang), setContentLanguage(lang)]);
+  setStrings(strings);
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
 }
 
