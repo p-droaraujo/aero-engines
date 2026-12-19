@@ -21,6 +21,7 @@ It is made for:
 
 - **Engines:** ramjet, turbojet (with an afterburner you can add), turbofan (separate exhausts, or add a mixer and an afterburner: the fan resizes with the bypass ratio) and turboprop, in an ISA atmosphere from 0 to 20 km.
 - **Ideal or real cycle:** one switch. The ideal cycle (Mattingly, ch. 5) gets the trends right; the real one (ch. 7) gives every component a figure of merit: inlet and burner pressure losses, polytropic efficiencies for the compressor, fan and turbine, burner and shaft efficiencies, a constant-area mixer and nozzle losses, with separate gas properties before and after the burner. Each step of the Cycle lens says what the real cycle changes, and the figures can be changed in the panel.
+- **Design or fly:** design an engine, then fly it: its areas stay fixed, and the flight, the throttle and the afterburner set the pressure ratio, the air flow, the bypass ratio and the thrust (ch. 8). Charts of thrust against speed and altitude, the throttle and the operating line, with the compressor and turbine limits.
 - **Options, not tabs:** an engine's variants are switches on its own page, so the same model, cycle and charts change in place.
 - **Anatomy:** a procedural 3D model of each engine (cutaway, exploded view, real part names), every term defined where it appears.
 - **Cycle:** stations, ram compression, heat addition, turbine work and the Brayton cycle on a live T–s diagram.
@@ -40,7 +41,7 @@ It is made for:
 
 ## Roadmap
 
-Next: off-design performance for the turboprop (the turbojet and the turbofan already fly, with the Design | Fly switch), then rocket engines.
+Next: rocket engines. Every engine with a turbine already flies off its design point, with the Design | Fly switch.
 
 ## Run it locally
 

@@ -558,6 +558,14 @@ check((await page.locator('.inset path.curve').count()) === 2 && hookMark && hoo
 await page.locator('.lenses.fly button').nth(0).click();
 await go('#/turbofan/anatomy/overview?mix=0&ab=0');
 
+// the turboprop: τt and ηprop in the rows, and no word on a nozzle that never chokes
+await go('#/turboprop/perf/flight?cycle=real&M0=0.6&pic=15&Tt4=1500&tt=0.6&etaProp=0.83&h=6&fly&fly.M0=0.85&fly.Tt4=1200');
+await page.waitForTimeout(400);
+const propRows = (await page.locator('.built').innerText()).replace(/\s+/g, ' ');
+check((await title()) === 'Speed and altitude' && /0\.60 → 0\.6\d/.test(propRows) && /0\.83 → 0\.79/.test(propRows) && !/choked/.test(await page.locator('aside .gbody').first().innerText()), `turboprop in flight: τt and ηprop (got "${propRows}")`);
+check((await page.locator('.inset circle.cur').count()) === 2, 'turboprop in flight: the point shows on both charts');
+await page.locator('.lenses.fly button').nth(0).click();
+
 // a file missing while a new version goes live: the page fetches it again and reloads, once
 for (const [what, file] of [['the 3D chunk', /EngineScene-.*\.js/], ['the entry script', /assets\/index-.*\.js/]]) {
   for (const times of [1, Infinity]) {

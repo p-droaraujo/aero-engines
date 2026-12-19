@@ -195,7 +195,7 @@ function FlightControls() {
   const lit = flightTt7(i, f) > 0;
   const moved = f.M0 !== i.M0 || f.h !== i.h || f.Tt4 !== i.Tt4 || (i.ab === 1 && flightTt7(i, f) !== i.Tt7) || f.picMax !== undefined;
   const limit = picLimit(i, f), set = (k: InputKey, v: number) => setFlight({ [k]: v });
-  const throttle = !op.cycle.ok ? undefined : op.limit === 'pic' ? t.fly.held(fq('T', op.Tt4), fmt(limit, 1)) : op.choked || lit ? undefined : t.fly.unchoked;
+  const throttle = !op.cycle.ok ? undefined : op.limit === 'pic' ? t.fly.held(fq('T', op.Tt4), fmt(limit, 1)) : op.choked || lit || op.prop ? undefined : t.fly.unchoked;
   const now = (a: string, b: string) => (op.cycle.ok ? `${a} → ${b}` : `${a} → —`);
   return (
     <>
@@ -227,6 +227,8 @@ function FlightControls() {
           <dt><Rich text="[[pic:πc]]" /></dt><dd>{now(fmt(i.pic ?? 1, 1), fmt(op.pic, 1))}</dd>
           {op.fan && <><dt><Rich text="[[pif:πf]]" /></dt><dd>{now(fmt(i.pif ?? 1, 2), fmt(op.fan.pif, 2))}</dd>
             <dt><Rich text="[[alpha:α]]" /></dt><dd>{now(fmt(op.alphaR ?? 0, 1), fmt(op.fan.alpha, 1))}</dd></>}
+          {op.prop && <><dt><Rich text="[[tt:τt]]" /></dt><dd>{now(fmt(i.tt ?? 0, 2), fmt(op.prop.tt, 2))}</dd>
+            <dt><Rich text="[[etaProp:ηprop]]" /></dt><dd>{now(fmt(i.etaProp ?? 0, 2), fmt(op.prop.etaProp, 2))}</dd></>}
           <dt><Rich text="[[mdot:ṁ0]]" /></dt><dd>{now(fv('mdot', i.mdot ?? 0, 1), fq('mdot', airFlow(i, op), 1))}</dd>
           <dt><Rich text={t.fly.limit} /></dt><dd><ValueEdit v={limit} digits={1} min={i.pic ?? 1} max={PIC_LIMIT_MAX} label={plain(t.fly.limit)} onCommit={(v) => setFlight({ picMax: v })} /></dd>
         </dl>

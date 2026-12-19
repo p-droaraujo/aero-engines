@@ -35,14 +35,19 @@ function Plot({ title, sub, n, base, x, y, series, marks, bar, tip }: PlotProps)
     }
     return d;
   };
-  // each curve's name at its last drawn point; a name that would cover another is left out
-  const names: { x: number; y: number; s: string }[] = [];
-  for (const s of series) {
-    const end = s.label ? s.pts.findLast((p) => inside(p.y)) : undefined;
-    if (!end) continue;
-    const at = { x: Math.min(W - PADR, sx(end.x)), y: Math.max(12, sy(end.y!) - 5), s: s.label! };
-    if (names.every((q) => Math.abs(q.y - at.y) > 10 || Math.abs(q.x - at.x) > 44)) names.push(at);
-  }
+  // each curve's name at its last drawn point, or at its first where that tells more of them apart; a name that would
+  // cover another is left out
+  const namesAt = (last: boolean) => {
+    const out: { x: number; y: number; s: string }[] = [];
+    for (const s of series) {
+      const drawn = (p: XY) => inside(p.y), end = s.label ? (last ? s.pts.findLast(drawn) : s.pts.find(drawn)) : undefined;
+      if (!end) continue;
+      const at = { x: last ? Math.min(W - PADR, sx(end.x)) : sx(end.x) + 8, y: Math.max(12, sy(end.y!) + (last ? -5 : 3)), s: s.label! };
+      if (out.every((q) => Math.abs(q.y - at.y) > 10 || Math.abs(q.x - at.x) > 44)) out.push(at);
+    }
+    return out;
+  };
+  const ends = namesAt(true), starts = namesAt(false), atStart = starts.length > ends.length, names = atStart ? starts : ends;
   const move = (e: React.PointerEvent) => {
     const b = svg.current!.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * W, py = ((e.clientY - b.top) / b.height) * (H + 16);
     let best: XY | null = null, d = Infinity;
@@ -66,7 +71,7 @@ function Plot({ title, sub, n, base, x, y, series, marks, bar, tip }: PlotProps)
         <Axes w={W} h={H} xt={ticks(x[0], x[1], nx)} yt={ticks(y[0], y[1], ny).filter((v) => v > y[0])} sx={sx} sy={sy} xd={stepDigits(niceStep(x[1] - x[0], nx))} yd={stepDigits(niceStep(y[1] - y[0], ny))} />
         {bar && inside(bar.y) && <><line className="limit" x1={PADL} x2={W - PADR} y1={sy(bar.y)} y2={sy(bar.y)} /><text className="tick" x={PADL + 6} y={sy(bar.y) - 4}>{bar.label}</text></>}
         {series.map((s, k) => <path key={k} className={`curve ${s.cls ?? ''}`} d={path(s.pts)} />)}
-        {names.map((q) => <text key={q.s} className="tick" x={q.x} y={q.y} textAnchor="end">{q.s}</text>)}
+        {names.map((q) => <text key={q.s} className="tick" x={q.x} y={q.y} textAnchor={atStart ? 'start' : 'end'}>{q.s}</text>)}
         {marks.map((k) => inside(k.y) && k.x >= x[0] && k.x <= x[1] && <circle key={k.cls} className={`pt ${k.cls}`} cx={sx(k.x)} cy={sy(k.y)} r={k.cls === 'cur' ? 5 : 4} />)}
         <circle ref={dot} className="pk" r={3} display="none" />
         <rect className="hit" x={PADL} y={0} width={W - PADL - PADR} height={H} onPointerMove={move} onPointerLeave={leave} />
@@ -78,7 +83,7 @@ function Plot({ title, sub, n, base, x, y, series, marks, bar, tip }: PlotProps)
 const F = (p: FlightPt) => (p.F === null ? null : cv('F', p.F)), S = (p: FlightPt) => (p.S === null ? null : cv('S', p.S));
 const values = (s: Series[]) => s.flatMap((q) => q.pts.flatMap((p) => (p.y === null ? [] : [p.y])));
 const top = (v: number[]) => (v.length ? Math.max(...v) * 1.08 : 1);
-/** S climbs without bound as the thrust vanishes: the axis stops at a multiple of the lowest one. */
+/** S climbs without bound as the thrust vanishes: the axis stops at a multiple of the lowest one (a propeller's S grows with speed by itself). */
 const spanS = (v: number[], k: number, from = 0): [number, number] => (v.length ? [Math.min(...v) * from, Math.min(Math.max(...v) * 1.08, Math.min(...v) * k)] : [0, 1]);
 
 /** In flight: thrust and S against M0, the throttle hook, or the operating line, with the engine's point and the one it is compared with. */
@@ -106,7 +111,7 @@ export function FlightCharts() {
     return (
       <>
         <Plot n={2} base={104} title={t.fly.charts.F} sub={`${uF} · ${t.vs} M0`} x={range} y={[0, top([...values(sF), F(now) ?? 0])]} series={sF} marks={marks(F)} tip={(p) => [name(p), f1(F(p), dF, uF)]} />
-        <Plot n={2} base={104} title={t.charts.S.t} sub={`${uS} · ${t.vs} M0`} x={range} y={spanS(values(sS), 2.5)} series={sS} marks={marks(S)} tip={(p) => [name(p), f1(S(p), dS, uS)]} />
+        <Plot n={2} base={104} title={t.charts.S.t} sub={`${uS} · ${t.vs} M0`} x={range} y={spanS(values(sS), e.id === 'turboprop' ? 12 : 2.5)} series={sS} marks={marks(S)} tip={(p) => [name(p), f1(S(p), dS, uS)]} />
       </>
     );
   }

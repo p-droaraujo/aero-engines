@@ -42,6 +42,8 @@ export interface FlyResult {
   fan?: { pif: number; alpha: number };
   /** the bypass ratio it was built with: with a mixer, a result of the design too */
   alphaR?: number;
+  /** a turboprop settles how far its turbines expand the gas, and its propeller answers to the flight speed */
+  prop?: { tt: number; etaProp: number };
 }
 
 /** γ/(γ−1): π = τ^(γ/(γ−1)) */
