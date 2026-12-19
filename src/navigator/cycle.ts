@@ -51,11 +51,11 @@ export function solve(e: Engine, i: Inputs, m: CycleMode, f?: FlyInputs | null):
 /** Air mass flow in effect, kg/s: the design's, or what the built engine swallows where it flies. */
 export const airFlow = (i: Inputs, op: FlyResult | null): number => (i.mdot ?? 0) * (op?.mdot ?? 1);
 
-/** The inputs in effect: in flight, the flight's with the πc and air flow the engine settles at (an afterburner that is off reads as absent). */
+/** The inputs in effect: in flight, the flight's with the πc, air flow and, in a turbofan, πf and α the engine settles at (an afterburner that is off reads as absent). */
 export function inEffect(i: Inputs, f: FlyInputs | null, op: FlyResult | null): Inputs {
   if (!f || !op) return i;
   const Tt7 = flightTt7(i, f);
-  return { ...i, M0: f.M0, h: f.h, Tt4: op.Tt4, pic: op.pic, mdot: airFlow(i, op), ...(i.ab === 1 ? (Tt7 ? { Tt7 } : { ab: 0 }) : {}) };
+  return { ...i, M0: f.M0, h: f.h, Tt4: op.Tt4, pic: op.pic, mdot: airFlow(i, op), ...op.fan, ...(i.ab === 1 ? (Tt7 ? { Tt7 } : { ab: 0 }) : {}) };
 }
 
 /** The controls of a flight: M0, altitude, the throttle up to the design Tt4 and, with an afterburner, Tt7 up to the design's. */

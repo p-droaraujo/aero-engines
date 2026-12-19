@@ -225,6 +225,8 @@ function FlightControls() {
         <span className="h">{t.fly.engine}</span>
         <dl className="kv">
           <dt><Rich text="[[pic:πc]]" /></dt><dd>{now(fmt(i.pic ?? 1, 1), fmt(op.pic, 1))}</dd>
+          {op.fan && <><dt><Rich text="[[pif:πf]]" /></dt><dd>{now(fmt(i.pif ?? 1, 2), fmt(op.fan.pif, 2))}</dd>
+            <dt><Rich text="[[alpha:α]]" /></dt><dd>{now(fmt(i.alpha ?? 0, 1), fmt(op.fan.alpha, 1))}</dd></>}
           <dt><Rich text="[[mdot:ṁ0]]" /></dt><dd>{now(fv('mdot', i.mdot ?? 0, 1), fq('mdot', airFlow(i, op), 1))}</dd>
           <dt><Rich text={t.fly.limit} /></dt><dd><ValueEdit v={limit} digits={1} min={i.pic ?? 1} max={PIC_LIMIT_MAX} label={plain(t.fly.limit)} onCommit={(v) => setFlight({ picMax: v })} /></dd>
         </dl>

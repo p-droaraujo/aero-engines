@@ -1,63 +1,7 @@
-import type { CycleInputs, CycleResult } from '../types';
-import type { Figures, Gas } from '../real/figures';
-import { matchedTurbojet, ramRecovery, realTurbojet, type Match } from '../real/turbojet';
-
-/** What the pilot chooses once the engine is built: the flight condition and the throttle. */
-export interface Flight {
-  M0: number;
-  /** ambient static temperature, K, and pressure, Pa */
-  T0: number;
-  P0: number;
-  /** throttle: the combustor exit temperature asked for, K */
-  Tt4: number;
-  /** afterburner exit temperature, K; absent when it is off */
-  Tt7?: number;
-}
-
-/** What the hardware tolerates. */
-export interface Limits {
-  Tt4: number;
-  pic: number;
-}
-
-/** Default compressor limit, as a multiple of the design πc (Mattingly's Example 8-6 allows 12.3 for a design πc of 10). */
-export const PIC_MARGIN = 1.2;
-
-export interface FlyResult {
-  /** the cycle at the operating point, in the same shape as a design */
-  cycle: CycleResult;
-  /** the throttle in effect, K: the one asked for, or less when a limit holds it back */
-  Tt4: number;
-  /** the limit holding the engine back, or null when the throttle asked for is in effect */
-  limit: 'Tt4' | 'pic' | null;
-  /** compressor pressure ratio the engine settles at */
-  pic: number;
-  /** air flow, as a multiple of the design air flow */
-  mdot: number;
-  /** air flow corrected to the compressor inlet, ṁ·√Tt2/Pt2, as a multiple of its design value */
-  mc2: number;
-  /** the exhaust nozzle throat is sonic */
-  choked: boolean;
-}
-
-const exp = (g: Gas): number => g.gamma / (g.gamma - 1);
-
-/** Mass flow through a throat with Pt/P across it, over the choked flow (mass flow parameter, MFP(M)/MFP(1)); 1 once sonic. */
-function throat(ptp: number, g: Gas): number {
-  if (ptp <= 1) return 0;
-  const k = (g.gamma - 1) / 2;
-  const M2 = (ptp ** (1 / exp(g)) - 1) / k;
-  return M2 >= 1 ? 1 : Math.sqrt(M2) * ((1 + k * M2) / (1 + k)) ** (-(g.gamma + 1) / (4 * k));
-}
-
-/** Root of g between a (g ≤ 0) and b (g > 0). */
-function bisect(g: (x: number) => number, a: number, b: number): number {
-  for (let n = 0; n < 60; n++) {
-    const x = (a + b) / 2;
-    if (g(x) > 0) b = x; else a = x;
-  }
-  return (a + b) / 2;
-}
+import type { CycleInputs } from '../types';
+import type { Figures } from '../real/figures';
+import { matchedTurbojet, realTurbojet, type Match } from '../real/turbojet';
+import { bisect, exp, inletOf, PIC_MARGIN, stopped, throat, type Flight, type FlyResult, type Limits } from './common';
 
 /**
  * A turbojet built at `design` and flown at `flight` (Mattingly 1996, Sec. 8-3, Eqs. 8-32).
@@ -82,12 +26,7 @@ export function flyTurbojet(
   if (!built.ok) return { cycle: built, Tt4: design.Tt4, limit: null, pic: picR, mdot: 1, mc2: 1, choked: false };
   const { etaC, etaTurb } = ref.real!;
 
-  /** total pressure and temperature at the compressor inlet */
-  const inlet = (M0: number, T0: number, P0: number) => {
-    const tr = 1 + ((gc.gamma - 1) / 2) * M0 * M0;
-    return { Tt2: T0 * tr, Pt2P0: tr ** exp(gc) * fig.pid * (fig.ramRecovery ? ramRecovery(M0) : 1), P0 };
-  };
-  const R = inlet(design.M0, design.T0, design.P0), X = inlet(flight.M0, flight.T0, flight.P0);
+  const R = inletOf(fig, design.M0, design.T0, design.P0), X = inletOf(fig, flight.M0, flight.T0, flight.P0);
   const piT = (tt: number) => Math.max(0, 1 - (1 - tt) / etaTurb!) ** exp(gt);
   const piC = (tc: number) => (1 + etaC! * (tc - 1)) ** exp(gc);
   const flowT = (tt: number) => piT(tt) / Math.sqrt(tt);
@@ -121,7 +60,7 @@ export function flyTurbojet(
   // does not hold: a little more speed gives the turbine more work than the compressor takes, and the engine runs away.
   const home = picR > 1 ? (nozzleR === 1 ? ref : settle(design.Tt4, R)?.m) : undefined;
   if (!home || Math.abs(home.tt - ref.tt) > 1e-6) {
-    return { cycle: { ...built, ok: false, status: 'no-cycle', why: 'low-compression', F: 0, S: 0, etaT: 0, etaP: 0, eta0: 0, V9: 0 }, Tt4: design.Tt4, limit: null, pic: picR, mdot: 1, mc2: 1, choked: false };
+    return { cycle: stopped(built, 'low-compression'), Tt4: design.Tt4, limit: null, pic: picR, mdot: 1, mc2: 1, choked: false };
   }
 
   let Tt4 = Math.min(flight.Tt4, limits.Tt4);
@@ -137,7 +76,7 @@ export function flyTurbojet(
   }
   const m = s?.m ?? { tc: 1, pc: 1, tt: 1, pt: 1 };
   let cycle = matchedTurbojet({ M0: flight.M0, T0: flight.T0, Tt4, Tt7: flight.Tt7 }, { ...fig, p0p9 }, m);
-  if (!s) cycle = { ...cycle, ok: false, status: 'no-cycle', why: 'below-idle', F: 0, S: 0, etaT: 0, etaP: 0, eta0: 0, V9: 0 };
+  if (!s) cycle = stopped(cycle, 'below-idle');
   const mdot = s ? ((X.P0 * X.Pt2P0 * m.pc) / (R.P0 * R.Pt2P0 * picR)) * Math.sqrt(design.Tt4 / Tt4) : 0;
   return {
     cycle, Tt4, limit, pic: m.pc, mdot,

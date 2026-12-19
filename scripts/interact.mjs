@@ -535,6 +535,21 @@ await page.emulateMedia({ reducedMotion: null });
   await c.close();
 }
 
+// the turbofan flies too: πf and α join the design → now rows; with the mixer there is no switch
+await go('#/turbofan/anatomy/overview?cycle=real&M0=0.8&pic=24&pif=1.8&alpha=5&Tt4=1670&h=11&mix=0');
+await page.locator('.lenses.fly button').nth(1).click();
+await page.waitForTimeout(150);
+await set('in-Tt4', 1300);
+await page.waitForTimeout(200);
+const fanRows = await page.locator('.built').innerText();
+check(/1\.80 → 1\.4\d/.test(fanRows) && /5\.0 → 6\.\d/.test(fanRows), 'turbofan in flight: πf and α settle by themselves');
+await page.getByRole('tab', { name: 'Performance' }).click();
+await page.waitForTimeout(300);
+check((await title()) === 'Speed and altitude' && (await page.locator('.inset svg[role=img]').count()) === 2, 'turbofan in flight: its own flight charts');
+await go('#/turbofan/anatomy/overview?mix=1');
+await page.waitForTimeout(200);
+check((await page.locator('.lenses.fly').count()) === 0, 'the mixed turbofan has no Fly switch');
+
 // a file missing while a new version goes live: the page fetches it again and reloads, once
 for (const [what, file] of [['the 3D chunk', /EngineScene-.*\.js/], ['the entry script', /assets\/index-.*\.js/]]) {
   for (const times of [1, Infinity]) {

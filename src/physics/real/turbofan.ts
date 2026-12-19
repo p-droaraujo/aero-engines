@@ -61,16 +61,28 @@ export function realTurbofan(inputs: CycleInputs, fig: Figures): CycleResult {
   return inputs.mixed ? mixed(inputs, fig) : separate(inputs, fig);
 }
 
+/** Where a fixed turbofan's two spools settle: overall compression, fan, whole turbine, and the bypass ratio. */
+export interface FanMatch {
+  tc: number; pc: number;
+  tf: number; pf: number;
+  tt: number; pt: number;
+  alpha: number;
+}
+
+/** Off-design: the turbofan with separate exhausts at the ratios its built hardware settles at. */
+export const matchedTurbofan = (i: Pick<CycleInputs, 'M0' | 'T0' | 'Tt4'>, fig: Figures, match: FanMatch): CycleResult => separate(i, fig, match);
+
 /** what both turbofans share up to the turbine */
-function front({ M0, Tt4, T0, pic = 1, pif = 1 }: CycleInputs, fig: Figures) {
+function front(i: CycleInputs, fig: Figures, match?: FanMatch) {
+  const { M0, Tt4, T0 } = i, pic = match?.pc ?? i.pic ?? 1, pif = match?.pf ?? i.pif ?? 1;
   const { gc, gt } = fig;
   const a0 = Math.sqrt(gc.gamma * gasR(gc) * T0); // 7-52c
   const tr = 1 + ((gc.gamma - 1) / 2) * M0 * M0;
   const pr = tr ** ex(gc);
   const pid = fig.pid * (fig.ramRecovery ? ramRecovery(M0) : 1); // 7-52g to 7-52i
   const tl = (gt.cp * Tt4) / (gc.cp * T0); // 7-52j
-  const tc = pic ** (1 / (ex(gc) * fig.ec)); // 7-52k
-  const tf = pif ** (1 / (ex(gc) * fig.ef)); // 7-52m
+  const tc = match?.tc ?? pic ** (1 / (ex(gc) * fig.ec)); // 7-52k
+  const tf = match?.tf ?? pif ** (1 / (ex(gc) * fig.ef)); // 7-52m
   const etaC = tc > 1 ? (pic ** (1 / ex(gc)) - 1) / (tc - 1) : 1; // 7-52l
   const etaF = tf > 1 ? (pif ** (1 / ex(gc)) - 1) / (tf - 1) : 1; // 7-52n
   const burn = (fig.etab * HPR) / (gc.cp * T0);
@@ -88,14 +100,14 @@ function core(fig: Figures, tc: number, pic: number, tb: number, tt: number, pt:
 
 const turbineEta = (tt: number, et: number) => (tt > 0 && tt < 1 ? (1 - tt) / (1 - tt ** (1 / et)) : 1);
 
-function separate(i: CycleInputs, fig: Figures): CycleResult {
-  const { M0, Tt4, T0, alpha = 0 } = i;
+function separate(i: CycleInputs, fig: Figures, match?: FanMatch): CycleResult {
+  const { M0, Tt4, T0 } = i, alpha = match?.alpha ?? i.alpha ?? 0;
   const { gc, gt } = fig;
   const Rc = gasR(gc), Rt = gasR(gt);
-  const { a0, tr, pr, pid, tl, tc, tf, etaC, etaF, f, m, pic, pif } = front(i, fig);
+  const { a0, tr, pr, pid, tl, tc, tf, etaC, etaF, f, m, pic, pif } = front(i, fig, match);
   // 7-52p: one turbine drives compressor and fan
-  const tt = 1 - (1 / (fig.etam * m)) * (tr / tl) * (tc - 1 + alpha * (tf - 1));
-  const pt = tt > 0 ? tt ** (ex(gt) / fig.et) : 0; // 7-52q
+  const tt = match?.tt ?? 1 - (1 / (fig.etam * m)) * (tr / tl) * (tc - 1 + alpha * (tf - 1));
+  const pt = match?.pt ?? (tt > 0 ? tt ** (ex(gt) / fig.et) : 0); // 7-52q
   const Tt2 = T0 * tr, Tt3 = Tt2 * tc, Tt5 = Tt4 * tt, Tt13 = Tt2 * tf;
   const pt9p9 = fig.p0p9 * pr * pid * pic * fig.pib * pt * fig.pin; // 7-52s
   let why: Reason | null = null;
@@ -139,7 +151,7 @@ function separate(i: CycleInputs, fig: Figures): CycleResult {
     ts, T0, a0, tr, tl: Tt4 / T0, tlAB: null, tc, tt, F, f,
     S: ok ? (f / ((1 + alpha) * F)) * 1e6 : 0, // 7-52ab
     etaT, etaP, eta0: etaT * etaP, V0: a0 * M0, V9: V9a0 * a0, fan, prop: null,
-    real: { pid, etaC, etaTurb: turbineEta(tt, fig.et), etaF, pt9p9, M9, pt19p19 },
+    real: { pid, etaC, etaTurb: match ? (1 - tt) / (1 - pt ** (1 / ex(gt))) : turbineEta(tt, fig.et), etaF, pt9p9, M9, pt19p19 },
   };
 }
 
