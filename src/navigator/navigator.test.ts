@@ -557,6 +557,25 @@ describe('flying a built engine', () => {
     open('#/turbojet');
   });
 
+  it('the turboprop flies: τt and ηprop settle too, in the values in effect, the CSV and the link', () => {
+    const E = ENGINES.turboprop;
+    open('#/turboprop/perf/tt?cycle=real&M0=0.6&pic=15&Tt4=1500&tt=0.6&etaProp=0.83&h=6&fly&fly.M0=0.85&fly.h=0&fly.Tt4=1200');
+    expect(E.lenses[st().lens]!.items[st().item]!.id).toBe('flight');
+    const now = effectiveOf(st()), i = inputsOf(st()), r = st().results;
+    expect(now.tt).toBeGreaterThan(0.6);
+    expect(now.etaProp).toBeCloseTo(0.83 * 0.95, 9);
+    expect([i.tt, i.etaProp, i.pic]).toEqual([0.6, 0.83, 15]);
+    const csv = toCsv(E, i, r, 'real', undefined, { f: flyOf(st())!, op: st().op! });
+    expect(csv).toMatch(/^design_tt,0\.6,$/m);
+    expect(+/^tt,(.*),$/m.exec(csv)![1]!).toBeCloseTo(now.tt!, 4);
+    const link = format(routeOf(st()));
+    open('#/turbojet');
+    open(link);
+    expect(st().results).toEqual(r);
+    st().setFlying(false);
+    open('#/turbojet');
+  });
+
   it('what cannot fly does not: the ramjet', () => {
     open('#/ramjet/anatomy/overview?fly&fly.M0=1');
     expect(flyOf(st())).toBeNull();

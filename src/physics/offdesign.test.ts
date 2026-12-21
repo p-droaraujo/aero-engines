@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { fitMixer, flyTurbofan, flyTurbojet, IDEAL_FIGURES, isa, matchedTurbofan, realTurbofan, realTurbojet, settleFan, settleMixed, SUBSONIC_FIGURES, TYPICAL_FIGURES, type FanCore, type Figures } from './index';
+import { fitMixer, flyTurbofan, flyTurbojet, flyTurboprop, IDEAL_FIGURES, isa, matchedTurbofan, realTurbofan, realTurbojet, realTurboprop, settleFan, settleMixed, SUBSONIC_FIGURES, TYPICAL_FIGURES, type FanCore, type Figures } from './index';
 import { inletOf } from './offdesign/common';
 
 const RUNS = { numRuns: 2000 };
@@ -289,5 +289,65 @@ describe('O7. the mixed turbofan, with its afterburner', () => {
   it('with the throttle nearly closed at rest it cannot keep turning', () => {
     const d = { M0: 0, ...at(0), Tt4: 1670, pic: 24, pif: 3, mixed: true };
     expect(flyTurbofan(d, { ...d, Tt4: 500 }, SUBSONIC_FIGURES).cycle.why).toBe('below-idle');
+  });
+});
+
+describe('O8. the turboprop', () => {
+  describe('Example 8-11, 140 000 N at sea level and Mach 0.1', () => {
+    const tc = 1 + (30 ** (1 / 3.5) - 1) / 0.845, e = (tau: number, pi: number) => (Math.log(tau) * (1.3 / 0.3)) / Math.log(pi);
+    const fig: Figures = {
+      ...SUBSONIC_FIGURES, pid: 0.98, pib: 0.94, pin: 0.98, etab: 0.995, etam: 0.99, etg: 0.99, p0p9: 1,
+      gc: { gamma: 1.4, cp: 1004 }, gt: { gamma: 1.3, cp: 1235 }, ec: Math.log(30) / 3.5 / Math.log(tc), et: e(0.7336, 0.2212), etL: e(0.7497, 0.2537),
+    };
+    const d = { M0: 0.1, T0: 288.2, P0: 101_300, Tt4: 1670, pic: 30, tt: 0.55, etaProp: 0.812 };
+    const fly = (M0: number, km: number, Tt4 = 1670) => { const r = flyTurboprop(d, { M0, ...at(km * 1000), Tt4 }, fig, { Tt4: 1670, pic: 30 }); return { F: 14.55 * r.mdot * r.cycle.F, S: r.cycle.S, air: 14.45 * r.mc2 }; };
+    const off = (got: number, want: number) => Math.abs(got - want) / want;
+    it('the design point', () => {
+      expect(off(fly(0.1, 0).F, 140_000)).toBeLessThan(0.02);
+      expect(off(fly(0.1, 0).S, 3.105)).toBeLessThan(0.02);
+    });
+    // read off the ends of the curves of Fig. 8-75a, and Fig. 8-72 at altitude
+    it.each([[0.2, 0, 72_500], [0.3, 0, 50_500], [0.4, 0, 40_000], [0.5, 0, 33_500], [0.6, 0, 29_500], [0.1, 3, 97_000], [0.1, 6, 64_000], [0.1, 9, 41_500]])('full thrust at Mach %s and %s km', (M0, km, F) => {
+      expect(off(fly(M0, km).F, F)).toBeLessThan(0.03);
+    });
+    it.each([[0.4, 13.85], [0.6, 12.95], [0.8, 11.9]])('Fig. 8-74b, corrected air flow at sea level and Mach %s', (M0, air) => { expect(off(fly(M0, 0).air, air)).toBeLessThan(0.01); });
+    it('S is lowest at full throttle', () => { for (const T of [1000, 1200, 1400]) expect(fly(0.2, 0, T).S).toBeGreaterThan(fly(0.2, 0, T + 200).S); });
+  });
+
+  const prop = fc.record({ M0: num(0.1, 0.9), h: num(0, 14_000), Tt4: num(1200, 1800), pic: num(2, 30), tt: num(0.3, 0.95), etaProp: num(0.6, 0.93) })
+    .map(({ h, ...d }) => ({ ...d, ...at(h) }));
+  const slow = fc.record({ M0: num(0.1, 0.9), h: num(0, 14_000) }).map(({ M0, h }) => ({ M0, ...at(h) }));
+  const gas = fc.constantFrom(IDEAL_FIGURES, SUBSONIC_FIGURES);
+  it('flown at its design point it is its design', () => fc.assert(fc.property(prop, gas, (d, fig) => {
+    const on = realTurboprop(d, fig);
+    if (!on.ok || on.F < 1) return;
+    const r = flyTurboprop(d, d, fig);
+    expect(r.cycle.why).toBeNull();
+    for (const [a, b] of [[r.pic, d.pic], [r.prop!.tt, d.tt], [r.prop!.etaProp, d.etaProp], [r.mdot, 1], [r.cycle.F, on.F], [r.cycle.S, on.S], [r.cycle.prop!.power, on.prop!.power]] as const) {
+      expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThanOrEqual(1e-6 * Math.max(1, Math.abs(b)));
+    }
+  }), RUNS));
+  it('the gas generator balances, the power turbine sits between two throats, and πc keeps its limit', () => fc.assert(fc.property(prop, slow, num(0.5, 1), gas, (d, x, k, fig) => {
+    const on = realTurboprop(d, fig);
+    if (!on.ok) return;
+    const r = flyTurboprop(d, { ...x, Tt4: k * d.Tt4 }, fig);
+    if (!r.cycle.ok) return;
+    expect(near(((r.cycle.tc - 1) * r.cycle.T[2]!) / r.Tt4, ((on.tc - 1) * on.T[2]!) / d.Tt4, 1e-9)).toBe(true);
+    expect(near(r.cycle.prop!.ttH, on.prop!.ttH, 1e-12)).toBe(true);
+    const D = flyTurboprop(d, d, fig);
+    if (D.choked && r.choked) expect(near(r.prop!.tt, d.tt, 1e-6)).toBe(true);
+    expect(r.pic).toBeLessThanOrEqual(1.2 * d.pic * (1 + 1e-9));
+  }), RUNS));
+  it('more throttle, more πc, power and thrust', () => fc.assert(fc.property(prop, slow, num(0.6, 0.97), gas, (d, x, k, fig) => {
+    const a = flyTurboprop(d, { ...x, Tt4: k * d.Tt4 }, fig, FREE), b = flyTurboprop(d, { ...x, Tt4: (k + 0.03) * d.Tt4 }, fig, FREE);
+    if (!a.cycle.ok || !b.cycle.ok) return;
+    expect(b.pic).toBeGreaterThan(a.pic);
+    expect(b.mdot * b.cycle.prop!.power).toBeGreaterThan(a.mdot * a.cycle.prop!.power);
+    expect(b.mdot * b.cycle.F).toBeGreaterThan(a.mdot * a.cycle.F);
+  }), RUNS));
+  it('the propeller loses efficiency past Mach 0.7, from the value chosen at the design speed', () => {
+    const d = { M0: 0.6, ...at(6000), Tt4: 1500, pic: 15, tt: 0.6, etaProp: 0.83 };
+    expect(flyTurboprop(d, { ...d, M0: 0.7 }, SUBSONIC_FIGURES).prop!.etaProp).toBeCloseTo(0.83, 9);
+    expect(flyTurboprop(d, { ...d, M0: 0.85 }, SUBSONIC_FIGURES).prop!.etaProp).toBeCloseTo(0.83 * 0.95, 9);
   });
 });

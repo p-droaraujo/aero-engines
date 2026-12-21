@@ -9,21 +9,29 @@ const ex = (g: Gas): number => g.gamma / (g.gamma - 1);
 const ds = (g: Gas, tau: number, pi: number): number => g.cp * Math.log(tau) - gasR(g) * Math.log(pi);
 const turbineEta = (tt: number, et: number) => (tt > 0 && tt < 1 ? (1 - tt) / (1 - tt ** (1 / et)) : 1);
 
+/** Where a fixed turboprop settles: its compression, its two turbines, and the propeller efficiency at that speed. */
+export interface PropMatch {
+  tc: number; pc: number;
+  ttH: number; ptH: number;
+  ttL: number; ptL: number;
+  etaProp: number;
+}
+
 /** What the cycle fixes before the power turbine: everything but τtL. */
-function core({ M0, Tt4, T0, pic = 1 }: CycleInputs, fig: Figures) {
+function core({ M0, Tt4, T0, pic = 1 }: CycleInputs, fig: Figures, match?: PropMatch) {
   const { gc, gt } = fig;
   const a0 = Math.sqrt(gc.gamma * gasR(gc) * T0); // 7-114c
   const tr = 1 + ((gc.gamma - 1) / 2) * M0 * M0; // 7-114e
   const pr = tr ** ex(gc); // 7-114f
   const pid = fig.pid * (fig.ramRecovery ? ramRecovery(M0) : 1); // 7-114g to 7-114i
   const tl = (gt.cp * Tt4) / (gc.cp * T0); // 7-114j
-  const tc = pic ** (1 / (ex(gc) * fig.ec)); // 7-114k
+  const tc = match?.tc ?? pic ** (1 / (ex(gc) * fig.ec)); // 7-114k
   const etaC = tc > 1 ? (pic ** (1 / ex(gc)) - 1) / (tc - 1) : 1; // 7-114l
   const burn = (fig.etab * HPR) / (gc.cp * T0);
   const f = fig.fuelMass ? (tl - tr * tc) / (burn - tl) : (tl - tr * tc) / burn; // 7-114m
   const m = fig.fuelMass ? 1 + f : 1;
-  const ttH = 1 - (1 / (fig.etam * m)) * (tr / tl) * (tc - 1); // 7-114n: the gas generator turbine drives the compressor
-  const ptH = ttH > 0 ? ttH ** (ex(gt) / fig.et) : 0; // 7-114o
+  const ttH = match?.ttH ?? 1 - (1 / (fig.etam * m)) * (tr / tl) * (tc - 1); // 7-114n: the gas generator turbine drives the compressor
+  const ptH = match?.ptH ?? (ttH > 0 ? ttH ** (ex(gt) / fig.et) : 0); // 7-114o
   // total to static pressure at the nozzle exit before the power turbine's share, P0/P9 = 1
   const pre = fig.p0p9 * pr * pid * pic * fig.pib * ptH * fig.pin;
   return { a0, tr, pr, pid, tl, tc, etaC, f, m, ttH, ptH, pre };
@@ -38,13 +46,19 @@ function core({ M0, Tt4, T0, pic = 1 }: CycleInputs, fig: Figures) {
  *   core jet   Cc = (γc − 1)·M0·((1 + f)·V9/a0 − M0)
  * The nozzle is fully expanded, P9 = P0; the book's convergent nozzle may choke instead.
  */
-export function realTurboprop(inputs: CycleInputs, fig: Figures): CycleResult {
+export const realTurboprop = (inputs: CycleInputs, fig: Figures): CycleResult => run(inputs, fig);
+
+/** Off-design: the turboprop at the ratios its built hardware settles at. */
+export const matchedTurboprop = (i: Pick<CycleInputs, 'M0' | 'T0' | 'Tt4'>, fig: Figures, match: PropMatch): CycleResult =>
+  run({ ...i, pic: match.pc, tt: match.ttH * match.ttL, etaProp: match.etaProp }, fig, match);
+
+function run(inputs: CycleInputs, fig: Figures, match?: PropMatch): CycleResult {
   const { M0, Tt4, T0, tt = 0.5, etaProp = 0.83 } = inputs;
   const { gc, gt } = fig;
   const Rc = gasR(gc), Rt = gasR(gt);
-  const { a0, tr, pid, tl, tc, etaC, f, m, ttH, ptH, pre } = core(inputs, fig);
-  const ttL = tt / ttH;
-  const ptL = ttL > 0 ? ttL ** (ex(gt) / fig.etL) : 0; // 7-114v
+  const { a0, tr, pid, tl, tc, etaC, f, m, ttH, ptH, pre } = core(inputs, fig, match);
+  const ttL = match?.ttL ?? tt / ttH;
+  const ptL = match?.ptL ?? (ttL > 0 ? ttL ** (ex(gt) / fig.etL) : 0); // 7-114v
   const pt9p9 = pre * ptL; // 7-114x
   const Tt2 = T0 * tr, Tt3 = Tt2 * tc, Tt45 = Tt4 * ttH, Tt5 = Tt45 * ttL;
   let why: Reason | null = null;
@@ -86,7 +100,7 @@ export function realTurboprop(inputs: CycleInputs, fig: Figures): CycleResult {
       // shaft power into the propeller, after the gearbox, kW per kg/s of core air
       power: ok ? (Cprop / etaProp) * gc.cp * T0 / 1000 : 0, ttH, ttL,
     },
-    real: { pid, etaC, etaTurb: turbineEta(ttH, fig.et), etaL: turbineEta(ttL, fig.etL), pt9p9, M9 },
+    real: { pid, etaC, etaTurb: match ? (1 - ttH) / (1 - ptH ** (1 / ex(gt))) : turbineEta(ttH, fig.et), etaL: match && ttL < 1 ? (1 - ttL) / (1 - ptL ** (1 / ex(gt))) : turbineEta(ttL, fig.etL), pt9p9, M9 },
   };
 }
 

@@ -72,7 +72,7 @@ export interface Ctx {
   real: boolean;
   again: (over: Partial<Inputs>) => CycleResult;
   /** in flight, where the engine settles: πc, the corrected air flow over the design one, and a turbofan's πf and α */
-  op?: { pic: number; mc2: number; fan?: { pif: number; alpha: number } };
+  op?: { pic: number; mc2: number; fan?: { pif: number; alpha: number }; prop?: { tt: number; etaProp: number } };
 }
 
 export interface Item {

@@ -29,7 +29,7 @@ export interface InFlight { f: FlyInputs; op: FlyResult }
 const settled = (i: Inputs, x: InFlight | null): Inputs => {
   if (!x) return i;
   const now = inEffect(i, x.f, x.op);
-  for (const k of ['Tt4', 'pic', 'mdot', ...(x.op.fan ? ['pif', 'alpha'] as const : [])] as const) now[k] = +now[k]!.toPrecision(5);
+  for (const k of ['Tt4', 'pic', 'mdot', ...(x.op.fan ? ['pif', 'alpha'] as const : []), ...(x.op.prop ? ['tt', 'etaProp'] as const : [])] as const) now[k] = +now[k]!.toPrecision(5);
   return now;
 };
 
