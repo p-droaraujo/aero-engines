@@ -1,3 +1,4 @@
+import { CycleSwitch } from '../common/CycleSwitch';
 import { useEffect, useState } from 'react';
 import { ENGINES, ENGINE_ORDER, shown, type Control, type EngineId, type InputKey } from '../../content';
 import {
@@ -30,7 +31,8 @@ function Bar() {
   const flight = useApp((s) => s.compare.flight);
   const setCompare = useApp((s) => s.setCompare);
   // the flight sliders take their labels from the turbojet's controls (same symbols, same glossary terms)
-  const label = (k: FlightKey) => ENGINES.turbojet.controls.find((c) => c.k === k)!.label;
+  // the bar is narrow: in Portuguese the Tt4 slider goes by its symbol alone (its tip still says what it is)
+  const label = (k: FlightKey) => (k === 'Tt4' && t.compare.tt4) || ENGINES.turbojet.controls.find((c) => c.k === k)!.label;
   return (
     <div className="cbar">
       <div className="lenses" role="tablist" aria-label={t.lens}>
@@ -38,6 +40,7 @@ function Bar() {
           <button key={l} role="tab" aria-selected={l === lens} onClick={() => setCompare({ lens: l }, true)}>{t.compare.lenses[l].name}</button>
         ))}
       </div>
+      <div className="ccycle"><span className="h">{t.cycle.title}</span><CycleSwitch /></div>
       <div className="flight" role="group" aria-label={t.compare.flight}>
         <span className="h">{t.compare.flight}</span>
         {(['M0', 'h', 'Tt4'] as FlightKey[]).map((k) => (
