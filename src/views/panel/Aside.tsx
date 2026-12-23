@@ -1,9 +1,10 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { GLOSSARY, shown, type Control, type InputKey } from '../../content';
-import { airFlow, canFly, compute, ctxOf, defaultsOf, engineOf, flightControls, flightTt7, flyOf, inputsOf, isFlying, itemOf, lensOf, PIC_LIMIT_MAX, picLimit, tabOf, useApp, type Tab } from '../../navigator';
+import { airFlow, canFly, compute, ctxOf, defaultsOf, engineOf, flightControls, flightTt7, flyOf, inputsOf, isFlying, itemOf, lensOf, PIC_LIMIT_MAX, picLimit, tabOf, useApp, format, routeOf, type Tab } from '../../navigator';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { ValueEdit } from '../common/ValueEdit';
+import { CycleSwitch } from '../common/CycleSwitch';
 import { fq, fv, qtext } from '../../lib/units';
 import { fmt } from '../../lib/format';
 import { useGlide } from '../../lib/motion';
@@ -150,7 +151,7 @@ function Card() {
  * A group of sliders that folds: Parameters (the design and the flight) and, in the real cycle, Components
  * (the figures of each part). Its restore button appears once a value leaves its default.
  */
-function Group({ id, title, controls, open0, group }: { id: string; title: string; controls: Control[]; open0: boolean; group: 'params' | 'figs' }) {
+function Group({ id, title, controls, open0, group, head }: { id: string; title: string; controls: Control[]; open0: boolean; group: 'params' | 'figs'; head?: ReactNode }) {
   const [open, setOpen] = useState(open0);
   const engine = useApp(engineOf);
   const inputs = useApp(inputsOf);
@@ -159,18 +160,23 @@ function Group({ id, title, controls, open0, group }: { id: string; title: strin
   const restore = useApp((s) => s.restore);
   const d = defaultsOf(engine, cycle);
   const changed = controls.some((c) => inputs[c.k] !== d[c.k]);
+  // Components with ideal parts has nothing to set: the group shows only its switch
+  const empty = controls.length === 0;
   return (
     <div className="group">
       <div className="ghead">
-        <button className="fold" aria-expanded={open} aria-controls={`g-${id}`} onClick={() => setOpen(!open)}>
-          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" /></svg>
-          {title}
-        </button>
+        {empty ? <span className="h">{title}</span> : (
+          <button className="fold" aria-expanded={open} aria-controls={`g-${id}`} onClick={() => setOpen(!open)}>
+            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" /></svg>
+            {title}
+          </button>
+        )}
         {changed && <button className="restore" onClick={() => restore(group)}>{t.restore}</button>}
+        {head}
       </div>
-      <div id={`g-${id}`} className="gbody" hidden={!open}>
+      {!empty && <div id={`g-${id}`} className="gbody" hidden={!open}>
         {controls.map((c) => <Slider key={c.k} c={c} v={inputs[c.k] ?? c.min} note={c.note?.(inputs)} set={setInput} />)}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -236,6 +242,13 @@ function FlightControls() {
   );
 }
 
+/** In Design: the same flight and the engine's design, next to the other engines. */
+function CompareLink() {
+  const design = useApp((s) => tabOf(s) === 'design');
+  if (!design) return null;
+  return <a className="tocompare" href={format(routeOf({ ...useApp.getState(), mode: 'compare' }))}>{t.compareWith}</a>;
+}
+
 function Controls() {
   return useApp(isFlying) ? <FlightControls /> : <DesignControls />;
 }
@@ -249,7 +262,8 @@ function DesignControls() {
   return (
     <>
       <Group key={`p-${engine.id}`} id="params" title={learn ? t.tryIt : t.parameters} controls={live.filter((c) => !c.fig)} open0 group="params" />
-      {real && <Group key={`f-${engine.id}`} id="figs" title={t.components} controls={live.filter((c) => c.fig)} open0={false} group="figs" />}
+      {/* ideal or real parts is part of the design: the switch heads the Components group, in Design only */}
+      {!learn && <Group key={`f-${engine.id}`} id="figs" title={t.components} controls={real ? live.filter((c) => c.fig) : []} open0 group="figs" head={<CycleSwitch names={t.cycle.parts} />} />}
     </>
   );
 }
@@ -262,6 +276,7 @@ export function Aside() {
       <Tabs />
       <Chips />
       <Card />
+      <CompareLink />
       <Controls />
     </aside>
   );

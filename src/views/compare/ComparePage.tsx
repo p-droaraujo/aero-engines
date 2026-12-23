@@ -1,3 +1,4 @@
+import { CycleSwitch } from '../common/CycleSwitch';
 import { useEffect, useState } from 'react';
 import { ENGINES, ENGINE_ORDER, shown, type Control, type EngineId, type InputKey } from '../../content';
 import {
@@ -38,6 +39,7 @@ function Bar() {
           <button key={l} role="tab" aria-selected={l === lens} onClick={() => setCompare({ lens: l }, true)}>{t.compare.lenses[l].name}</button>
         ))}
       </div>
+      <div className="ccycle"><span className="h">{t.cycle.title}</span><CycleSwitch /></div>
       <div className="flight" role="group" aria-label={t.compare.flight}>
         <span className="h">{t.compare.flight}</span>
         {(['M0', 'h', 'Tt4'] as FlightKey[]).map((k) => (
