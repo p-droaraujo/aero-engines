@@ -15,6 +15,8 @@ export const pt: Strings = {
   previous: 'Anterior',
   next: 'Próximo',
   parameters: 'Parâmetros',
+  tryIt: 'Experimente',
+  panelTabs: { learn: 'Entender', design: 'Projetar', fly: 'Voar', noFly: 'O ramjet não voa aqui: sem compressor nem turbina para casar, o ciclo dele depende só do voo e de Tt4, que o Projetar já define.' },
   view: 'Vista',
   resizeChart: 'Redimensionar',
   resizePanel: 'Largura do painel',
