@@ -89,6 +89,7 @@ export const pt: Strings = {
   restore: 'Restaurar padrões',
   typeValue: 'Digite um valor',
   compare: {
+    tt4: '[[Tt4]]',
     flight: 'Voo',
     lenses: {
       map: { name: 'Mapa', title: 'Empuxo e consumo', body: 'Mais empuxo de cada quilograma de ar custa mais combustível por newton: um motor pequeno e rápido fica à direita e acima, um grande e econômico, à esquerda e abaixo. Cada curva varre um motor em πc, ou em α no turbofan. O turboélice fica de fora: seu ṁ0 conta só o ar do núcleo, não o ar que a hélice move.' },

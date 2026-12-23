@@ -90,6 +90,8 @@ export const en = {
   restore: 'Restore defaults',
   typeValue: 'Type a value',
   compare: {
+    /** the Tt4 slider on the Compare engines bar; null keeps the engine's own label */
+    tt4: null as string | null,
     flight: 'Flight',
     lenses: {
       map: { name: 'Map', title: 'Thrust and fuel', body: 'More thrust from each kilogram of air costs more fuel for each newton: a small, fast engine sits right and up, a large, frugal one left and down. Each curve sweeps an engine over πc, or α for the turbofan. The turboprop is left out: its ṁ0 counts only the core air, not the air its propeller moves.' },

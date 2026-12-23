@@ -31,7 +31,8 @@ function Bar() {
   const flight = useApp((s) => s.compare.flight);
   const setCompare = useApp((s) => s.setCompare);
   // the flight sliders take their labels from the turbojet's controls (same symbols, same glossary terms)
-  const label = (k: FlightKey) => ENGINES.turbojet.controls.find((c) => c.k === k)!.label;
+  // the bar is narrow: in Portuguese the Tt4 slider goes by its symbol alone (its tip still says what it is)
+  const label = (k: FlightKey) => (k === 'Tt4' && t.compare.tt4) || ENGINES.turbojet.controls.find((c) => c.k === k)!.label;
   return (
     <div className="cbar">
       <div className="lenses" role="tablist" aria-label={t.lens}>
