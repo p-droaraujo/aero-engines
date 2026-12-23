@@ -16,6 +16,8 @@ export const en = {
   previous: 'Previous',
   next: 'Next',
   parameters: 'Parameters',
+  tryIt: 'Try it',
+  panelTabs: { learn: 'Learn', design: 'Design', fly: 'Fly', noFly: 'The ramjet does not fly here: with no compressor or turbine to match, its cycle depends only on the flight and Tt4, which Design already sets.' },
   view: 'View',
   resizeChart: 'Resize',
   resizePanel: 'Panel width',

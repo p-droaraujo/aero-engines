@@ -33,9 +33,14 @@ for (const href of engines.filter((h) => !h.startsWith('#/theory') && !h.startsW
       if ((await add.count()) === 0) break; // this engine has no optional component
       while ((await add.count()) > 0) await add.first().click();
     }
-    const lenses = await page.locator('.lenses button').count();
-    for (let l = 0; l < lenses; l++) {
-      await page.locator('.lenses button').nth(l).click();
+    // every tab, and in Learn every lens under it
+    const views = [];
+    for (const tab of [0, 1, 2]) for (const sub of tab ? [-1] : [0, 1]) views.push([tab, sub]);
+    for (const [tab, sub] of views) {
+      const t = page.locator('.lenses.tabs button').nth(tab);
+      if ((await t.getAttribute('aria-disabled')) === 'true') continue;
+      await t.click();
+      if (sub >= 0) await page.locator('.lenses.sub button').nth(sub).click();
       await page.waitForTimeout(150);
       const items = page.locator('nav.items button:not(.add):not(.remove)');
       const chips = await items.count();

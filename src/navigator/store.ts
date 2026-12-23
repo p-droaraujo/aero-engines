@@ -71,12 +71,20 @@ export interface AppState {
   setPinned: (on: boolean) => void;
   /** build the current design and fly it from its own design point (also back to that point), or return to designing it */
   setFlying: (on: boolean) => void;
+  /** open a tab of the engine's panel: Learn (anatomy and cycle), Design (performance) or Fly */
+  goTab: (tab: Tab) => void;
   setFlight: (f: Partial<FlyInputs>) => void;
   /** switch every engine to the ideal or the real cycle */
   setCycle: (m: CycleMode) => void;
   /** the current engine's parameters, or its component figures, back to their defaults (options stay as they are) */
   restore: (group: 'params' | 'figs') => void;
 }
+
+/** The three tabs of an engine's panel. Learn holds the anatomy and the cycle, Design the performance, Fly the built engine. */
+export type Tab = 'learn' | 'design' | 'fly';
+const perfLens = (e: Engine): number => e.lenses.findIndex((l) => l.id === 'perf');
+/** where each tab of each engine was left, to return there: [lens, item] */
+const leftAt = new Map<string, [number, number]>();
 
 const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -186,7 +194,9 @@ export const useApp = create<AppState>()((set, get) => {
       const i = inputs[r.engine], fly = { ...s.fly };
       if (r.fly && canFly(ENGINES[r.engine], i)) fly[r.engine] = flyFrom(i, r.fly);
       else delete fly[r.engine];
-      const item = visibleItem(ENGINES[r.engine], r.lens, r.item, i, !!fly[r.engine]);
+      // an engine in flight is seen in the Fly tab
+      const lens = fly[r.engine] ? perfLens(ENGINES[r.engine]) : r.lens;
+      const item = visibleItem(ENGINES[r.engine], lens, lens === r.lens ? r.item : 0, i, !!fly[r.engine]);
       // the link holds the engine's pin: no ref.* means no pin
       const pinned = { ...s.pinned }, pinnedCycle = { ...s.pinnedCycle }, pinnedFly = { ...s.pinnedFly };
       delete pinnedFly[r.engine];
@@ -195,7 +205,7 @@ export const useApp = create<AppState>()((set, get) => {
         pinned[r.engine] = { ...defaultsOf(ENGINES[r.engine], pinnedCycle[r.engine]!), ...r.pinned };
         if (r.pinnedFly) pinnedFly[r.engine] = flyFrom(pinned[r.engine]!, r.pinnedFly);
       } else { delete pinned[r.engine]; delete pinnedCycle[r.engine]; }
-      set({ ...enterItem(r.engine, r.lens, item), cycle, section: null, inputs, fly, pinned, pinnedCycle, pinnedFly, ...solve(ENGINES[r.engine], i, cycle, fly[r.engine]) });
+      set({ ...enterItem(r.engine, lens, item), cycle, section: null, inputs, fly, pinned, pinnedCycle, pinnedFly, ...solve(ENGINES[r.engine], i, cycle, fly[r.engine]) });
       writeLast(format(routeOf(get())));
     },
 
@@ -279,6 +289,18 @@ export const useApp = create<AppState>()((set, get) => {
       writeUrl(format(routeOf(get())), on !== was);
     },
 
+    goTab: (tab) => {
+      const s = get(), e = ENGINES[s.engine], i = inputsOf(s), was = tabOf(s);
+      if (tab === was) return;
+      if (tab === 'fly' && (!canFly(e, i) || !s.results.ok)) return;
+      leftAt.set(`${s.engine}/${was}`, [s.lens, s.item]);
+      const fly = { ...s.fly };
+      if (tab === 'fly') fly[s.engine] = flyFrom(i); else delete fly[s.engine];
+      const [lens, item] = leftAt.get(`${s.engine}/${tab}`) ?? [tab === 'learn' ? 0 : perfLens(e), 0];
+      set({ fly, ...solve(e, i, s.cycle, fly[s.engine]), ...enterItem(s.engine, lens, visibleItem(e, lens, item, i, tab === 'fly')) });
+      writeUrl(format(routeOf(get())), true);
+    },
+
     setFlight: (x) => {
       const s = get(), f = flyOf(s), i = inputsOf(s);
       if (!f) return;
@@ -319,6 +341,8 @@ export const inputsOf = (s: AppState): Inputs => s.inputs[s.engine];
 /** the current engine's flight, while it flies */
 export const flyOf = (s: AppState): FlyInputs | null => (canFly(ENGINES[s.engine], s.inputs[s.engine]) ? s.fly[s.engine] ?? null : null);
 export const isFlying = (s: AppState): boolean => flyOf(s) !== null;
+/** the panel tab open: Fly while the engine flies, else Design on the performance and Learn on the anatomy and the cycle */
+export const tabOf = (s: AppState): Tab => (isFlying(s) ? 'fly' : s.lens === perfLens(ENGINES[s.engine]) ? 'design' : 'learn');
 export const pinnedOf = (s: AppState): Inputs | null => s.pinned[s.engine] ?? null;
 export const pinnedCycleOf = (s: AppState): CycleMode => s.pinnedCycle[s.engine] ?? s.cycle;
 

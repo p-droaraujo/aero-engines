@@ -74,7 +74,12 @@ export function parse(hash: string): Route {
   if (a === 'compare') return parseCompare(b, query);
   const engine: EngineId = isEngineId(a) ? a : 'ramjet';
   const lenses = ENGINES[engine].lenses;
-  const lens = Math.max(0, lenses.findIndex((l) => l.id === b));
+  let lens = Math.max(0, lenses.findIndex((l) => l.id === b));
+  // an item that has moved to another lens (Matching left Cycle for Fly) is found where it is now
+  if (c && !lenses[lens]!.items.some((i) => i.id === c)) {
+    const moved = lenses.findIndex((l) => l.items.some((i) => i.id === c));
+    if (moved >= 0) lens = moved;
+  }
   const item = Math.max(0, lenses[lens]!.items.findIndex((i) => i.id === c));
   const inputs: Partial<Inputs> = {}, ref: Partial<Inputs> = {};
   const fly: Partial<FlyInputs> = {}, refFly: Partial<FlyInputs> = {};
