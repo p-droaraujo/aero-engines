@@ -155,9 +155,19 @@ nav.engines { margin-left: 0; }
 .fold[aria-expanded="true"] svg { transform: rotate(90deg); }
 .restore { border: 0; background: none; padding: 2px 0; cursor: pointer; font: 500 11px "IBM Plex Mono"; color: var(--signal); }
 .restore:hover { text-decoration: underline; }
+.ghead .restore + .cycle, .ghead .h + .cycle { margin-left: auto; }
+.ghead .restore { margin-left: auto; }
+.tocompare { font: 500 12px "IBM Plex Mono"; color: var(--ink); text-decoration: none; text-align: center; padding: 9px 12px; border: 1px solid var(--line-2); }
+.tocompare:hover { border-color: var(--signal); color: var(--signal); }
+.ccycle { display: flex; align-items: center; gap: 10px; }
+.ccycle .h { font-size: 11px; color: var(--ink-3); letter-spacing: 1px; text-transform: uppercase; }
 .gbody { display: flex; flex-direction: column; gap: 10px; }
 .gbody[hidden] { display: none; }
-.lenses button:disabled { opacity: .45; cursor: default; }
+.lenses button:disabled, .lenses button[aria-disabled="true"] { opacity: .45; cursor: default; }
+/* Learn splits into the anatomy and the cycle: a quieter row under the tabs */
+.lenses.sub { border-color: var(--line); }
+.lenses.sub button { min-height: 30px; border-right-color: var(--line); }
+.lenses.sub button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: inset 0 -2px 0 var(--signal); }
 .built .kv { margin-top: 0; }
 .lever { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
 .inset { position: absolute; left: 28px; bottom: 28px; width: 360px; background: var(--card); border: 1px solid var(--line); padding: 10px 12px 8px; }
@@ -442,9 +452,8 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; font-varian
   nav.engines a { flex: none; white-space: nowrap; padding: 10px 8px; }
   nav.engines .sep { margin: 0 4px; }
   header .hsep { display: none; }
-  /* row 1: brand and the cycle; row 2: settings and links; row 3: the pages */
-  .cycle { margin-left: auto; }
-  header .hsep:first-of-type { display: block; flex-basis: 100%; height: 0; width: auto; background: none; }
+  /* row 1: the brand; row 2: settings and links; row 3: the pages */
+  header .brand { flex-basis: 100%; }
   .madeby .sep, .madeby .by { display: none; }
   .label .k { font-size: 10px; }
   .inset .tick { font-size: 11px; }

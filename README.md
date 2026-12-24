@@ -20,14 +20,14 @@ It is made for:
 ## What it does
 
 - **Engines:** ramjet, turbojet (with an afterburner you can add), turbofan (separate exhausts, or add a mixer and an afterburner: the fan resizes with the bypass ratio) and turboprop, in an ISA atmosphere from 0 to 20 km.
-- **Ideal or real cycle:** one switch. The ideal cycle (Mattingly, ch. 5) gets the trends right; the real one (ch. 7) gives every component a figure of merit: inlet and burner pressure losses, polytropic efficiencies for the compressor, fan and turbine, burner and shaft efficiencies, a constant-area mixer and nozzle losses, with separate gas properties before and after the burner. Each step of the Cycle lens says what the real cycle changes, and the figures can be changed in the panel.
-- **Design or fly:** design an engine, then fly it: its areas stay fixed, and the flight, the throttle and the afterburner set the pressure ratio, the air flow, the bypass ratio and the thrust (ch. 8). Charts of thrust against speed and altitude, the throttle and the operating line, with the compressor and turbine limits.
+- **Ideal or real cycle:** one switch, on the Components group in Design (and on the Compare engines bar). The ideal cycle (Mattingly, ch. 5) gets the trends right; the real one (ch. 7) gives every component a figure of merit: inlet and burner pressure losses, polytropic efficiencies for the compressor, fan and turbine, burner and shaft efficiencies, a constant-area mixer and nozzle losses, with separate gas properties before and after the burner. Each step of the Cycle lens says what the real cycle changes, and the figures can be changed in the panel.
+- **Learn, Design, Fly:** each engine's panel has three tabs. Learn walks through its anatomy and cycle, with the sliders at hand to try things. Design sets the parameters and components and sweeps the performance. Fly takes the built engine: its areas stay fixed, and the flight, the throttle and the afterburner set the pressure ratio, the air flow, the bypass ratio and the thrust (ch. 8). Charts of thrust against speed and altitude, the throttle and the operating line, with the compressor and turbine limits.
 - **Options, not tabs:** an engine's variants are switches on its own page, so the same model, cycle and charts change in place.
-- **Anatomy:** a procedural 3D model of each engine (cutaway, exploded view, real part names), every term defined where it appears.
-- **Cycle:** stations, ram compression, heat addition, turbine work and the Brayton cycle on a live T–s diagram.
-- **Performance:** sweeps of specific thrust, fuel consumption and efficiencies against any parameter, with the optimum marked.
+- **Anatomy (Learn):** a procedural 3D model of each engine (cutaway, exploded view, real part names), every term defined where it appears.
+- **Cycle (Learn):** stations, ram compression, heat addition, turbine work and the Brayton cycle on a live T–s diagram.
+- **Performance (Design):** sweeps of specific thrust, fuel consumption and efficiencies against any parameter, with the optimum marked.
 - **Pinned reference:** pin a design, change it, and the pinned one stays as a ghost on the charts and the T–s diagram, with each readout's change in percent (the pin goes in the link too). Pin the ideal cycle and switch to Real to see what the losses cost.
-- **Compare:** every engine on one chart at one flight condition: thrust against fuel, the effect of flight Mach, and where efficiency comes from (ηT against ηP). The table below is the legend, and each engine's design can be changed there.
+- **Compare engines:** every engine on one chart at one flight condition: thrust against fuel, the effect of flight Mach, and where efficiency comes from (ηT against ηP). The table below is the legend, and each engine's design can be changed there.
 - **Theory:** one page with the equations, the assumptions of the ideal model, what the real cycle adds, symbols and sources.
 - **Shareable state, CSV export, absolute thrust and fuel flow for a chosen air flow, exact values typed into any slider, SI or imperial units, English and Portuguese, light and dark themes.**
 
@@ -41,7 +41,7 @@ It is made for:
 
 ## Roadmap
 
-Next: rocket engines. Every engine with a turbine already flies off its design point, with the Design | Fly switch.
+Next: rocket engines. Every engine with a turbine already flies off its design point, in the Fly tab.
 
 ## Run it locally
 

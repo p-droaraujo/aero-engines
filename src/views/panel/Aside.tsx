@@ -1,25 +1,41 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { GLOSSARY, shown, type Control, type InputKey } from '../../content';
-import { airFlow, canFly, compute, ctxOf, defaultsOf, engineOf, flightControls, flightTt7, flyOf, inputsOf, isFlying, itemOf, lensOf, PIC_LIMIT_MAX, picLimit, useApp } from '../../navigator';
+import { airFlow, canFly, compute, ctxOf, defaultsOf, engineOf, flightControls, flightTt7, flyOf, inputsOf, isFlying, itemOf, lensOf, PIC_LIMIT_MAX, picLimit, tabOf, useApp, format, routeOf, type Tab } from '../../navigator';
 import { t } from '../../i18n';
 import { plain, Rich } from '../common/Rich';
 import { ValueEdit } from '../common/ValueEdit';
+import { CycleSwitch } from '../common/CycleSwitch';
 import { fq, fv, qtext } from '../../lib/units';
 import { fmt } from '../../lib/format';
 import { useGlide } from '../../lib/motion';
 
-function LensTabs() {
-  const engine = useApp(engineOf);
-  const lens = useApp((s) => s.lens);
-  const goItem = useApp((s) => s.goItem);
+/** Learn, Design, Fly: what the panel is for. Learn splits into the anatomy and the cycle. */
+function Tabs() {
+  const engine = useApp(engineOf), tab = useApp(tabOf), lens = useApp((s) => s.lens);
+  const can = useApp((s) => canFly(engineOf(s), inputsOf(s))), ready = useApp((s) => s.results.ok);
+  const goTab = useApp((s) => s.goTab), goItem = useApp((s) => s.goItem);
+  const tabs: Tab[] = ['learn', 'design', 'fly'];
   return (
-    <div className="lenses" role="tablist" aria-label={t.lens}>
-      {engine.lenses.map((l, i) => (
-        <button key={l.id} role="tab" aria-selected={i === lens} onClick={() => goItem(i, 0)}>
-          {l.name}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="lenses tabs" role="tablist" aria-label={t.lens}>
+        {tabs.map((k) => {
+          const off = k === 'fly' && (!can || (!ready && tab !== 'fly'));
+          return (
+            <button key={k} role="tab" aria-selected={k === tab} aria-disabled={off || undefined} title={k === 'fly' && !can ? t.panelTabs.noFly : undefined}
+              onClick={() => { if (!off) goTab(k); }}>
+              {t.panelTabs[k]}
+            </button>
+          );
+        })}
+      </div>
+      {tab === 'learn' && (
+        <div className="lenses sub" role="tablist" aria-label={t.panelTabs.learn}>
+          {engine.lenses.map((l, i) => l.id !== 'perf' && (
+            <button key={l.id} role="tab" aria-selected={i === lens} onClick={() => goItem(i, 0)}>{l.name}</button>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -135,7 +151,7 @@ function Card() {
  * A group of sliders that folds: Parameters (the design and the flight) and, in the real cycle, Components
  * (the figures of each part). Its restore button appears once a value leaves its default.
  */
-function Group({ id, title, controls, open0, group }: { id: string; title: string; controls: Control[]; open0: boolean; group: 'params' | 'figs' }) {
+function Group({ id, title, controls, open0, group, head }: { id: string; title: string; controls: Control[]; open0: boolean; group: 'params' | 'figs'; head?: ReactNode }) {
   const [open, setOpen] = useState(open0);
   const engine = useApp(engineOf);
   const inputs = useApp(inputsOf);
@@ -144,18 +160,23 @@ function Group({ id, title, controls, open0, group }: { id: string; title: strin
   const restore = useApp((s) => s.restore);
   const d = defaultsOf(engine, cycle);
   const changed = controls.some((c) => inputs[c.k] !== d[c.k]);
+  // Components with ideal parts has nothing to set: the group shows only its switch
+  const empty = controls.length === 0;
   return (
     <div className="group">
       <div className="ghead">
-        <button className="fold" aria-expanded={open} aria-controls={`g-${id}`} onClick={() => setOpen(!open)}>
-          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" /></svg>
-          {title}
-        </button>
+        {empty ? <span className="h">{title}</span> : (
+          <button className="fold" aria-expanded={open} aria-controls={`g-${id}`} onClick={() => setOpen(!open)}>
+            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" /></svg>
+            {title}
+          </button>
+        )}
         {changed && <button className="restore" onClick={() => restore(group)}>{t.restore}</button>}
+        {head}
       </div>
-      <div id={`g-${id}`} className="gbody" hidden={!open}>
+      {!empty && <div id={`g-${id}`} className="gbody" hidden={!open}>
         {controls.map((c) => <Slider key={c.k} c={c} v={inputs[c.k] ?? c.min} note={c.note?.(inputs)} set={setInput} />)}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -168,22 +189,6 @@ function Slider({ c, v, note, set }: { c: Control; v: number; note?: string; set
       </label>
       <input id={`in-${c.k}`} type="range" min={c.min} max={c.max} step={c.step} value={v} onChange={(e) => set(c.k, Number(e.target.value))} />
       {note && <div className="hint2 num">{note}</div>}
-    </div>
-  );
-}
-
-/** Design a new engine, or fly the one designed. Only on engines, and options, that can fly. */
-function FlySwitch() {
-  const can = useApp((s) => canFly(engineOf(s), inputsOf(s)));
-  const flying = useApp(isFlying);
-  const ready = useApp((s) => s.results.ok);
-  const setFlying = useApp((s) => s.setFlying);
-  if (!can) return null;
-  return (
-    <div className="lenses fly" role="group" aria-label={t.fly.title}>
-      <button aria-pressed={!flying} onClick={() => setFlying(false)}>{t.fly.design}</button>
-      {/* a design with no cycle cannot be built */}
-      <button aria-pressed={flying} disabled={!flying && !ready} onClick={() => { if (!flying) setFlying(true); }}>{t.fly.fly}</button>
     </div>
   );
 }
@@ -237,26 +242,28 @@ function FlightControls() {
   );
 }
 
+/** In Design: the same flight and the engine's design, next to the other engines. */
+function CompareLink() {
+  const design = useApp((s) => tabOf(s) === 'design');
+  if (!design) return null;
+  return <a className="tocompare" href={format(routeOf({ ...useApp.getState(), mode: 'compare' }))}>{t.compareWith}</a>;
+}
+
 function Controls() {
-  const flying = useApp(isFlying);
-  return (
-    <>
-      <FlySwitch />
-      {flying ? <FlightControls /> : <DesignControls />}
-    </>
-  );
+  return useApp(isFlying) ? <FlightControls /> : <DesignControls />;
 }
 
 function DesignControls() {
   const engine = useApp(engineOf);
   const inputs = useApp(inputsOf);
-  const real = useApp((s) => s.cycle === 'real');
+  const real = useApp((s) => s.cycle === 'real'), learn = useApp((s) => tabOf(s) === 'learn');
   // optional components are added and removed from the item chips
   const live = engine.controls.filter((c) => !c.toggle && shown(c, inputs));
   return (
     <>
-      <Group key={`p-${engine.id}`} id="params" title={t.parameters} controls={live.filter((c) => !c.fig)} open0 group="params" />
-      {real && <Group key={`f-${engine.id}`} id="figs" title={t.components} controls={live.filter((c) => c.fig)} open0={false} group="figs" />}
+      <Group key={`p-${engine.id}`} id="params" title={learn ? t.tryIt : t.parameters} controls={live.filter((c) => !c.fig)} open0 group="params" />
+      {/* ideal or real parts is part of the design: the switch heads the Components group, in Design only */}
+      {!learn && <Group key={`f-${engine.id}`} id="figs" title={t.components} controls={real ? live.filter((c) => c.fig) : []} open0 group="figs" head={<CycleSwitch names={t.cycle.parts} />} />}
     </>
   );
 }
@@ -266,9 +273,10 @@ export function Aside() {
   useGlide(box);
   return (
     <aside ref={box}>
-      <LensTabs />
+      <Tabs />
       <Chips />
       <Card />
+      <CompareLink />
       <Controls />
     </aside>
   );

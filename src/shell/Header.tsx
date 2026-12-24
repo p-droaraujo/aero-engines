@@ -37,25 +37,11 @@ function Tabs() {
           </a>
         );
       })}
-      {/* three kinds of page: the engines (the lab), Compare (all of them together), Theory (reference) */}
+      {/* the engines (the lab), then the pages about all of them: Compare engines and Theory */}
       <span className="sep" aria-hidden="true" />
       <a href={format(routeOf({ ...useApp.getState(), mode: 'compare', inputs, compare }))} aria-current={mode === 'compare' ? 'page' : 'false'}>{t.tabs.compare}</a>
-      <span className="sep" aria-hidden="true" />
       <a href="#/theory" aria-current={mode === 'theory' ? 'page' : 'false'}>{t.tabs.theory}</a>
     </nav>
-  );
-}
-
-/** Ideal or real cycle, for every engine and for Compare: the first choice, so it leads the header. */
-function CycleSwitch() {
-  const cycle = useApp((s) => s.cycle);
-  const setCycle = useApp((s) => s.setCycle);
-  return (
-    <div className="cycle" role="group" aria-label={t.cycle.title}>
-      {(['ideal', 'real'] as const).map((m) => (
-        <button key={m} aria-pressed={cycle === m} onClick={() => setCycle(m)}>{t.cycle[m]}</button>
-      ))}
-    </div>
   );
 }
 
@@ -145,8 +131,6 @@ export function Header() {
         <PlumeMarkWide />
         <span className="name">{t.brand}</span>
       </a>
-      <CycleSwitch />
-      <span className="hsep" aria-hidden="true" />
       <Tabs />
       <UnitPicker />
       <LanguagePicker />

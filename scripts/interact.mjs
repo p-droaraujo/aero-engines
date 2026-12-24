@@ -284,13 +284,13 @@ await page.waitForSelector('.card h3');
 await page.locator('.lang-btn').nth(1).click();
 await page.locator('.lang-menu button', { hasText: 'Português' }).click();
 await page.waitForTimeout(500);
-check((await page.locator('.lenses button').first().textContent()) === 'Anatomia' && (await page.evaluate(() => document.documentElement.lang)) === 'pt-BR', 'Português: lenses and <html lang> switch');
+check((await page.locator('.lenses button').first().textContent()) === 'Entender' && (await page.evaluate(() => document.documentElement.lang)) === 'pt-BR', 'Português: tabs and <html lang> switch');
 await page.reload(); await page.waitForTimeout(1200);
-check((await page.locator('.lenses button').first().textContent()) === 'Anatomia', 'the language survives a reload');
+check((await page.locator('.lenses button').first().textContent()) === 'Entender', 'the language survives a reload');
 await page.locator('.lang-btn').nth(1).click();
 await page.locator('.lang-menu button', { hasText: 'English' }).click();
 await page.waitForTimeout(400);
-check((await page.locator('.lenses button').first().textContent()) === 'Anatomy', 'English again');
+check((await page.locator('.lenses button').first().textContent()) === 'Learn', 'English again');
 
 // units: imperial converts what is shown; the link and the inputs stay SI
 await page.goto(`${BASE}/#/turbojet/perf/pic?M0=2&pic=10&Tt4=1670&h=11`);
@@ -315,23 +315,25 @@ await page.locator('.lang-menu button', { hasText: 'SI' }).click();
 await page.waitForTimeout(300);
 check(/N·s\/kg/.test(await page.locator('footer').innerText()), 'SI again');
 
-// the cycle: one switch in the header for every engine and Compare; the link carries it
+// the cycle: the switch heads Components in Design and sits on the Compare bar; it holds for every engine and the link carries it
+const cyc = (name) => page.locator('.app:not(.mode-compare) aside .ghead .cycle button, .app.mode-compare .ccycle .cycle button', { hasText: name });
+check((await page.locator('header .cycle').count()) === 0, 'the header has no cycle switch');
 await page.evaluate(() => { location.hash = '#/turboprop/perf/tt'; });
 await page.waitForTimeout(500);
-await page.locator('header .cycle button', { hasText: 'Real' }).click();
+await cyc('Real').click();
 await page.waitForTimeout(500);
 check((await hash()).includes('cycle=real') && (await page.locator('.hud-meta').first().textContent()).startsWith('REAL CYCLE'), 'Real: the link and the HUD say so');
 check(new URLSearchParams((await hash()).split('?')[1]).get('tt') === '0.6' && !/—/.test(await page.locator('footer').innerText()), 'Real: the turboprop moves to its real default τt 0.6 and runs');
 await page.locator('footer .btn', { hasText: 'Pin' }).click();
-await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
+await cyc('Ideal').click();
 await page.waitForTimeout(400);
 check(!/[?&]cycle=real/.test(await hash()) && (await hash()).includes('ref.cycle=real') && new URLSearchParams((await hash()).split('?')[1]).get('tt') === '0.5', 'Ideal again: τt back to 0.5, the pin keeps its real cycle');
 await page.locator('footer .btn', { hasText: 'Unpin' }).click();
-await page.locator('header .cycle button', { hasText: 'Real' }).click();
+await cyc('Real').click();
 await page.locator('nav.engines a', { hasText: 'Compare' }).click();
 await page.waitForTimeout(600);
-check((await hash()).startsWith('#/compare/') && (await hash()).includes('cycle=real') && (await page.locator('header .cycle button[aria-pressed="true"]').textContent()) === 'Real', 'Compare keeps the cycle');
-await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
+check((await hash()).startsWith('#/compare/') && (await hash()).includes('cycle=real') && (await page.locator('.ccycle .cycle button[aria-pressed="true"]').textContent()) === 'Real', 'Compare engines keeps the cycle, on its own bar');
+await cyc('Ideal').click();
 await page.waitForTimeout(300);
 
 // the real cycle beside the ideal one: the item's values and the T–s
@@ -355,12 +357,12 @@ check(!/ideal/.test(await page.locator('.card .kv').innerText()) && (await page.
 // the Components group: Real only, folded at first; a figure goes into the link and Restore takes it out
 await page.evaluate(() => { location.hash = '#/turbojet/perf/pic'; });
 await page.waitForTimeout(500);
-check((await page.getByRole('button', { name: 'Components' }).count()) === 0, 'Ideal: no Components group');
-await page.locator('header .cycle button', { hasText: 'Real' }).click();
+check((await page.getByRole('button', { name: 'Components' }).count()) === 0 && (await cyc('Real').count()) === 1, 'Ideal: Components shows only its switch');
+await cyc('Real').click();
 await page.waitForTimeout(400);
 const fold = page.getByRole('button', { name: 'Components' });
-check((await fold.getAttribute('aria-expanded')) === 'false' && !(await page.locator('#in-ec').isVisible()), 'Real: Components is there, folded');
-await fold.click();
+check((await fold.getAttribute('aria-expanded')) === 'true' && (await page.locator('#in-ec').isVisible()), 'Real: Components opens with the figures of each part');
+check((await page.locator('aside a.tocompare').getAttribute('href')).startsWith('#/compare/'), 'Design: a link to compare with the other engines');
 const F0 = await page.locator('footer').innerText();
 await set('in-ec', 0.85);
 await page.waitForTimeout(300);
@@ -369,7 +371,7 @@ const comps = page.locator('aside .group', { has: page.getByRole('button', { nam
 await comps.getByRole('button', { name: 'Restore defaults' }).click();
 await page.waitForTimeout(300);
 check(!/[?&]ec=/.test(await hash()) && (await comps.getByRole('button', { name: 'Restore defaults' }).count()) === 0, 'Restore defaults takes the figures back and hides itself');
-await page.locator('header .cycle button', { hasText: 'Ideal' }).click();
+await cyc('Ideal').click();
 await page.waitForTimeout(300);
 
 // the real-cycle note of an item shows in Real only
@@ -382,9 +384,9 @@ check(noteReal === 1 && (await page.locator('.card p.realnote').count()) === 0, 
 
 // Fly: the design becomes a fixed engine; only the flight and the throttle move, and back to Design restores it
 const go = async (h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(400); };
-const seg = (name) => page.locator('aside .fly button', { hasText: name });
+const seg = (name) => page.locator('aside .lenses.tabs button', { hasText: name });
 const sliders = () => page.locator('aside input[type=range]').evaluateAll((els) => els.map((e) => e.id).join());
-await go('#/turbojet/cycle/turbine?ab=0&cycle=real&M0=2&pic=10&Tt4=1670&h=11&mdot=50');
+await go('#/turbojet/perf/tt4?ab=0&cycle=real&M0=2&pic=10&Tt4=1670&h=11&mdot=50');
 const footH = async () => (await page.locator('footer').boundingBox()).height;
 await page.locator('.actions .pin').click();
 await set('in-M0', 0.8);
@@ -403,7 +405,9 @@ await page.waitForTimeout(300);
 const built = (await page.locator('.built').innerText()).replace(/\s+/g, ' ');
 check(/10\.0 → 12\.0/.test(built) && /50\.0 → 15\.\d kg\/s/.test(built), `Fly: πc and ṁ0 read design → now (got "${built}")`);
 check(/Held at 1,16\d/.test(await page.locator('aside .gbody').innerText()), 'Fly: the panel says the compressor limit holds the throttle');
-check((await page.locator('.hud-meta').first().innerText()).includes('DESIGNED AT M0 2.00') && (await page.locator('.inset path.curve.ghost').count()) === 1, 'Fly: the HUD names the design point and the T–s keeps the design behind');
+await page.locator('nav.items button', { hasText: 'Matching' }).click();
+await page.waitForTimeout(200);
+check((await page.locator('.hud-meta').first().innerText()).includes('DESIGNED AT M0 2.00') && (await page.locator('.inset path.curve.ghost').count()) === 1, 'Fly: the HUD names the design point, and Matching shows the T–s with the design behind');
 check((await footH()) <= pinnedH + 1, 'Fly: the comparison with the design fits the readouts');
 const flown = { link: await page.evaluate(() => location.href), foot: await page.locator('footer').innerText() };
 const p3 = await ctx.newPage();
@@ -413,13 +417,17 @@ check((await p3.locator('footer').innerText()) === flown.foot, 'Fly: a copied li
 await p3.close();
 await seg('Design').click();
 await page.waitForTimeout(300);
-check((await hash()) === designed.hash && (await page.locator('footer').innerText()) === designed.foot && (await sliders()) === designed.sliders, 'back to Design restores the design exactly');
+check((await hash()) === designed.hash && (await page.locator('footer').innerText()) === designed.foot && (await sliders()) === designed.sliders, 'back to Design restores the design exactly, on the item it was on');
 await page.goBack();
 await page.waitForTimeout(400);
 check((await page.locator('footer').innerText()) === flown.foot, 'browser Back returns to the flight');
 await go('#/ramjet/anatomy/overview');
-const ram = await page.locator('aside .fly').count();
-check(ram === 0, 'no switch on the ramjet, which has nothing to match');
+await seg('Fly').click({ force: true });
+await page.waitForTimeout(200);
+check((await seg('Fly').getAttribute('aria-disabled')) === 'true' && /no compressor or turbine/.test(await seg('Fly').getAttribute('title')) && !/[?&]fly/.test(await hash()), 'the ramjet keeps a Fly tab that says why it does not fly');
+await seg('Learn').click();
+check((await page.locator('aside .lenses.sub button').allTextContents()).join() === 'Anatomy,Cycle', 'Learn: the anatomy and the cycle, under the tabs');
+check(/try it/i.test(await page.locator('aside .ghead').first().innerText()) && (await page.locator('aside .ghead .cycle').count()) === 0, 'Learn: the sliders stay, to try things, and the cycle is set in Design');
 await go('#/turbojet/cycle/reheat?cycle=real&ab=1&M0=2&pic=10&Tt4=1670&Tt7=2200&h=11');
 await seg('Fly').click();
 await page.waitForTimeout(300);
@@ -435,9 +443,8 @@ await go('#/turbojet/anatomy/overview?ab=0');
 
 // the flight charts: the lens opens on them in flight, their point follows the flight, and the hover reads a curve
 await go('#/turbojet/cycle/turbine?cycle=real&ab=0&M0=2&pic=10&Tt4=1670&h=11&fly');
-await page.getByRole('tab', { name: 'Performance' }).click();
 await page.waitForTimeout(300);
-check((await title()) === 'Speed and altitude' && (await page.locator('.inset svg[role=img]').count()) === 2, 'Fly: Performance opens on thrust and S against speed, per altitude');
+check((await title()) === 'Speed and altitude' && (await page.locator('.inset svg[role=img]').count()) === 2, 'Fly: a link in flight opens the Fly tab, on thrust and S against speed, per altitude');
 const dotAt = () => page.locator('.inset .pt.cur').first().getAttribute('cx');
 const x0 = await dotAt();
 await set('in-M0', 1);
@@ -464,7 +471,7 @@ for (const [w, h] of [[1440, 900], [1280, 720], [1000, 800]]) {
   const b1 = await boxes();
   await page.locator('.btn.pin').click();
   await set('in-M0', 2);
-  await page.locator('.lenses.fly button').nth(1).click();
+  await seg('Fly').click();
   await page.waitForTimeout(100);
   const b2 = await boxes();
   check(b0 === b1 && b0 === b2, `${w} px: Pin and Fly leave the stage, the panel and the footer in place${b0 === b1 && b0 === b2 ? '' : ` (${b0} | ${b1} | ${b2})`}`);
@@ -475,17 +482,17 @@ await page.setViewportSize({ width: 1440, height: 900 });
 await go('#/turbojet/perf/tt4?cycle=real&ab=0&M0=2&pic=10&Tt4=1670&h=11&mdot=50');
 await page.waitForTimeout(600);
 const glide = (lens) => page.evaluate(async (n) => {
-  const sw = document.querySelector('.lenses.fly'), y = () => sw.getBoundingClientRect().top;
+  const sw = document.querySelector('aside .group'), y = () => sw.getBoundingClientRect().top;
   const from = y();
   document.querySelectorAll('aside [role=tab]')[n].click();
   const seen = [];
   for (const t0 = performance.now(); performance.now() - t0 < 600;) { await new Promise(requestAnimationFrame); seen.push(y()); }
   return { from, end: seen.at(-1), between: seen.some((v) => Math.abs(v - from) > 1 && Math.abs(v - seen.at(-1)) > 1), moving: sw.getAnimations().length };
 }, lens);
-const slid = await glide(1);
+const slid = await glide(0);
 check(Math.abs(slid.end - slid.from) > 5 && slid.between && slid.moving === 0, `the panel slides to its new place (${slid.from} to ${slid.end})`);
 await page.emulateMedia({ reducedMotion: 'reduce' });
-const still = await glide(2);
+const still = await glide(1);
 check(!still.between, 'with reduced motion it goes there at once');
 await page.emulateMedia({ reducedMotion: null });
 
@@ -523,7 +530,7 @@ await page.emulateMedia({ reducedMotion: null });
   // the animation itself, not its frames: software rendering draws too few of them to sample
   const grows = await p.evaluate(async () => {
     const box = document.querySelector('.inset'), h0 = box.offsetHeight;
-    document.querySelectorAll('aside [role=tab]')[2].click();
+    document.querySelectorAll('aside [role=tab]')[1].click();
     for (let n = 0; n < 20; n++) {
       await new Promise((f) => setTimeout(f, 5));
       const k = box.getAnimations().map((a) => a.effect.getKeyframes()).find((f) => f[0].height);
@@ -537,16 +544,14 @@ await page.emulateMedia({ reducedMotion: null });
 
 // the turbofan flies too: πf and α join the design → now rows; mixed, the afterburner lights in flight
 await go('#/turbofan/anatomy/overview?cycle=real&M0=0.8&pic=24&pif=1.8&alpha=5&Tt4=1670&h=11&mix=0');
-await page.locator('.lenses.fly button').nth(1).click();
+await seg('Fly').click();
 await page.waitForTimeout(150);
 await set('in-Tt4', 1300);
 await page.waitForTimeout(200);
 const fanRows = await page.locator('.built').innerText();
 check(/1\.80 → 1\.4\d/.test(fanRows) && /5\.0 → 6\.\d/.test(fanRows), 'turbofan in flight: πf and α settle by themselves');
-await page.getByRole('tab', { name: 'Performance' }).click();
-await page.waitForTimeout(300);
 check((await title()) === 'Speed and altitude' && (await page.locator('.inset svg[role=img]').count()) === 2, 'turbofan in flight: its own flight charts');
-await page.locator('.lenses.fly button').nth(0).click();
+await seg('Design').click();
 await go('#/turbofan/perf/flightmix?cycle=real&M0=0.8&pic=24&pif=3&Tt4=1670&h=11&mix=1&ab=1&Tt7=2200&fly&fly.M0=1.5');
 await page.waitForTimeout(400);
 const mixRows = await page.locator('.built').innerText();
@@ -555,7 +560,7 @@ await go('#/turbofan/perf/throttlemix');
 await page.waitForTimeout(400);
 const hookMark = await page.evaluate(() => { const s = document.querySelector('.inset svg[role=img]'), c = s.querySelector('circle.cur, .cur circle, .cur'); return c && [c.getBoundingClientRect().top, s.getBoundingClientRect().top]; });
 check((await page.locator('.inset path.curve').count()) === 2 && hookMark && hookMark[0] >= hookMark[1], 'mixed turbofan in flight: the afterburner adds its branch, and the point stays inside the chart');
-await page.locator('.lenses.fly button').nth(0).click();
+await seg('Design').click();
 await go('#/turbofan/anatomy/overview?mix=0&ab=0');
 
 // the turboprop: τt and ηprop in the rows, and no word on a nozzle that never chokes
@@ -564,7 +569,7 @@ await page.waitForTimeout(400);
 const propRows = (await page.locator('.built').innerText()).replace(/\s+/g, ' ');
 check((await title()) === 'Speed and altitude' && /0\.60 → 0\.6\d/.test(propRows) && /0\.83 → 0\.79/.test(propRows) && !/choked/.test(await page.locator('aside .gbody').first().innerText()), `turboprop in flight: τt and ηprop (got "${propRows}")`);
 check((await page.locator('.inset circle.cur').count()) === 2, 'turboprop in flight: the point shows on both charts');
-await page.locator('.lenses.fly button').nth(0).click();
+await seg('Design').click();
 
 // a file missing while a new version goes live: the page fetches it again and reloads, once
 for (const [what, file] of [['the 3D chunk', /EngineScene-.*\.js/], ['the entry script', /assets\/index-.*\.js/]]) {

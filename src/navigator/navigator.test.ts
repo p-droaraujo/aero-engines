@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { ENGINES, ENGINE_ORDER, shown, type EngineId, type Inputs } from '../content';
 import { format, parse, type Route } from './route';
-import { change, compute, effectiveOf, flyOf, inputsOf, pinnedCycleOf, pinnedOf, pinnedResult, routeOf, useApp } from './store';
+import { change, compute, effectiveOf, flyOf, inputsOf, pinnedCycleOf, pinnedOf, pinnedResult, routeOf, tabOf, useApp } from './store';
 import { ctxOf, solve } from './cycle';
 import { envelope, flightPoint, operating, throttle } from './flight';
 import { t } from '../i18n';
@@ -492,8 +492,8 @@ describe('flying a built engine', () => {
 
   it('the link reproduces the flight, its limit and a pin taken in flight', () =>
     fc.assert(fc.property(num(0, 3), num(0, 20), num(800, 1670), fc.option(num(10, 60), { nil: undefined }), fc.boolean(), fc.boolean(), (M0, h, Tt4, picMax, pin, real) => {
-      open(`#/turbojet/cycle/turbine?${real ? 'cycle=real&' : ''}M0=2&pic=10&Tt4=1670&h=11`);
-      st().setFlying(true);
+      open(`#/turbojet/perf/pic?${real ? 'cycle=real&' : ''}M0=2&pic=10&Tt4=1670&h=11`);
+      st().goTab('fly');
       if (pin) st().setPinned(true);
       st().setFlight({ M0, h, Tt4, ...(picMax === undefined ? {} : { picMax }) });
       const link = format(routeOf(st())), was = { r: st().results, fly: flyOf(st()), pinnedFly: st().pinnedFly };
@@ -615,6 +615,29 @@ describe('flying a built engine', () => {
     const onDesign = J.lenses[0]!.items.find((x) => x.id === 'comp')!.kv!(compute(J, i, 'real'), i, ctxOf(J, i, 'real'));
     expect(rows[1]).toEqual(onDesign[1]);
     expect(rows[2]![1]).not.toBe(onDesign[2]![1]);
+    open('#/turbojet');
+  });
+
+  it('the panel tabs: Learn keeps its lens, Fly opens the flight items, Design leaves the flight', () => {
+    open('#/turbojet/cycle/turbine?ab=0');
+    expect(tabOf(st())).toBe('learn');
+    st().goTab('fly');
+    expect([tabOf(st()), J.lenses[st().lens]!.id, J.lenses[st().lens]!.items[st().item]!.id]).toEqual(['fly', 'perf', 'flight']);
+    st().goTab('design');
+    expect(flyOf(st())).toBeNull();
+    expect([tabOf(st()), J.lenses[st().lens]!.items[st().item]!.id]).toEqual(['design', 'pic']);
+    st().goTab('learn');
+    expect(J.lenses[st().lens]!.id).toBe('cycle');
+    // an old link to Matching, then in the Cycle, opens it in Fly; a link in flight always lands in Fly
+    open('#/turbojet/cycle/matching?fly');
+    expect([tabOf(st()), J.lenses[st().lens]!.items[st().item]!.id]).toEqual(['fly', 'matching']);
+    open('#/turbojet/anatomy/comp?fly');
+    expect([tabOf(st()), J.lenses[st().lens]!.items[st().item]!.id]).toEqual(['fly', 'flight']);
+    st().goTab('learn');
+    // the ramjet has no Fly tab to open
+    open('#/ramjet/perf/M0');
+    st().goTab('fly');
+    expect([tabOf(st()), flyOf(st())]).toEqual(['design', null]);
     open('#/turbojet');
   });
 

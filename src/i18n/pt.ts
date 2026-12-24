@@ -6,8 +6,8 @@ export const pt: Strings = {
   lang: 'pt',
   brand: 'Propulsion Lab',
   brandHome: 'Propulsion Lab, início',
-  tabs: { theory: 'Teoria', engines: 'Motores', compare: 'Comparar' },
-  cycle: { title: 'Ciclo', ideal: 'Ideal', real: 'Real', idealValue: (v: string) => `ideal ${v}` },
+  tabs: { theory: 'Teoria', engines: 'Motores', compare: 'Comparar motores' },
+  cycle: { title: 'Ciclo', ideal: 'Ideal', real: 'Real', parts: { ideal: 'Ideais', real: 'Reais' }, idealValue: (v: string) => `ideal ${v}` },
   madeBy: 'feito por',
   darkTheme: 'Tema escuro',
   lens: 'Lente',
@@ -15,6 +15,9 @@ export const pt: Strings = {
   previous: 'Anterior',
   next: 'Próximo',
   parameters: 'Parâmetros',
+  tryIt: 'Experimente',
+  compareWith: 'Comparar com outros motores →',
+  panelTabs: { learn: 'Entender', design: 'Projetar', fly: 'Voar', noFly: 'O ramjet não voa aqui: sem compressor nem turbina para casar, o ciclo dele depende só do voo e de Tt4, que o Projetar já define.' },
   view: 'Vista',
   resizeChart: 'Redimensionar',
   resizePanel: 'Largura do painel',
@@ -86,6 +89,7 @@ export const pt: Strings = {
   restore: 'Restaurar padrões',
   typeValue: 'Digite um valor',
   compare: {
+    tt4: '[[Tt4]]',
     flight: 'Voo',
     lenses: {
       map: { name: 'Mapa', title: 'Empuxo e consumo', body: 'Mais empuxo de cada quilograma de ar custa mais combustível por newton: um motor pequeno e rápido fica à direita e acima, um grande e econômico, à esquerda e abaixo. Cada curva varre um motor em πc, ou em α no turbofan. O turboélice fica de fora: seu ṁ0 conta só o ar do núcleo, não o ar que a hélice move.' },
